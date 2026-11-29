@@ -143,6 +143,7 @@ namespace HashlinkNET.Compiler.Steps.Preprocessor.Imports
             rdata.hSetFieldById = ImportHelperMethod(nameof(HaxeProxyHelper.SetFieldById));
             rdata.hSetValueFieldById = ImportHelperMethod(nameof(HaxeProxyHelper.SetValueFieldById));
             rdata.hGetGlobal = ImportHelperMethod(nameof(HaxeProxyHelper.GetGlobal));
+            rdata.hGetRawGlobal = ImportHelperMethod(nameof(HaxeProxyHelper.GetRawGlobal));
             rdata.hGetProxy = ImportHelperMethod(nameof(HaxeProxyHelper.GetProxy));
             rdata.hCreateEnumInstance = ImportHelperMethod(nameof(HaxeProxyHelper.CreateEnumInstance));
             rdata.hGetEnumIndex = ImportMethod(typeof(HaxeEnum), "get_RawIndex");

@@ -1,14 +1,22 @@
-﻿using Hashlink;
+﻿using dc;
+using dc.haxe;
+using dc.haxe.ds;
+using dc.hxd;
+using Hashlink;
+using HaxeProxy.Runtime;
 using ModCore;
 using ModCore.Events;
+using ModCore.Events.Interfaces;
 using ModCore.Events.Interfaces.Game;
 using ModCore.Modules;
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace TestRunner
 {
-    public class GameContext : IEventReceiver, IOnBeforeGameInit
+    public class GameContext : IEventReceiver, IOnBeforeGameInit,
+        IOnAdvancedModuleInitializing
     {
         private readonly ManualResetEvent gameInitEvent = new(false);
         private readonly Thread gameThread;
@@ -47,6 +55,19 @@ namespace TestRunner
             }
         }
 
+        void IOnAdvancedModuleInitializing.OnAdvancedModuleInitializing()
+        {
+
+            HaxeProxyUtils.UseCSharpVersionCode(typeof(dc.hxd.System), false);
+            HaxeProxyUtils.UseCSharpVersionCode(typeof(_System), false);
+            HaxeProxyUtils.UseCSharpVersionCode(typeof(EntryPoint), false);
+            HaxeProxyUtils.UseCSharpVersionCode(typeof(_EntryPoint), false);
+            HaxeProxyUtils.UseCSharpVersionCode(typeof(_Boot), false);
+            HaxeProxyUtils.UseCSharpVersionCode(typeof(Boot), false);
+            HaxeProxyUtils.UseCSharpVersionCode(typeof(_Type), false);
+            HaxeProxyUtils.UseCSharpVersionCode(typeof(EnumValueMap), false);
+            HaxeProxyUtils.UseCSharpVersionCode(typeof(BalancedTree), false);
+        }
 
         public GameContext()
         {

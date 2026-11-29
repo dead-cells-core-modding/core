@@ -2,27 +2,38 @@ using HashlinkNET.Compiler.Data.Interfaces;
 using HashlinkNET.Compiler.Utils;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using System.Diagnostics;
 
 namespace HashlinkNET.Compiler.Pseudocode.IR
 {
     class IR_GetGlobal(
-        IGlobalValue globalValue
+        IGlobalValue? globalValue,
+        int index,
+        bool isRaw
         ) : IRBase
     {
-        public IGlobalValue globalValue = globalValue;
+        public int index = index;
+        public bool isRaw = isRaw;
+        public IGlobalValue? globalValue = globalValue;
         protected override TypeReference? Emit( EmitContext ctx, IDataContainer container, ILProcessor il )
         {
-            if (globalValue.GlobalClassProp is not null)
+            if (globalValue?.GlobalClassProp != null)
             {
                 il.Emit(OpCodes.Call, globalValue.GlobalClassProp.GetMethod);
                 return globalValue.GlobalClassType;
             }
+            if (isRaw)
+            {
+                il.Emit(OpCodes.Ldc_I4, index);
+                il.Emit(OpCodes.Call, ctx.RuntimeImports.hGetRawGlobal);
+                return ctx.TypeSystem.IntPtr;
+            }
             else
             {
-                // No managed proxy exists for this global value.
-                HashlinkMethodMarker.MarkShouldUseNative(ctx.DataContainer, ctx.Definition);
+                il.Emit(OpCodes.Ldc_I4, index);
                 il.Emit(OpCodes.Ldnull);
-                return ctx.TypeSystem.Object;
+                il.Emit(OpCodes.Call, ctx.RuntimeImports.hGetGlobal);
+                return ctx.RuntimeImports.objBaseType;
             }
         }
     }

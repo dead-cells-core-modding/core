@@ -1,6 +1,7 @@
 using Hashlink.Marshaling;
 using Hashlink.Proxy;
 using Hashlink.Reflection.Types;
+using System.Runtime.CompilerServices;
 using static Hashlink.HL_type;
 
 namespace Hashlink.Reflection
@@ -25,6 +26,8 @@ namespace Hashlink.Reflection
                 module.NativeModule->globals_indexes[Index];
 
         }
+        public nint GlobalPointer => globalPtr;
+        public ref nint RawValue => ref Unsafe.AsRef<nint>((void*)globalPtr);
         public object? Value => Utils.TryGetFromPointerWithCache(*(nint*)globalPtr, ref cachedGlobalValue);
         public override string ToString()
         {

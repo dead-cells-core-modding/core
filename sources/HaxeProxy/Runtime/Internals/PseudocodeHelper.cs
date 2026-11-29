@@ -5,6 +5,7 @@ using Hashlink.Proxy.Objects;
 using Hashlink.Reflection.Types;
 using HaxeProxy.Runtime;
 using Microsoft.CSharp.RuntimeBinder;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -17,7 +18,6 @@ namespace HaxeProxy.Runtime.Internals
     /// </summary>
     public unsafe class PseudocodeHelper
     {
-
         /// <summary>
         /// Creates an empty instance of the specified type, allocating a Haxe object when necessary.
         /// </summary>

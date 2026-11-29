@@ -49,6 +49,7 @@ namespace HaxeProxy.Runtime.Internals
         public static bool generatedPseudocode;
 
         public static bool[]? function_is_hooked_mark;
+        public static bool[]? function_is_first_break;
         [ThreadStatic]
         public static int next_call_origin_function;
 
@@ -86,6 +87,7 @@ namespace HaxeProxy.Runtime.Internals
             knownProxyTypes = [.. bindingTypes];
 
             function_is_hooked_mark = new bool[HashlinkMarshal.Module.Functions.Length];
+            function_is_first_break = new bool[HashlinkMarshal.Module.Functions.Length];
 
             EventSystem.AddReceiver(new EventReceiver());
 

@@ -84,6 +84,10 @@ namespace HashlinkNET.Compiler.Steps.Class
                 {
                     info.Cast = md;
                 }
+                else if (md.Name == "toString")
+                {
+                    info.ToString = md;
+                }
             }
 
             foreach (var b in obj.Bindings)

@@ -80,11 +80,11 @@ namespace HashlinkNET.Compiler
             AddStep<FindClassCtorStep>();
             AddStep<GenerateClassFieldsStep>();
 
-            AddStep<GenerateClassSpecialMethodDefsStep>();
 
             AddStep<GenerateClassGlobalPropStep>();
             AddStep<GenerateClassMethodDefStep>();
             AddStep<GenerateClassCtorStep>();
+            AddStep<FindClassSpecialMethodDefsStep>();
 
             AddStep<FindCastExplicitTypesStep>();
             AddStep<GenerateClassExplicitCastStep>();

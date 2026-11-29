@@ -91,6 +91,7 @@ namespace HashlinkNET.Compiler.Data
         public MethodReference attrInitialValue;
         public MethodReference hGetNativeCall;
         public MethodReference hGetRef;
+        public MethodReference hGetRawGlobal;
 
         public MethodReference phWrapException;
         public MethodReference phUnwrapException;

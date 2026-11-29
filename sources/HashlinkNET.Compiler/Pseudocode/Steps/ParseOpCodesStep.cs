@@ -1,3 +1,5 @@
+using Hashlink;
+using Hashlink.Marshaling;
 using HashlinkNET.Bytecode;
 using HashlinkNET.Bytecode.OpCodeParser;
 using HashlinkNET.Compiler.Data;
@@ -139,16 +141,14 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
             return container.GetData<IGetProto>(type).GetProto(pindex) ?? throw new InvalidOperationException();
         }
 
-        private object? GetGlobalData( int idx )
+        private object? GetGlobalData( int idx, out bool isRaw )
         {
-            if (idx == 0)
-            {
-                return null;
-            }
+            Debug.Assert(idx != 0);
             var t = gdata2.Code.Globals[idx].Value;
             if (t.Kind == HlTypeKind.Obj && ((HlTypeWithObj)t).Obj.Name == "String")
             {
                 var str = gdata2.Code.GetUString(gdata2.Code.Constants[gdata2.Code.ConstantIndexes[idx]].Fields[0]);
+                isRaw = false;
                 return str;
             }
             if (t.Kind == HlTypeKind.Enum)
@@ -157,14 +157,25 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
                 var eidx = ei.GlobalValueIndex.IndexOf(idx);
                 if (eidx > -1)
                 {
+                    isRaw = false;
                     return new IR_MakeEnum(ei.ItemCtors.Where(x => x.Parameters.Count == 0).ElementAt(eidx));
                 }
             }
-            if (t is HlTypeWithAbsName absName)
+            if (container.TryGetData<IGlobalValue>(t, out var result))
             {
-                return absName.AbstractName;
+                isRaw = false;
+                return result;
             }
-            return container.TryGetData<IGlobalValue>(t, out var result) ? result : null;
+            if (((TypeKind)t.Kind).IsManagedPointer())
+            {
+                isRaw = false;
+                return idx;
+            }
+            else
+            {
+                isRaw = true;
+                return idx;
+            }
         }
         protected virtual void ParseOpCode(
             HlOpcode code,
@@ -241,7 +252,7 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
                 }
                 else if (c == HlOpcodeKind.GetGlobal)
                 {
-                    var gd = GetGlobalData(code.Parameters[1]);
+                    var gd = GetGlobalData(code.Parameters[1], out var isRaw);
                     if (gd is IRBase ir)
                     {
                         src = ir;
@@ -250,13 +261,9 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
                     {
                         src = new IR_LoadConst(gd, GetLocalRegType(code.Parameters[0]));
                     }
-                    else if (gd is IGlobalValue gv)
-                    {
-                        src = new IR_GetGlobal(gv);
-                    }
                     else
                     {
-                        src = new IR_LoadConst(null, GetLocalRegType(code.Parameters[0]));
+                        src = new IR_GetGlobal(gd as IGlobalValue, code.Parameters[1], isRaw);
                     }
                 }
                 else if (c == HlOpcodeKind.CallClosure)

@@ -13,10 +13,11 @@ namespace HashlinkNET.Compiler.Pseudocode.IR.EnumOpt
         protected override TypeReference? Emit( EmitContext ctx, IDataContainer container, ILProcessor il )
         {
             Debug.Assert(ctor.Parameters.Count == args.Length);
-            foreach (var v in args)
+            for (int i = 0; i < args.Length; i++)
             {
-                v.Emit(ctx, true);
+                new IR_Cast(args[i], ctor.Parameters[i].ParameterType, false).Emit(ctx, true);
             }
+
             il.Emit(OpCodes.Newobj, ctor);
             return ctor.DeclaringType;
         }

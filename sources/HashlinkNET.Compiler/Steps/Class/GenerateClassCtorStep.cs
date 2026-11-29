@@ -20,7 +20,13 @@ namespace HashlinkNET.Compiler.Steps.Class
             var info = container.GetData<ObjClassData>(type);
             var td = info.TypeDef;
 
-            var ctor = (MethodDefinition)info.Construct;
+
+
+            var ctor = new MethodDefinition(".ctor", MethodAttributes.Public |
+                            MethodAttributes.SpecialName | MethodAttributes.RTSpecialName,
+                            gdata.Module.TypeSystem.Void);
+            td.Methods.Add(ctor);
+            info.Construct = ctor;
             var il = ctor.Body.GetILProcessor();
 
             il.Emit(OpCodes.Ldarg_0);
@@ -51,6 +57,7 @@ namespace HashlinkNET.Compiler.Steps.Class
             }
 
             il.Emit(OpCodes.Ret);
+
 
             // Additional constructor overload mirroring __inst_construct__,
             // so that 'New' + constructor call sites decompile to

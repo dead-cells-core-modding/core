@@ -327,7 +327,7 @@ namespace TestRunner
 
             dynamic dv = v;
             Assert.Equal(50, dv.line);
-            Assert.Equal("dynamic.hx", dv.file.ToString());
+            Assert.Equal("dynamic.hx", (string)dv.file.ToString());
 
             dv.line = 100;
             Assert.Equal(100, dv.line);

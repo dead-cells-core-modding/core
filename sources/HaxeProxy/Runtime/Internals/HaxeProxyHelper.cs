@@ -232,6 +232,18 @@ namespace HaxeProxy.Runtime.Internals
             }
             *(T*)(self.HashlinkPointer + cache.offset) = value;
         }
+
+        /// <summary>
+        /// Gets the global value at the specified index.
+        /// </summary>
+        /// <param name="globalIndex">The global value index.</param>
+        /// <returns>The global value.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static nint GetRawGlobal( int globalIndex )
+        {
+            return HashlinkMarshal.Module.Globals[globalIndex].RawValue;
+        }
+
         /// <summary>
         /// Gets the global value at the specified index.
         /// </summary>
@@ -242,6 +254,13 @@ namespace HaxeProxy.Runtime.Internals
         public static HaxeProxyBase? GetGlobal( int globalIndex, ref HaxeProxyBase? cache )
         {
             var global = (HashlinkObj?)HashlinkMarshal.Module.Globals[globalIndex].Value;
+
+            if (Unsafe.IsNullRef(ref cache))
+            {
+                return (HaxeProxyBase?)GetProxy<HaxeProxyBase>(
+                    global
+                );
+            }
 
             Debug.Assert(global != null);
 
@@ -378,6 +397,7 @@ namespace HaxeProxy.Runtime.Internals
             if(cache.function.IsDotnetCompiled)
             {
                 Debug.Assert(HaxeProxyManager.function_is_hooked_mark != null);
+                Debug.Assert(HaxeProxyManager.function_is_first_break != null);
                 if (HaxeProxyManager.function_is_hooked_mark[findex])
                 {
                     var ncof = HaxeProxyManager.next_call_origin_function;

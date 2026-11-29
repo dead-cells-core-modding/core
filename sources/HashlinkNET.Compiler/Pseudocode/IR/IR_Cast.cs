@@ -75,31 +75,21 @@ namespace HashlinkNET.Compiler.Pseudocode.IR
             }
         }
 
-        private static bool AreInheritanceRelated( TypeReference a, TypeReference b )
+        private static bool AreInheritanceRelated( TypeReference a, TypeReference b, TypeReference objectRef )
         {
-            var ad = TryGetDefinition(a);
-            var bd = TryGetDefinition(b);
-            if (ad is null || bd is null)
+            if (a.IsSameType(b))
+            {
+                return true;
+            }
+            if (a.IsSameType(objectRef) || b.IsSameType(objectRef))
+            {
+                return false;
+            }
+            if (a is not TypeDefinition ad || b is not TypeDefinition bd)
             {
                 return false;
             }
             return IsSameOrDerived(ad, bd) || IsSameOrDerived(bd, ad);
-        }
-
-        private static TypeDefinition? TryGetDefinition( TypeReference type )
-        {
-            if (type is TypeDefinition definition)
-            {
-                return definition;
-            }
-            try
-            {
-                return type.Resolve();
-            }
-            catch
-            {
-                return null;
-            }
         }
 
         private static bool IsSameOrDerived( TypeDefinition type, TypeDefinition target )
@@ -129,7 +119,7 @@ namespace HashlinkNET.Compiler.Pseudocode.IR
                 {
                     return true;
                 }
-                current = TryGetDefinition(baseType);
+                current = baseType as TypeDefinition;
             }
             return false;
         }
@@ -149,7 +139,7 @@ namespace HashlinkNET.Compiler.Pseudocode.IR
             if (!st.IsValueType && !type.IsValueType &&
                 !st.IsByReference && !type.IsByReference &&
                 !st.IsPointer && !type.IsPointer &&
-                AreInheritanceRelated(st, type))
+                AreInheritanceRelated(st, type, ctx.RuntimeImports.objectType))
             {
                 return st;
             }

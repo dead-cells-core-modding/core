@@ -11,7 +11,8 @@ namespace HashlinkNET.Compiler.Pseudocode.IR.EnumOpt
         protected override TypeReference? Emit( EmitContext ctx, IDataContainer container,
             ILProcessor il )
         {
-            var tr = input.Emit(ctx, true);
+            var tr = new IR_Cast(
+                input, ctx.RuntimeImports.hGetEnumIndex.DeclaringType, false).Emit(ctx, true);
 
             il.Emit(OpCodes.Callvirt, ctx.RuntimeImports.hGetEnumIndex);
 
