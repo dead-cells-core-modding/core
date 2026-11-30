@@ -92,9 +92,9 @@ namespace Hashlink
         public static partial HL_field_lookup* hl_lookup_find( HL_field_lookup* l, int size, int hash );
 
         [LibraryImport(LIBHL)]
-        public static partial long hl_dyn_geti64( HL_vdynamic* d, int hfield, HL_type* t );
+        public static partial long hl_dyn_geti64( HL_vdynamic* d, int hfield );
         [LibraryImport(LIBHL)]
-        public static partial void hl_dyn_seti64( HL_vdynamic* d, int hfield, HL_type* t, long val );
+        public static partial void hl_dyn_seti64( HL_vdynamic* d, int hfield, long val );
 
         [LibraryImport(LIBHL)]
         public static partial int hl_dyn_geti( HL_vdynamic* d, int hfield, HL_type* t );
@@ -107,14 +107,14 @@ namespace Hashlink
         public static partial void hl_dyn_setp( HL_vdynamic* d, int hfield, HL_type* t, void* val );
 
         [LibraryImport(LIBHL)]
-        public static partial float hl_dyn_getf( HL_vdynamic* d, int hfield, HL_type* t );
+        public static partial float hl_dyn_getf( HL_vdynamic* d, int hfield );
         [LibraryImport(LIBHL)]
-        public static partial void hl_dyn_setf( HL_vdynamic* d, int hfield, HL_type* t, float val );
+        public static partial void hl_dyn_setf( HL_vdynamic* d, int hfield, float val );
 
         [LibraryImport(LIBHL)]
-        public static partial double hl_dyn_getd( HL_vdynamic* d, int hfield, HL_type* t );
+        public static partial double hl_dyn_getd( HL_vdynamic* d, int hfield );
         [LibraryImport(LIBHL)]
-        public static partial void hl_dyn_setd( HL_vdynamic* d, int hfield, HL_type* t, double val );
+        public static partial void hl_dyn_setd( HL_vdynamic* d, int hfield, double val );
 
         [LibraryImport(LIBHL)]
         public static partial char* hl_resolve_symbol( void* addr, char* @out, ref int outSize );
@@ -128,7 +128,7 @@ namespace Hashlink
         public static partial void* hl_obj_lookup_set( HL_vdynamic* d, int hfield, HL_type* t, out HL_type* ft );
         [LibraryImport(LIBHL)]
         [SuppressGCTransition]
-        public static partial int hl_hash_gen( char* name, [MarshalAs(UnmanagedType.Bool)] bool cache_name );
+        public static partial int hl_hash_gen( char* name, [MarshalAs(UnmanagedType.I1)] bool cache_name );
         [LibraryImport(LIBHL)]
         public static partial HL_vdynamic* hl_make_dyn( void* data, HL_type* t );
         [LibraryImport(LIBHL)]
@@ -136,7 +136,7 @@ namespace Hashlink
         [LibraryImport(LIBHL)]
         public static partial void hl_obj_set_field( HL_vdynamic* obj, int hfield, HL_vdynamic* v );
         [LibraryImport(LIBHL)]
-        [return: MarshalAs(UnmanagedType.Bool)]
+        [return: MarshalAs(UnmanagedType.I1)]
         public static partial bool hl_obj_has_field( HL_vdynamic* obj, int hfield );
         [LibraryImport(LIBHL)]
         public static partial char* hl_type_str( HL_type* t );
@@ -191,7 +191,7 @@ namespace Hashlink
         public static partial HL_array* hl_exception_stack();
 
         [LibraryImport(LIBHL)]
-        public static partial void hl_sys_init( void** args, int nargs, void* hlfile );
+        public static partial void hl_sys_init();
         [LibraryImport(LIBHL)]
         public static partial void hl_register_thread( void* stack_top );
         [LibraryImport(LIBHL)]
@@ -199,7 +199,7 @@ namespace Hashlink
         [LibraryImport(LIBHL)]
         public static partial int hl_module_init( HL_module* m, int flags );
         [LibraryImport(LIBHL)]
-        public static partial void hl_blocking( int b );
+        public static partial void hl_blocking( [MarshalAs(UnmanagedType.I1)] bool b );
         [LibraryImport(LIBHL)]
         public static partial void hl_add_root( void* v );
         [LibraryImport(LIBHL)]
@@ -220,7 +220,7 @@ namespace Hashlink
         [SuppressGCTransition]
         public static partial HL_gc_pheader* hl_gc_get_page( void* v );
         [LibraryImport(LIBHL)]
-        public static partial void gc_flush_mark( HL_gc_mstack* stack );
+        public static partial int gc_flush_mark( HL_gc_mstack* stack );
         [LibraryImport(LIBHL)]
         public static partial void hl_semaphore_acquire( void* sem );
         [LibraryImport(LIBHL)]
@@ -232,13 +232,13 @@ namespace Hashlink
         [LibraryImport(LIBHL)]
         public static partial int hl_gc_get_live_objects( HL_type* t, nint arr );
         [LibraryImport(LIBHL)]
-        public static partial void hl_gc_enable( int b );
+        public static partial void hl_gc_enable( [MarshalAs(UnmanagedType.I1)] bool b );
         [LibraryImport(LIBHL)]
         public static partial HL_runtime_obj* hl_get_obj_rt( HL_type* ot );
         [LibraryImport(LIBHL)]
         public static partial HL_runtime_obj* hl_get_obj_proto( HL_type* ot );
         [LibraryImport(LIBHL)]
-        public static partial void hl_alloc_init( HL_alloc_block** ot );
+        public static partial void hl_alloc_init( HL_alloc* ot );
         [LibraryImport(LIBHL)]
         public static partial void hl_module_init_indexes( HL_module* m );
         [LibraryImport(LIBHL)]
@@ -254,6 +254,7 @@ namespace Hashlink
         [LibraryImport(LIBHL)]
         public static partial void hl_unregister_thread();
         [LibraryImport(LIBHL)]
-        public static partial int hl_safe_cast( HL_type* t, HL_type* to );
+        [return: MarshalAs(UnmanagedType.I1)]
+        public static partial bool hl_safe_cast( HL_type* t, HL_type* to );
     }
 }

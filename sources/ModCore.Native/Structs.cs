@@ -185,9 +185,14 @@ namespace Hashlink
         public int hashed_name;
     }
     [StructLayout(LayoutKind.Sequential)]
+    public unsafe struct HL_alloc
+    {
+        public HL_alloc_block* cur;
+    }
+    [StructLayout(LayoutKind.Sequential)]
     public unsafe struct HL_module_context
     {
-        public HL_alloc_block* alloc;
+        public HL_alloc alloc;
         public void** functions_ptrs;
         public HL_type** functions_types;
     }
@@ -446,8 +451,8 @@ namespace Hashlink
         public HL_function* functions;
         public int* lnames;
         public HL_constant* constants;
-        public HL_alloc_block* alloc;
-        public HL_alloc_block* falloc;
+        public HL_alloc alloc;
+        public HL_alloc falloc;
     }
 
     /// <summary>
@@ -482,8 +487,11 @@ namespace Hashlink
     public unsafe struct HL_gc_threads
     {
         public int count;
-        public bool stopping_world;
+        public volatile bool stopping_world;
         public HL_thread_info** threads;
+        public void* global_lock;
+        public void* exclusive_lock;
+        public void* guid_map;
     }
     [StructLayout(LayoutKind.Sequential)]
     public unsafe struct HL_gc_pheader
@@ -528,7 +536,7 @@ namespace Hashlink
         // extra
         public fixed byte thread_name[128];
         public C_jmpbuf gc_regs;
-        [InlineArray(128)]
+        [InlineArray(256)]
         public struct EXC_STACK_ARRAY
         {
             public nint ptr;
@@ -548,6 +556,7 @@ namespace Hashlink
         public EXC_BREAK_REGS break_regs; //As void* [32]
         public EXC_STACK_EXTRA_ARRAY extra_stack_data; // As void* [64]
         public int extra_stack_size;
+        public volatile int gc_ctx_seq;
         public void* gc_ctx_pc;
         public void* gc_ctx_sp;
         public void* gc_ctx_caller_pc;

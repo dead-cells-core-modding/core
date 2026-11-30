@@ -23,7 +23,7 @@ namespace ModCore.Modules
             var entry = (HashlinkClosure)HashlinkMarshal.ConvertHashlinkObject(
                     &HashlinkVM.Instance.Context->c
                     )!;
-            hl_blocking(1);
+            hl_blocking(true);
 
             var action = entry.CreateDelegate<Action>();
             action();

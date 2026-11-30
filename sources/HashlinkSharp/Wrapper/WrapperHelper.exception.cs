@@ -264,7 +264,7 @@ namespace Hashlink.Wrapper
                         var curFrame = old[i];
                         while (index < ti->exc_stack_count)
                         {
-                            if (index >= 128)
+                            if (index >= 256)
                             {
                                 break;
                             }
@@ -286,7 +286,7 @@ namespace Hashlink.Wrapper
 
                     while (index < ti->exc_stack_count)
                     {
-                        if (index >= 128)
+                        if (index >= 256)
                         {
                             break;
                         }

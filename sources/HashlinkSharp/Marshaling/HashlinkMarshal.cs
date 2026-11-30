@@ -249,7 +249,7 @@ namespace Hashlink.Marshaling
             var result = HashlinkThread.EnsureThreadRegistered();
             if (result)
             {
-                hl_blocking(1);
+                hl_blocking(true);
             }
             return result;
         }

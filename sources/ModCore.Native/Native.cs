@@ -476,14 +476,14 @@ namespace ModCore.Native
         private static nint orig_hl_obj_has_field;
 
         [UnmanagedCallersOnly]
-        protected static int Hook_hl_obj_has_field( nint d, int hfield )
+        protected static byte Hook_hl_obj_has_field( nint d, int hfield )
         {
             var result = EventSystem.BroadcastEvent<IOnHashlinkDynHasField, IOnHashlinkDynHasField.Data, bool>(new(d, hfield));
             if (!result.HasValue)
             {
-                return ((delegate* unmanaged< nint, int, int >)orig_hl_obj_has_field)(d, hfield);
+                return ((delegate* unmanaged< nint, int, byte >)orig_hl_obj_has_field)(d, hfield);
             }
-            return result.Value ? 1 : 0;
+            return result.Value ? (byte)1 : (byte)0;
         }
 
         private static T HashlinkDynGet<T>( nint d, int hfield, nint ptype, nint origGet ) where T : unmanaged
@@ -492,6 +492,16 @@ namespace ModCore.Native
             if (!result.HasValue)
             {
                 return ((delegate* unmanaged< nint, int, nint, T >)origGet)(d, hfield, ptype);
+            }
+            return (T)(dynamic)result.Value;
+        }
+
+        private static T HashlinkDynGet2<T>( nint d, int hfield, nint ptype, nint origGet ) where T : unmanaged
+        {
+            var result = EventSystem.BroadcastEvent<IOnHashlinkDynGet, IOnHashlinkDynGet.Data, object>(new(d, hfield, ptype));
+            if (!result.HasValue)
+            {
+                return ((delegate* unmanaged< nint, int, T >)origGet)(d, hfield);
             }
             return (T)(dynamic)result.Value;
         }
@@ -508,21 +518,21 @@ namespace ModCore.Native
         [UnmanagedCallersOnly]
         protected static double Hook_hl_dyn_getd( nint d, int hfield )
         {
-            return HashlinkDynGet<double>(d, hfield, 0, orig_hl_dyn_getd);
+            return HashlinkDynGet2<double>(d, hfield, 0, orig_hl_dyn_getd);
         }
 
         private static nint orig_hl_dyn_getf;
         [UnmanagedCallersOnly]
         protected static float Hook_hl_dyn_getf( nint d, int hfield )
         {
-            return HashlinkDynGet<float>(d, hfield, 0, orig_hl_dyn_getf);
+            return HashlinkDynGet2<float>(d, hfield, 0, orig_hl_dyn_getf);
         }
 
         private static nint orig_hl_dyn_geti64;
         [UnmanagedCallersOnly]
         protected static long Hook_hl_dyn_geti64( nint d, int hfield )
         {
-            return HashlinkDynGet<long>(d, hfield, 0, orig_hl_dyn_getf);
+            return HashlinkDynGet2<long>(d, hfield, 0, orig_hl_dyn_geti64);
         }
 
         private static nint orig_hl_dyn_geti;
@@ -536,7 +546,7 @@ namespace ModCore.Native
         [UnmanagedCallersOnly]
         protected static nint Hook_hl_obj_lookup_extra( nint d, int hfield )
         {
-            return HashlinkDynGet<nint>(d, hfield, (nint)TYPE_DYN, orig_hl_obj_lookup_extra);
+            return HashlinkDynGet2<nint>(d, hfield, (nint)TYPE_DYN, orig_hl_obj_lookup_extra);
         }
 
         [UnmanagedCallersOnly]
@@ -702,8 +712,7 @@ namespace ModCore.Native
                 throw new InvalidProgramException($"An error occurred while loading bytecode: {Marshal.PtrToStringAnsi((nint)err)}");
             }
 
-            hl_sys_init((void**)Marshal.StringToHGlobalAnsi(""), 0,
-                (void*)Marshal.StringToHGlobalAnsi("hlboot.dat"));
+            hl_sys_init();
             hl_register_thread(ctx);
 
 

@@ -55,7 +55,7 @@ namespace Hashlink.Wrapper
         public static void SetBlocking( bool b )
         {
             HashlinkMarshal.EnsureThreadRegistered();
-            hl_blocking(b ? 1 : 0);
+            hl_blocking(b);
         }
 
         public static bool CheckBool( int b )

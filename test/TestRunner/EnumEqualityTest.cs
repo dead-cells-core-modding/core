@@ -2,6 +2,7 @@ using dc;
 using dc.hxsl;
 using dc.level;
 using dc.tool;
+using Hashlink;
 using Hashlink.Marshaling;
 using Hashlink.Reflection.Members;
 using ModCore.Utilities;
@@ -52,6 +53,23 @@ namespace TestRunner
             Assert.True(_CustomGameData.s_gpCanBeUsedInStream(new GameplayMod.BulletHell()));
             Assert.True(_CustomGameData.s_gpCanBeUsedInStream(new GameplayMod.SpikedMushrooms()));
             Assert.True(_CustomGameData.s_gpCanBeUsedInStream(new GameplayMod.SuperJumps()));
+        }
+
+        [Fact]
+        public unsafe void NativeEnumCompare_CollisionModeNone_FreshVsCanonical()
+        {
+            HashlinkMarshal.EnsureThreadRegistered();
+
+            var fresh = new CollisionMode.None();
+            var canonical = (CollisionMode)dc._Type.s_createEnum(
+                CollisionMode.Class, "None".AsHaxeString(), null);
+
+            Assert.NotNull(canonical);
+            Assert.NotEqual(fresh.HashlinkPointer, canonical.HashlinkPointer);
+            Assert.True(fresh == canonical);
+            Assert.Equal(0, HashlinkNative.hl_dyn_compare(
+                (HL_vdynamic*)fresh.HashlinkPointer,
+                (HL_vdynamic*)canonical.HashlinkPointer));
         }
 
         [Fact]
