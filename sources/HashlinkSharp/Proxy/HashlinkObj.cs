@@ -2,6 +2,7 @@ using Hashlink.Marshaling;
 using Hashlink.Marshaling.ObjHandle;
 using Hashlink.Reflection.Types;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace Hashlink.Proxy
 {
@@ -81,6 +82,27 @@ namespace Hashlink.Proxy
             HashlinkPointer = 0;
 
         }
+        public override bool Equals( object? obj )
+        {
+            if (this == obj)
+            {
+                return true;
+            }
+            if (obj is IHashlinkPointer hptr)
+            {
+                if (HashlinkPointer == hptr.HashlinkPointer)
+                {
+                    return true;
+                }
+                return hl_dyn_compare((HL_vdynamic*)HashlinkPointer, (HL_vdynamic*)hptr.HashlinkPointer) == 0;
+            }
+            return false;
+        }
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(HashlinkPointer);
+        }
+
         private HL_type* nativeType;
         private HashlinkType? type;
 

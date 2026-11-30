@@ -5,6 +5,7 @@ using Hashlink.Proxy.Objects;
 using HaxeProxy.Runtime.Internals;
 using System.Diagnostics;
 using System.Dynamic;
+using HOBJ = Hashlink.Proxy.HashlinkObj;
 
 namespace HaxeProxy.Runtime
 {
@@ -148,6 +149,30 @@ namespace HaxeProxy.Runtime
         T IExtraData.GetOrCreateData<T>( Func<HashlinkObj, object> factory ) where T : class
         {
             return ((IExtraData)HashlinkObj).GetOrCreateData<T>(factory);
+        }
+
+        /// <inheritdoc/>
+        public override bool Equals( object? obj )
+        {
+            if (this == obj)
+            {
+                return true;
+            }
+            if (this != null && obj == null)
+            {
+                return false;
+            }
+            if (obj is not HOBJ hobj)
+            {
+                return false;
+            }
+            return HashlinkObj.Equals(hobj);
+        }
+
+        /// <inheritdoc/>
+        public override int GetHashCode()
+        {
+            return HashlinkObj.GetHashCode();
         }
     }
 }

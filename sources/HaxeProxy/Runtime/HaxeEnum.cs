@@ -36,6 +36,7 @@ namespace HaxeProxy.Runtime
         /// Converts an enum value to its strongly typed proxy.
         /// </summary>
         /// <param name="index">The enum value to convert.</param>
+        [Obsolete]
         public static implicit operator HaxeEnum<TEnum, TIndex>( TIndex index )
         {
             var it = itemTypes[index];
