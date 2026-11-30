@@ -117,7 +117,6 @@ namespace HashlinkNET.Compiler
             if (Config.GeneratePseudocode)
             {
                 AddStep<ScanGlobalValuesStep>();
-                //AddStep<FindMissingFunctionStep>();
                 AddStep<CollectUnnamedFuncStep>();
                 AddStep<GeneratePseudocodeStep>();
             }

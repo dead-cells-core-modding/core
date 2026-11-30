@@ -12,29 +12,8 @@ namespace HashlinkNET.Compiler.Pseudocode.IR.FlowControl
         IRResult a,
         IRResult b,
         bool useEqualityOperator = false
-        ) : IRBase(a, b), IIR_JmpConditional
+        ) : IRBase(a, b)
     {
-        public void ReserveCondition()
-        {
-            kind = kind switch
-            {
-                ConditionKind.Eq => ConditionKind.NotEq,
-                ConditionKind.NotEq => ConditionKind.Eq,
-                ConditionKind.Greate => ConditionKind.NotGreate,
-                ConditionKind.Less => ConditionKind.NotLess,
-                ConditionKind.NotGreate => ConditionKind.Greate,
-                ConditionKind.NotLess => ConditionKind.Less,
-                ConditionKind.SGreate => ConditionKind.NotGreate,
-                ConditionKind.SLess => ConditionKind.NotLess,
-                ConditionKind.UGreate => ConditionKind.UNotGreate,
-                ConditionKind.UNotGreate => ConditionKind.UGreate,
-                _ => throw new NotImplementedException()
-            };
-        }
-        public IRBasicBlockData Target {
-            get => target;
-            set => target = value;
-        }
         public enum ConditionKind
         {
             Eq,

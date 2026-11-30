@@ -1,10 +1,8 @@
-using BytecodeMapping;
 using HashlinkNET.Bytecode;
 using HashlinkNET.Compiler.Data;
 using HashlinkNET.Compiler.Pseudocode.Data;
 using HashlinkNET.Compiler.Pseudocode.Steps;
 using HashlinkNET.Compiler.Pseudocode.Steps.Backend;
-using HashlinkNET.Compiler.Pseudocode.Steps.DFA;
 
 namespace HashlinkNET.Compiler.Pseudocode
 {
@@ -22,12 +20,7 @@ namespace HashlinkNET.Compiler.Pseudocode
             AddStep<MergeNewCtorStep>();
             AddStep<PeepholeIRStep>();
 
-            //DFA
-            AddStep<GenerateFlatIRStep>();
-            //AddStep<ScanRegistersAccessStep>();
-
             //Backend
-            // AddStep<PostprocessBasicBlocksStep>();
             AddStep<LinearizeBasicBlocksStep>();
             AddStep<EmitILStep>();
             AddStep<PinPointerLocalsStep>();
@@ -35,7 +28,6 @@ namespace HashlinkNET.Compiler.Pseudocode
             AddStep<NormalizeExceptionRegionsStep>();
             AddStep<FixHandlerBranchesStep>();
             AddStep<StackStoreEliminationStep>();
-            // AddStep<TrimILStep>();
             AddStep<RemoveNopILStep>();
             AddStep<OptimizeILStep>();
         }
