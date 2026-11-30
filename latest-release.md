@@ -1,13 +1,18 @@
-# Release Notes - 35.16.2
+# Release Notes - 35.16.3
 
 ## Feature
 
-- No new features in this release.
+- Removed the unused HLC native compilation backend and the reserved Android/arm64 backend, simplifying the supported platforms to Windows x64 and Linux x64.
+- Added value equality and hashing for Haxe enums and Hashlink objects so proxies compare by their underlying runtime value.
+- Added raw global access support to pseudocode DLL generation.
+- Optimized pseudocode DLL generation with new IR peephole and IL stack-store elimination passes, faster data-container and basic-block processing, cached compiler lookups, and longest-first parallel scheduling.
 
 ## Fix
 
-- ModCore: Register hero, score, error handler, and splash screen hooks during advanced module initialization so game hooks are installed at the correct stage, always install the error handler hook, and remove obsolete assertions from the boot main loop.
-- HaxeProxy: Avoid writing to a null field value cache when reading nullable value-type proxy fields, so non-null and null nullable fields return correct values.
+- Aligned native interop signatures and struct layouts with the updated Hashlink runtime.
+- Fixed invalid IL emitted for casts, enum access, and nullable constants during pseudocode DLL generation.
+- Resolved inherited toString and special methods across base types in pseudocode class generation.
+- Fixed the 64-bit dynamic get hook invoking the wrong original function.
 
 ---
 
@@ -19,12 +24,17 @@
 
 ## Feature
 
-- 本次更新无新增功能。
+- 移除未使用的 HLC 原生编译后端与预留的 Android/arm64 后端，将支持的平台简化为 Windows x64 与 Linux x64。
+- 为 Haxe 枚举与 Hashlink 对象新增值相等与哈希语义，使代理按底层运行时值进行比较。
+- 为伪代码 DLL 生成新增原始全局变量访问支持。
+- 优化伪代码 DLL 生成，新增 IR 窥孔与 IL 栈存储消除流程，加快数据容器与基本块处理，缓存编译器查找，并采用最长优先的并行调度。
 
 ## Fix
 
-- ModCore：将英雄、分数、错误处理与启动画面钩子的注册移至高级模块初始化阶段，以保证钩子在正确的时机安装；错误处理钩子改为始终安装，并移除启动主循环中已过时的断言。
-- HaxeProxy：修复读取可空值类型代理字段时向空字段缓存写入的问题，使非空与空的可空字段都能返回正确的值。
+- 对齐原生互操作签名与结构体布局，以适配更新后的 Hashlink 运行时。
+- 修复伪代码 DLL 生成中类型转换、枚举访问与可空常量产生的无效 IL。
+- 修复伪代码类生成中跨基类解析继承的 toString 与特殊方法的问题。
+- 修复 64 位动态读取钩子调用了错误的原函数的问题。
 
 ---
 
