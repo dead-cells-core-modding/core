@@ -133,7 +133,7 @@ namespace DCCMBenchmark
         public void Write_Int_UnspecifiedType()
         {
             nint buffer = 0;
-            HashlinkMarshal.WriteData(&buffer, IntValue, null);
+            HashlinkMarshal.WriteDataDyn(&buffer, IntValue);
         }
 
         [Benchmark]
@@ -155,7 +155,7 @@ namespace DCCMBenchmark
         public void Write_ObjectPointer()
         {
             nint buffer = 0;
-            HashlinkMarshal.WriteData(&buffer, rawPoint, null);
+            HashlinkMarshal.WriteDataDyn(&buffer, rawPoint);
         }
 
         // ---------------------------------------------------------------------

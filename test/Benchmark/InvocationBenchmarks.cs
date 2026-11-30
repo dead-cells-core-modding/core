@@ -95,8 +95,8 @@ namespace DCCMBenchmark
         [Benchmark]
         public void Blocking_NoTransition()
         {
-            HashlinkNative.hl_blocking(1);
-            HashlinkNative.hl_blocking(0);
+            HashlinkNative.hl_blocking(true);
+            HashlinkNative.hl_blocking(false);
         }
 
         // Leaves gc_blocking at 1. This is the pattern used by the
@@ -105,8 +105,8 @@ namespace DCCMBenchmark
         [Benchmark]
         public void Blocking_Transition()
         {
-            HashlinkNative.hl_blocking(0);
-            HashlinkNative.hl_blocking(1);
+            HashlinkNative.hl_blocking(false);
+            HashlinkNative.hl_blocking(true);
         }
 
         // ---------------------------------------------------------------------
