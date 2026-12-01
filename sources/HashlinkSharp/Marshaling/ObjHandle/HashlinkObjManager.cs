@@ -18,13 +18,17 @@ namespace Hashlink.Marshaling.ObjHandle
             public GCHandle weakRef;
             public HashlinkObjHandle? strongRef;
 
+            public readonly HashlinkObjHandle? AliveHandle =>
+                strongRef ?? (weakRef.IsAllocated ? weakRef.Target as HashlinkObjHandle : null);
+
             public void Free( bool clearWrapper = true )
             {
-                Debug.Assert(valid);
+                if (!valid)
+                {
+                    return;
+                }
                 Debug.Assert(hlPtr != 0);
 
-                strongRef = null;
-                valid = false;
                 if (clearWrapper)
                 {
                     var wrapperPtr = GetObjWrapperPtr((void*)hlPtr);
@@ -33,6 +37,12 @@ namespace Hashlink.Marshaling.ObjHandle
                         *wrapperPtr = 0;
                     }
                 }
+                strongRef = null;
+                if (weakRef.IsAllocated)
+                {
+                    weakRef.Target = null;
+                }
+                valid = false;
                 hlPtr = 0;
             }
             public void Init( nint hlptr, object h )
@@ -116,8 +126,7 @@ namespace Hashlink.Marshaling.ObjHandle
 
                     ref var curHandle = ref curPage[hpidx++];
 
-                    if (curHandle.valid && (curHandle.strongRef ??
-                        curHandle.weakRef.Target) is HashlinkObjHandle)
+                    if (curHandle.valid && curHandle.AliveHandle is HashlinkObjHandle)
                     {
                         rootsArray[i] = curHandle.hlPtr;
                         continue;
@@ -139,7 +148,7 @@ namespace Hashlink.Marshaling.ObjHandle
                             currentIndex = currentHandlePage.Length;
                         }
                         ref var h = ref currentHandlePage[--currentIndex];
-                        if ((h.strongRef ?? h.weakRef.Target) is HashlinkObjHandle hh)
+                        if (h.valid && h.AliveHandle is HashlinkObjHandle hh)
                         {
                             if (hh.IsStateful)
                             {
@@ -149,7 +158,10 @@ namespace Hashlink.Marshaling.ObjHandle
                         }
                         else
                         {
-                            h.Free();
+                            if (h.valid)
+                            {
+                                h.Free();
+                            }
                         }
                         freeCount++;
                     }
@@ -164,7 +176,8 @@ namespace Hashlink.Marshaling.ObjHandle
                     ref var old = ref currentHandlePage[currentIndex];
 
                     Debug.Assert(curHandle.weakRef.Target == null);
-                    Debug.Assert(old.weakRef.Target != null);
+                    Debug.Assert(old.valid);
+                    Debug.Assert(old.AliveHandle is HashlinkObjHandle);
 
                     if (curHandle.valid)
                     {
@@ -175,8 +188,7 @@ namespace Hashlink.Marshaling.ObjHandle
 
                     Debug.Assert(!currentHandlePage[currentIndex].valid);
 
-                    var hobjHandle = (HashlinkObjHandle?)(curHandle.strongRef ??
-                        curHandle.weakRef.Target);
+                    var hobjHandle = curHandle.AliveHandle;
 
                     Debug.Assert(hobjHandle != null);
 
