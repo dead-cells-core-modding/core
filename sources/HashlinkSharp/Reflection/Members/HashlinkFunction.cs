@@ -67,7 +67,7 @@ namespace Hashlink.Reflection.Members
         {
             if (IsDotnetCompiled)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException($"Function '{FunctionIndex}' has already been replaced with a .NET-compiled version.");
             }
             IsDotnetCompiled = true;
 

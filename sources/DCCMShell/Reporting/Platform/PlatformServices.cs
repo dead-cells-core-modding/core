@@ -33,7 +33,7 @@ namespace DCCMShell.Reporting.Platform
             }
             else
             {
-                throw new PlatformNotSupportedException();
+                throw new PlatformNotSupportedException($"Unsupported OS platform: {RuntimeInformation.OSDescription}.");
             }
         }
 

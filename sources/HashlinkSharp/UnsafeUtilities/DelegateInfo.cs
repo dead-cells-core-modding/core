@@ -64,7 +64,7 @@ namespace Hashlink.UnsafeUtilities
             }
             if (self != null)
             {
-                throw new NotSupportedException();
+                throw new NotSupportedException($"Cannot create a delegate of type '{type.FullName}' from the provided delegate target.");
             }
             return Marshal.GetDelegateForFunctionPointer(invokePtr, type);
         }

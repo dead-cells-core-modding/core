@@ -51,7 +51,7 @@ namespace Hashlink.Wrapper
             {
                 if (ev.EventId == IOnNativeEvent.EventId.HL_EV_ERR_NET_CAUGHT)
                 {
-                    throw new NotImplementedException();
+                    throw new NotImplementedException("Handling HL_EV_ERR_NET_CAUGHT native events is not implemented.");
                 }
             }
             [StackTraceHidden]

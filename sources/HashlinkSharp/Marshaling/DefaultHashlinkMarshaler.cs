@@ -106,7 +106,7 @@ namespace Hashlink.Marshaling
                     }
                     else
                     {
-                        throw new NotImplementedException();
+                        throw new NotImplementedException($"Reading a Hashlink value of type kind '{typeKind}' is not implemented.");
                     }
             }
         }
@@ -226,7 +226,7 @@ namespace Hashlink.Marshaling
                 else
                 { // Slow Path
                     var vt = HashlinkMarshal.GetHashlinkType(value.GetType(), this) ??
-                        throw new InvalidOperationException();
+                        throw new InvalidOperationException($"Cannot resolve a Hashlink type for value of type '{value.GetType().Name}'.");
 
                     Debug.Assert(vt.TypeKind.IsBox());
 
@@ -300,7 +300,7 @@ namespace Hashlink.Marshaling
 
         public HashlinkType GetHashlinkTypeNoNull( Type type )
         {
-            return GetHashlinkType(type) ?? throw new InvalidOperationException();
+            return GetHashlinkType(type) ?? throw new InvalidOperationException($"No Hashlink type mapping exists for CLR type '{type.FullName}'.");
         }
 
         private HashlinkType? GetHashlinkTypePrim( Type type )

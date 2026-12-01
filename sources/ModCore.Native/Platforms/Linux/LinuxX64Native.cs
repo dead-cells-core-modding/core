@@ -190,7 +190,7 @@ namespace ModCore.Native
         public override void FixThreadCurrentStackFrame(HL_thread_info* t)
         {
             if (!Environment.Is64BitProcess)
-                throw new PlatformNotSupportedException();
+                throw new PlatformNotSupportedException("FixThreadCurrentStackFrame requires a 64-bit process.");
 
             // Current thread: simple self-reference.
             int myTid = GetCurrentThreadId();

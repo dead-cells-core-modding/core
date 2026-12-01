@@ -201,7 +201,7 @@ namespace Hashlink.Marshaling.ObjHandle
                             Debug.Assert(sr.Target is not GCTrapObject);
                             if (sr.dontCollect)
                             {
-                                throw new InvalidProgramException();
+                                throw new InvalidProgramException("A non-collectable strong reference was found in a free handle slot.");
                             }
                             freeCount++;
                             genCount += GC.GetGeneration(sr);

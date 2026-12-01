@@ -51,7 +51,7 @@ namespace HashlinkNET.Compiler.Pseudocode.IR.Opterators
                 OptKind.UMod => OpCodes.Rem_Un,
                 OptKind.UShr => OpCodes.Shr_Un,
                 OptKind.Xor => OpCodes.Xor,
-                _ => throw new NotSupportedException()
+                _ => throw new NotSupportedException($"Unsupported binary operator kind '{kind}'.")
             });
             return ret;
         }

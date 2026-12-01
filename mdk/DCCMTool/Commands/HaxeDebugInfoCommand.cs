@@ -42,7 +42,7 @@ namespace DCCMTool.Commands
                 }
                 if (fid == -1)
                 {
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException($"No debug info file named '{name}' was found in the bytecode mapping.");
                 }
             }
 

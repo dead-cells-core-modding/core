@@ -283,7 +283,7 @@ namespace HaxeProxy.Runtime.Internals.Inheritance
 
         private static void Throw_No_Closure()
         {
-            throw new NotImplementedException();
+            throw new NotImplementedException("Cannot create a closure because this Haxe type has no closure implementation.");
         }
 
         public CustomHaxeType( Type type, HashlinkObjectType otype )

@@ -129,7 +129,7 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
         }
         private PropertyDefinition GetFieldById( TypeReference tr, int index )
         {
-            return container.GetData<IGetField>(tr).GetField(index) ?? throw new InvalidOperationException();
+            return container.GetData<IGetField>(tr).GetField(index) ?? throw new InvalidOperationException($"Field at index {index} was not found on type '{tr.FullName}'.");
         }
         private IRBasicBlockData GetJmpTarget( IRBasicBlockData irbb, int opIndex, int target )
         {
@@ -138,7 +138,7 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
         }
         private MethodReference GetMethodProto( TypeDefinition type, int pindex )
         {
-            return container.GetData<IGetProto>(type).GetProto(pindex) ?? throw new InvalidOperationException();
+            return container.GetData<IGetProto>(type).GetProto(pindex) ?? throw new InvalidOperationException($"Proto at index {pindex} was not found on type '{type.FullName}'.");
         }
 
         private object? GetGlobalData( int idx, out bool isRaw )
@@ -205,7 +205,7 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
                         HlOpcodeKind.Bytes => new IR_LoadConst(null, GetLocalRegType(code.Parameters[0])), //TODO: Fix ME
                         HlOpcodeKind.String => new IR_LoadConst(
                             hlc.GetUString(srcId), GetLocalRegType(code.Parameters[0])),
-                        _ => throw new NotSupportedException()
+                        _ => throw new NotSupportedException($"Unsupported load-constant opcode '{c}'.")
                     };
 
                 }
@@ -647,7 +647,7 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
                          HlOpcodeKind.JFalse => IR_JmpConditional1.ConditionKind.False,
                          HlOpcodeKind.JNull => IR_JmpConditional1.ConditionKind.Null,
                          HlOpcodeKind.JNotNull => IR_JmpConditional1.ConditionKind.NotNull,
-                         _ => throw new InvalidOperationException()
+                         _ => throw new InvalidOperationException($"Unsupported conditional jump opcode '{c}'.")
                      },
                     CreateLoadLocalReg(code.Parameters[0])
                     ));
@@ -676,7 +676,7 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
                         HlOpcodeKind.JNotGte => IR_JmpConditional2.ConditionKind.UNotGreate,
                         HlOpcodeKind.JUGte => IR_JmpConditional2.ConditionKind.UGreate,
                         HlOpcodeKind.JULt => IR_JmpConditional2.ConditionKind.SLess,
-                        _ => throw new InvalidOperationException()
+                        _ => throw new InvalidOperationException($"Unsupported comparison jump opcode '{c}'.")
                     },
                     CreateLoadLocalReg(code.Parameters[0]),
                     CreateLoadLocalReg(code.Parameters[1]),

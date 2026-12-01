@@ -17,12 +17,12 @@ namespace ModCore.Storage
         private static readonly string platform_name =
             OperatingSystem.IsWindows() ? "win" :
             OperatingSystem.IsLinux() ? "linux" :
-            throw new PlatformNotSupportedException();
+            throw new PlatformNotSupportedException($"Unsupported OS platform: {RuntimeInformation.OSDescription}.");
 
         private static readonly string cpu_name = RuntimeInformation.ProcessArchitecture switch
         {
             Architecture.X64 => "x64",
-            _ => throw new PlatformNotSupportedException()
+            _ => throw new PlatformNotSupportedException($"Unsupported process architecture: {RuntimeInformation.ProcessArchitecture}")
         };
 
         /// <summary>

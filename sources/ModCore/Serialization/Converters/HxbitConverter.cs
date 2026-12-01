@@ -14,7 +14,7 @@ namespace ModCore.Serialization.Converters
         public override HaxeObject? ReadJson( JsonReader reader, Type objectType,
             HaxeObject? existingValue, bool hasExistingValue, JsonSerializer serializer )
         {
-            var ctx = DeserializeContext.current ?? throw new InvalidOperationException();
+            var ctx = DeserializeContext.current ?? throw new InvalidOperationException("Hxbit deserialization requires an active DeserializeContext.");
             var token = JToken.ReadFrom(reader);
             if (token == null ||
                 token is JValue and { Type: JTokenType.Null })
@@ -23,7 +23,7 @@ namespace ModCore.Serialization.Converters
             }
 
             var uid = token["uid"]?.Value<int>() ??
-                throw new InvalidOperationException();
+                throw new InvalidOperationException("The serialized Haxe object is missing the 'uid' field.");
 
             var obj = ctx.hxbitObjects[uid];
             return obj;
@@ -38,7 +38,7 @@ namespace ModCore.Serialization.Converters
                 return;
             }
 
-            var ctx = SerializeContext.current ?? throw new InvalidOperationException();
+            var ctx = SerializeContext.current ?? throw new InvalidOperationException("Hxbit serialization requires an active SerializeContext.");
             var virt = value.ToVirtual<virtual___uid_getCLID_getSerializeSchema_serialize_unserialize_unserializeInit_>();
 
             if (ctx.serializedHxObj.Add(value))

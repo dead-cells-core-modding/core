@@ -55,7 +55,7 @@ namespace HashlinkNET.Compiler
         {
             if (compiled)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException("This compiler instance has already been compiled.");
             }
 
             CompileImpl();

@@ -23,7 +23,7 @@ namespace Hashlink.Marshaling.ObjHandle
                 {
                     if (isStateful)
                     {
-                        throw new InvalidOperationException();
+                        throw new InvalidOperationException("A stateful Hashlink object handle cannot be made non-stateful.");
                     }
                     isStateful = value;
                     _ = HashlinkObjManager.GetHandle(nativeHLPtr);

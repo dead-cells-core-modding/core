@@ -26,7 +26,7 @@ public unsafe ref struct HlBinaryReader
         var size = Unsafe.SizeOf<T>();
         if (position + size > bytes.Length)
         {
-            throw new IndexOutOfRangeException();
+            throw new IndexOutOfRangeException($"Cannot read {size} bytes at position {position}; buffer length is {bytes.Length}.");
         }
         fixed (byte* data = bytes)
         {
@@ -45,7 +45,7 @@ public unsafe ref struct HlBinaryReader
     {
         if (position + count > bytes.Length)
         {
-            throw new IndexOutOfRangeException();
+            throw new IndexOutOfRangeException($"Cannot read {count} bytes at position {position}; buffer length is {bytes.Length}.");
         }
 
         var value = bytes.Slice(position, count);

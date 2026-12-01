@@ -30,7 +30,7 @@ namespace NonPublicNativeMembers
             {
                 return new LinuxNativeMembersManager();
             }
-            throw new PlatformNotSupportedException();
+            throw new PlatformNotSupportedException($"Unsupported OS platform: {RuntimeInformation.OSDescription}.");
         }
 
         protected NativeMembersData data = new();

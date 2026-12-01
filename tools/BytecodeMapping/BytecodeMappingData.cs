@@ -83,7 +83,7 @@ namespace BytecodeMapping
         {
             using BrotliDecompressor decompressor = new BrotliDecompressor();
             return MemoryPackSerializer.Deserialize<BytecodeMappingData>(decompressor.Decompress(data)) ??
-                throw new InvalidOperationException();
+                throw new InvalidOperationException("Failed to deserialize the bytecode mapping data.");
         }
         public byte[] Write()
         {

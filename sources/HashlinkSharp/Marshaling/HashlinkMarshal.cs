@@ -24,7 +24,7 @@ namespace Hashlink.Marshaling
 
             if (!CheckPlatform())
             {
-                throw new PlatformNotSupportedException();
+                throw new PlatformNotSupportedException("The Hashlink runtime type layout is not compatible with this platform.");
             }
         }
 
@@ -217,7 +217,7 @@ namespace Hashlink.Marshaling
             var handle = HashlinkObjManager.GetHandle((nint)target);
             return (handle != null && handle.Target != null)
                 ? handle.Target
-                : marshaler.TryConvertHashlinkObject(target) ?? throw new InvalidOperationException();
+                : marshaler.TryConvertHashlinkObject(target) ?? throw new InvalidOperationException("Cannot convert the Hashlink object to a managed object because no compatible marshaler was found.");
         }
 
         public static T? ConvertHashlinkObject<T>( HashlinkObjPtr target,

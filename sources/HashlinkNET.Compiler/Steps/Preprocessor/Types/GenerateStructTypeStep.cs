@@ -32,7 +32,7 @@ namespace HashlinkNET.Compiler.Steps.Preprocessor.Types
                 TypeIndex = type.TypeIndex
             });
 
-            throw new NotImplementedException(); //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+            throw new NotImplementedException("Struct type generation is not implemented."); //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         }
     }
 }

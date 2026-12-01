@@ -46,7 +46,7 @@ namespace ModCore.Utilities
             else if (array is ArrayDyn dyn)
                 return dyn.GetEnumerator();
             else
-                throw new NotSupportedException();
+                throw new NotSupportedException($"Array type '{array.GetType().Name}' is not supported for enumeration.");
         }
         /// <summary>
         /// Enumerates the elements produced by a Hashlink iterator.

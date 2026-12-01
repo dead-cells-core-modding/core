@@ -21,7 +21,7 @@ namespace Hashlink.Reflection.Members
 
         static HashlinkMember IHashlinkMemberGenerator.GenerateFromPointer( HashlinkModule module, void* ptr )
         {
-            throw new NotImplementedException();
+            throw new NotImplementedException("Generating a Hashlink field from a native pointer is not supported.");
         }
     }
 }

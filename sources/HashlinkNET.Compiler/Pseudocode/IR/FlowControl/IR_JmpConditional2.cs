@@ -125,7 +125,7 @@ namespace HashlinkNET.Compiler.Pseudocode.IR.FlowControl
                 ConditionKind.SLess => OpCodes.Blt_Un,
                 ConditionKind.UGreate => OpCodes.Bge_Un,
                 ConditionKind.UNotGreate => OpCodes.Blt_Un,
-                _ => throw new NotSupportedException()
+                _ => throw new NotSupportedException($"Unsupported condition kind '{kind}'.")
             }, target.startInst);
 
             return null;

@@ -17,7 +17,7 @@ namespace DCCMTool.Commands
 
         public virtual int Execute()
         {
-            throw new NotImplementedException();
+            throw new NotImplementedException($"Command '{GetType().Name}' does not implement Execute().");
         }
         protected override int Execute(CommandContext context, TArg settings, CancellationToken cancellationToken)
         {

@@ -20,7 +20,7 @@ namespace HaxeProxy.Runtime.Internals.Inheritance
         {
             if (!proto.IsVirtual)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException("Cannot create a proto override for a non-virtual Hashlink prototype.");
             }
 
             Type[] ptypes = [typeof(object), typeof(HaxeProxyBase), .. vmethod.GetParameters().Select(x => x.ParameterType)];

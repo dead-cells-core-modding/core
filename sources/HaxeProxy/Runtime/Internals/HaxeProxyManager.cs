@@ -132,7 +132,7 @@ namespace HaxeProxy.Runtime.Internals
             }
             else
             {
-                throw new NotSupportedException();
+                throw new NotSupportedException($"Unsupported Hashlink type '{ht.GetType().Name}'.");
             }
             return type;
         }

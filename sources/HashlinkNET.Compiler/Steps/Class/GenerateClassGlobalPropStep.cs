@@ -32,7 +32,7 @@ namespace HashlinkNET.Compiler.Steps.Class
             }
             else
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException($"Cannot determine the global value for type '{type.GetType().Name}'.");
             }
             if (globalId >= gdata.Code.Globals.Count || globalId < 0)
             {

@@ -17,7 +17,7 @@ namespace HashlinkNET.Compiler.Pseudocode
         {
             if (IR == null && requestValue)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException("Cannot emit a value because the instruction produced no result.");
             }
             return IR?.Emit(ctx, requestValue);
         }

@@ -38,7 +38,7 @@ namespace DCCMTool
                 {
                     if (failed)
                     {
-                        source.SetException(new Exception());
+                        source.SetException(new Exception($"Steam API call failed while awaiting {typeof(T).Name}."));
                     }
                     else
                     {

@@ -10,9 +10,9 @@ namespace Hashlink.Proxy.DynamicAccess
     {
         public int Count => array.Count;
 
-        public virtual bool IsSynchronized => throw new NotImplementedException();
+        public virtual bool IsSynchronized => throw new NotImplementedException("Hashlink arrays do not support synchronized access.");
 
-        public virtual object SyncRoot => throw new NotImplementedException();
+        public virtual object SyncRoot => throw new NotImplementedException("Hashlink arrays do not provide a synchronization root.");
 
         public override bool TryGetIndex( GetIndexBinder binder, object[] indexes, out object? result )
         {

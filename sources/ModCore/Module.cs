@@ -22,7 +22,7 @@ namespace ModCore
         {
             if (instance != null && instance != this)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException($"Module '{typeof(TModule).FullName}' has already been initialized.");
             }
             instance = (TModule)this;
         }
@@ -34,7 +34,7 @@ namespace ModCore
         public static TModule Instance {
             get {
                 instance ??= EventSystem.FindReceiver<TModule>();
-                return instance ?? throw new NullReferenceException();
+                return instance ?? throw new NullReferenceException($"No instance of module '{typeof(TModule).FullName}' was found.");
             }
         }
     }

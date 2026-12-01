@@ -98,7 +98,7 @@ namespace Hashlink.Reflection.Types
                 }
                 return (nint)TypeData->global_value != 0 ?
                     Utils.TryGetFromPointerWithCache((nint)(*TypeData->global_value), ref cachedGlobalValue) :
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException($"Hashlink type '{Name}' has no global value.");
             }
             set {
                 ArgumentNullException.ThrowIfNull(value);

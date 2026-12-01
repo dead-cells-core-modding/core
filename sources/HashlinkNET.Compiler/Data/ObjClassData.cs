@@ -109,7 +109,7 @@ namespace HashlinkNET.Compiler.Data
         public MethodReference GetProto( int index )
         {
             return Protos.TryGetValue(index, out var result) ? result.Definition :
-                (Super == null ? throw new InvalidOperationException() :
+                (Super == null ? throw new InvalidOperationException($"Proto index {index} was not found and the class has no super class to resolve it from.") :
                 Super.GetProto(index));
         }
     }

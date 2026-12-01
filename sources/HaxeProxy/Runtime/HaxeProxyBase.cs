@@ -31,7 +31,7 @@ namespace HaxeProxy.Runtime
                 IExtraData ied = obj;
                 if (ied.GetOrCreateData<HaxeProxyBase>(_ => this) != this)
                 {
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException("The Hashlink object is already bound to a different Haxe proxy instance.");
                 }
                 HaxeProxyManager.CheckCustomProxy(this, obj);
             }
@@ -122,9 +122,9 @@ namespace HaxeProxy.Runtime
             if (this is HaxeVirtual)
             {
                 return ((HashlinkVirtual)HashlinkObj).GetValue()?.AsHaxe<HaxeObject>()
-                    ?? throw new InvalidCastException();
+                    ?? throw new InvalidCastException("The Haxe virtual value is null and cannot be converted to a Haxe object.");
             }
-            throw new InvalidCastException();
+            throw new InvalidCastException($"Cannot convert proxy of type '{GetType().Name}' to a Haxe object.");
         }
 
         /// <summary>
@@ -142,9 +142,9 @@ namespace HaxeProxy.Runtime
             if (this is HaxeVirtual)
             {
                 return ((HashlinkVirtual)HashlinkObj).GetValue()?.AsHaxe<T>()
-                    ?? throw new InvalidCastException();
+                    ?? throw new InvalidCastException($"The Haxe virtual value is null and cannot be converted to '{typeof(T).Name}'.");
             }
-            throw new InvalidCastException();
+            throw new InvalidCastException($"Cannot convert proxy of type '{GetType().Name}' to '{typeof(T).Name}'.");
         }
         T IExtraData.GetOrCreateData<T>( Func<HashlinkObj, object> factory ) where T : class
         {

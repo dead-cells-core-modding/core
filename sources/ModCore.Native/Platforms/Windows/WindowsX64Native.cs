@@ -368,7 +368,7 @@ namespace ModCore.Native
         {
             if (!Environment.Is64BitProcess)
             {
-                throw new PlatformNotSupportedException();
+                throw new PlatformNotSupportedException("FixThreadCurrentStackFrame requires a 64-bit process.");
             }
             if (t->thread_id == GetCurrentThreadId())
             {

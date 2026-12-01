@@ -45,7 +45,7 @@ namespace Hashlink.Reflection.Members
             {
                 if (Handle.Member != null)
                 {
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException("The native pointer is already associated with another Hashlink member.");
                 }
                 Handle.Member = this;
             }

@@ -26,7 +26,7 @@ namespace HaxeProxy.Runtime.Internals.Inheritance
                 }
                 t = t.BaseType;
             }
-            throw new InvalidOperationException();
+            throw new InvalidOperationException($"No HashlinkTIndex attribute was found on type '{type.FullName}' or its base types.");
         }
 
         public static void Check( Type type, HashlinkObjectType? otype, [NotNull] out CustomHaxeType? cht )

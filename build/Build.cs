@@ -47,13 +47,13 @@ class Build : NukeBuild
     [Parameter("Target OS Platform to build")]
     readonly string CurrentOSPlatform = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "win" :
                                         RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? "linux" :
-                                        throw new NotSupportedException();
+                                        throw new NotSupportedException($"Unsupported host OS platform: {RuntimeInformation.OSDescription}");
 
     [Parameter("Target Architecture to build")]
     readonly string CurrentArchPlatform = RuntimeInformation.ProcessArchitecture switch
     {
         Architecture.X64 => "x64",
-        _ => throw new PlatformNotSupportedException()
+        _ => throw new PlatformNotSupportedException($"Unsupported process architecture: {RuntimeInformation.ProcessArchitecture}")
     };
 
     #region Sources Path
@@ -230,7 +230,7 @@ class Build : NukeBuild
         }
         else
         {
-            throw new PlatformNotSupportedException();
+            throw new PlatformNotSupportedException($"Unsupported target OS platform '{CurrentOSPlatform}'.");
         }
 
         // When cross-compiling Linux .so files from a Windows host,

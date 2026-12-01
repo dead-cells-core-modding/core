@@ -46,30 +46,30 @@ namespace HaxeProxy.Runtime
         {
             if (!HaxeProxyManager.generatedPseudocode)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException("C# method implementations require generated pseudocode, which is not available.");
             }
 
             if (m.GetCustomAttribute<HashlinkShouldUseNativeAttribute>(false) != null)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException($"Method '{m.DeclaringType?.FullName}.{m.Name}' is marked to always use the native implementation.");
             }
 
             if (m.GetCustomAttribute<HashlinkFIndexAttribute>(false) is not HashlinkFIndexAttribute fidx)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException($"Method '{m.DeclaringType?.FullName}.{m.Name}' is missing the HashlinkFIndex attribute.");
             }
 
             var ifunc = HashlinkMarshal.Module.GetFunctionByFIndex(fidx.Index);
             if (ifunc is not HashlinkFunction func)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException($"Hashlink function with index {fidx.Index} was not found or is not a supported function.");
             }
 
             if (func.IsDotnetCompiled)
             {
                 if (throwOnCompiled)
                 {
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException($"Method '{m.DeclaringType?.FullName}.{m.Name}' has already been replaced with its C# implementation.");
                 }
                 return;
             }
@@ -95,7 +95,7 @@ namespace HaxeProxy.Runtime
         {
             if (obj is HashlinkVirtual virt)
             {
-                return virt.GetValue()?.AsHaxe() ?? throw new InvalidCastException();
+                return virt.GetValue()?.AsHaxe() ?? throw new InvalidCastException("The Haxe virtual value is null and cannot be converted to a Haxe object.");
             }
             return obj.AsHaxe();
         }
@@ -118,7 +118,7 @@ namespace HaxeProxy.Runtime
         public static HashlinkType GetHashlinkType( Type type )
         {
             return HashlinkMarshal.GetHashlinkType(type) ??
-                throw new InvalidOperationException();
+                throw new InvalidOperationException($"No Hashlink type is registered for CLR type '{type.FullName}'.");
         }
         /// <summary>
         /// Gets the managed proxy type that corresponds to the specified Hashlink type.

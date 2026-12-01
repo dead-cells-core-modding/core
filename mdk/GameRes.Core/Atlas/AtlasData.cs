@@ -111,7 +111,7 @@ namespace GameRes.Core.Atlas
 
         private void ReadFromText(string text)
         {
-            throw new NotImplementedException();
+            throw new NotImplementedException("Reading atlas data from text is not supported.");
         }
 
         public void UnpackAllTex(Func<string, ImageResult> textureLoader)

@@ -11,7 +11,7 @@ namespace HaxeProxy.Runtime
         //Never call
         internal HaxeVirtual( HashlinkObj obj ) : base(obj)
         {
-            throw new InvalidProgramException();
+            throw new InvalidProgramException("The HaxeVirtual constructor must never be called directly.");
         }
 
         /// <summary>
@@ -22,7 +22,7 @@ namespace HaxeProxy.Runtime
         /// <exception cref="InvalidCastException">The virtual value does not contain a compatible object.</exception>
         public new T AsObject<T>() where T : HaxeObject
         {
-            return ((HashlinkVirtual)HashlinkObj).GetValue()?.AsHaxe<T>() ?? throw new InvalidCastException();
+            return ((HashlinkVirtual)HashlinkObj).GetValue()?.AsHaxe<T>() ?? throw new InvalidCastException($"The Haxe virtual value is null and cannot be converted to '{typeof(T).Name}'.");
         }
     }
 }

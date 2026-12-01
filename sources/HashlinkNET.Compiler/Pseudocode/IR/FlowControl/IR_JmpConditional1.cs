@@ -37,7 +37,7 @@ namespace HashlinkNET.Compiler.Pseudocode.IR.FlowControl
                     ConditionKind.False => OpCodes.Brtrue,
                     ConditionKind.Null => OpCodes.Brtrue,
                     ConditionKind.NotNull => OpCodes.Brfalse,
-                    _ => throw new NotSupportedException()
+                    _ => throw new NotSupportedException($"Unsupported condition kind '{kind}' for a by-reference branch.")
                 }, target.startInst);
                 return null;
             }
@@ -58,7 +58,7 @@ namespace HashlinkNET.Compiler.Pseudocode.IR.FlowControl
                 ConditionKind.False => OpCodes.Brfalse,
                 ConditionKind.Null => OpCodes.Brfalse,
                 ConditionKind.NotNull => OpCodes.Brtrue,
-                _ => throw new NotSupportedException()
+                _ => throw new NotSupportedException($"Unsupported condition kind '{kind}'.")
             }, target.startInst);
 
             return null;

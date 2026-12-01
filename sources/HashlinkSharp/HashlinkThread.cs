@@ -46,7 +46,7 @@ namespace Hashlink
             }
         }
 
-        public static HashlinkThread Current => current ?? throw new InvalidOperationException();
+        public static HashlinkThread Current => current ?? throw new InvalidOperationException("No Hashlink thread is registered for the current thread.");
 
         public Thread Thread {
             get;
@@ -105,7 +105,7 @@ namespace Hashlink
         {
             if (current != null)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException("A Hashlink thread is already registered for the current thread.");
             }
 
             if (hl_get_thread() == null)

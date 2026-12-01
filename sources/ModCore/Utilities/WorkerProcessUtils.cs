@@ -60,7 +60,7 @@ namespace ModCore.Utilities
         {
             if (ContextConfig.Config.disableWorkerProcessUtils)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException("Worker process utilities are disabled by configuration.");
             }
 
             startInfo ??= new();

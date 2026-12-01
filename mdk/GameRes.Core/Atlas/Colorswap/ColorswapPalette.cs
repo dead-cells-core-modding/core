@@ -34,7 +34,7 @@ namespace GameRes.Core.Atlas.Colorswap
 
             if(palette.Comp != ColorComponents.RedGreenBlueAlpha)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException($"Colorswap palette image must use RGBA color components, but was {palette.Comp}.");
             }
 
             for (int y = 0; y < palette.Height; y++)
@@ -118,7 +118,7 @@ namespace GameRes.Core.Atlas.Colorswap
         {
             if(!mapping.TryGetValue(color, out var entry))
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException($"Color {color} is not present in the colorswap palette.");
             }
 
             return new((byte)(((entry.X + 0.5f) / (float)Palette.Width) * 256), (byte)(((entry.Y + 0.5f) / (float) Palette.Height) * 256), 0, 255);

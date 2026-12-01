@@ -46,7 +46,7 @@ namespace Hashlink.Reflection.Types
         }
         public virtual HashlinkObj CreateInstance()
         {
-            throw new NotImplementedException();
+            throw new NotImplementedException($"Creating an instance of Hashlink type kind '{TypeKind}' is not supported.");
         }
         public override string? Name => cachedName ??= NativeType->TypeName;
         public TypeKind TypeKind => NativeType->kind;

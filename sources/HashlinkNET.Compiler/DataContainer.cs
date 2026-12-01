@@ -101,7 +101,7 @@ namespace HashlinkNET.Compiler
         }
         public TData GetData<TData>( object obj ) where TData : class
         {
-            return TryGetData<TData>(obj, out var result) ? result : throw new KeyNotFoundException();
+            return TryGetData<TData>(obj, out var result) ? result : throw new KeyNotFoundException($"No data of type '{typeof(TData).Name}' is associated with object of type '{obj.GetType().Name}'.");
         }
         public TData AddData<TData>( object obj, TData data ) where TData : class
         {

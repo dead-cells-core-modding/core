@@ -31,7 +31,7 @@ namespace DCCMTool.Commands.Tmx
             }
             else
             {
-                throw new PlatformNotSupportedException();
+                throw new PlatformNotSupportedException($"TMX tooling is not supported on OS '{RuntimeInformation.OSDescription}'.");
             }
 
             var hlExePath = Path.Combine(binRoot, "hl");

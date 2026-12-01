@@ -151,7 +151,7 @@ namespace GameRes.Core.Pak
                 }
                 else
                 {
-                    throw new InvalidProgramException();
+                    throw new InvalidProgramException($"Unexpected pak entry type '{entry.GetType().Name}'.");
                 }
             }
 
@@ -216,7 +216,7 @@ namespace GameRes.Core.Pak
                 "PAK"u8.SequenceEqual(reader.ReadBytes(3))
                 )
             {
-                throw new InvalidDataException();
+                throw new InvalidDataException("Invalid pak file header; expected magic 'PAK'.");
             }
 
             var version = reader.ReadByte();

@@ -23,7 +23,7 @@ namespace HashlinkNET.Compiler.Steps.Enum
 
             if (isCtx && te.Constructs.Length != 1)
             {
-                throw new NotSupportedException();
+                throw new NotSupportedException($"Arrow function context enum type '{enumType.Name}' must have exactly one construct, but has {te.Constructs.Length}.");
             }
             for (int i = 0; i < te.Constructs.Length; i++)
             {

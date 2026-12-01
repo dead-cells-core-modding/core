@@ -75,7 +75,7 @@ namespace ModCore.Events
         static EventCaller()
         {
             Attribute = typeof(TEvent).GetCustomAttribute<EventAttribute>() ??
-                throw new InvalidOperationException();
+                throw new InvalidOperationException($"Event type '{typeof(TEvent).FullName}' is missing the required EventAttribute.");
             EventMethod = FindEventMethod(typeof(TEvent));
             call = GenerateCall(EventMethod);
         }

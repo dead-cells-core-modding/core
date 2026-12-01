@@ -20,7 +20,7 @@ namespace HashlinkNET.Compiler.Pseudocode.IR
             {
                 if (!hasRet)
                 {
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException("The instruction did not produce a return value, but a value was requested.");
                 }
             }
             if (hasRet)

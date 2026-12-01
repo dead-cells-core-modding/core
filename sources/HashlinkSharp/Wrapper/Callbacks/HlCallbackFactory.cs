@@ -43,7 +43,7 @@ namespace Hashlink.Wrapper.Callbacks
             {
                 return typeof(nint);
             }
-            throw new InvalidCastException();
+            throw new InvalidCastException($"Cannot map Hashlink type kind '{kind}' to a native CLR type.");
         }
         private static Type GetManageType( TypeKind kind )
         {
@@ -59,7 +59,7 @@ namespace Hashlink.Wrapper.Callbacks
             {
                 return typeof(object);
             }
-            throw new InvalidCastException();
+            throw new InvalidCastException($"Cannot map Hashlink type kind '{kind}' to a managed CLR type.");
         }
 
         private static MethodInfo CreateHlCallback( HashlinkFuncType sign )

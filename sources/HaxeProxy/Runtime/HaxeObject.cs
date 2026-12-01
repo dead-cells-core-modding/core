@@ -10,7 +10,7 @@ namespace HaxeProxy.Runtime
         //Never call
         private HaxeObject( HashlinkObj obj ) : base(obj)
         {
-            throw new InvalidProgramException();
+            throw new InvalidProgramException("The HaxeObject constructor must never be called directly.");
         }
     }
 }

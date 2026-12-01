@@ -31,7 +31,7 @@ namespace ModCore
         {
             if (Thread.CurrentThread != MainThread)
             {
-                throw new InvalidOperationException();
+                throw new InvalidOperationException("This operation must be performed on the main thread.");
             }
         }
 

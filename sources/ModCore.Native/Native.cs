@@ -54,7 +54,7 @@ namespace ModCore.Native
                     return new LinuxX64Native();
                 }
             }
-            throw new PlatformNotSupportedException();
+            throw new PlatformNotSupportedException($"Unsupported platform/architecture: {RuntimeInformation.OSDescription} {RuntimeInformation.ProcessArchitecture}.");
         }
 
         [StructLayout(LayoutKind.Sequential)]

@@ -41,7 +41,7 @@ namespace ModCore
             set {
                 if (is_locked)
                 {
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException("The context configuration has been locked and can no longer be changed.");
                 }
                 current = value;
             }

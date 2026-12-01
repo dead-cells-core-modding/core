@@ -14,7 +14,7 @@ namespace GameRes.Core.Atlas
             {
                 if(v.Comp != ColorComponents.RedGreenBlueAlpha)
                 {
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException($"Image must use RGBA color components, but was {v.Comp}.");
                 }
                 fixed(byte* data = v.Data)
                 {
@@ -37,7 +37,7 @@ namespace GameRes.Core.Atlas
             {
                 if(v.Comp != ColorComponents.RedGreenBlueAlpha)
                 {
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException($"Image must use RGBA color components, but was {v.Comp}.");
                 }
 
                 fixed(byte* data = v.Data)
@@ -62,7 +62,7 @@ namespace GameRes.Core.Atlas
             {
                 if(v.Comp != ColorComponents.RedGreenBlueAlpha)
                 {
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException($"Image must use RGBA color components, but was {v.Comp}.");
                 }
                 fixed(byte* data = v.Data)
                 {

@@ -20,7 +20,7 @@ namespace HaxeProxy.Runtime
         {
             foreach (var v in typeof(TIndex).GetEnumNames())
             {
-                var it = typeof(TEnum).GetNestedType(v) ?? throw new InvalidOperationException();
+                var it = typeof(TEnum).GetNestedType(v) ?? throw new InvalidOperationException($"The enum proxy type '{typeof(TEnum).Name}' is missing a nested constructor type for '{v}'.");
                 itemTypes.Add(Enum.Parse<TIndex>(v, true), it);
             }
         }
@@ -41,7 +41,7 @@ namespace HaxeProxy.Runtime
         {
             var it = itemTypes[index];
             return (HaxeEnum<TEnum, TIndex>?)Activator.CreateInstance(it) ??
-                throw new InvalidOperationException();
+                throw new InvalidOperationException($"Failed to create an instance of enum constructor proxy '{it.FullName}'.");
         }
         /// <inheritdoc/>
         public override int GetHashCode()
@@ -78,7 +78,7 @@ namespace HaxeProxy.Runtime
         /// <exception cref="InvalidProgramException">This constructor is never called directly.</exception>
         protected HaxeEnum() : base(null!)
         {
-            throw new InvalidProgramException();
+            throw new InvalidProgramException("The HaxeEnum constructor must never be called directly.");
         }
 
         /// <summary>

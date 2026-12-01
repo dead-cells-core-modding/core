@@ -66,7 +66,7 @@ namespace Hashlink.Proxy.Clousre
             {
                 if (callback == null)
                 {
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException("The Hashlink closure has neither a native function pointer nor a managed callback.");
                 }
                 native->fun = (void*)callback.NativePointer;
             }
