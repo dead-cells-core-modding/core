@@ -6,7 +6,9 @@ namespace HashlinkNET.Bytecode;
 public sealed class HlCode
 {
     private const int min_version = 2;
-    private const int max_version = 5;
+    private const int max_version = 7;
+
+    private HlTypeRef?[] typeRefCache = [];
 
     /// <summary>
     ///     The binary file format version.
@@ -14,6 +16,22 @@ public sealed class HlCode
     public int Version {
         get; set;
     }
+
+    /// <summary>
+    ///     The declared total size of the binary file. Only present in
+    ///     version 7 and later.
+    /// </summary>
+    public int FileSize {
+        get; set;
+    }
+
+    /// <summary>
+    ///     The build identifier used to validate hot-reloaded bytecode. Only
+    ///     present in version 7 and later.
+    /// </summary>
+    public byte[] BuildId {
+        get; set;
+    } = [];
 
     /// <summary>
     ///     The index of the entrypoint function.
@@ -118,8 +136,8 @@ public sealed class HlCode
     {
         if (index < 0 || index >= Strings.Count)
         {
-            Console.WriteLine("Invalid string index.");
-            index = 0;
+            throw new InvalidDataException(
+                $"Invalid string index {index}; only {Strings.Count} strings are present");
         }
 
         // Official HL VM stores UStrings elsewhere, but we always decode to
@@ -146,10 +164,10 @@ public sealed class HlCode
     /// <returns>The type.</returns>
     public HlType GetHlType( int index )
     {
-        if (index < 0 || index >= Math.Max(Types.Count, Types.Capacity))
+        if (index < 0 || index >= Types.Count)
         {
-            Console.WriteLine("Invalid type index.");
-            index = 0;
+            throw new InvalidDataException(
+                $"Invalid type index {index}; only {Types.Count} types are present");
         }
 
         return Types[index];
@@ -162,13 +180,22 @@ public sealed class HlCode
     /// <returns>A reference to the type.</returns>
     public HlTypeRef GetHlTypeRef( int index )
     {
-        if (index < 0 || index >= Math.Max(Types.Count, Types.Capacity))
+        var count = Math.Max(Types.Count, Types.Capacity);
+        if (index < 0 || index >= count)
         {
-            Console.WriteLine("Invalid type index.");
-            index = 0;
+            throw new InvalidDataException($"Invalid type index {index}");
         }
 
-        return new HlTypeRef(index, this);
+        // HlTypeRef is immutable, so a single instance per type index can be
+        // shared. This avoids allocating one object per reference in the file.
+        var cache = typeRefCache;
+        if (cache.Length < count)
+        {
+            Array.Resize(ref typeRefCache, count);
+            cache = typeRefCache;
+        }
+
+        return cache[index] ??= new HlTypeRef(index, this);
     }
 
     /// <summary>
@@ -207,6 +234,17 @@ public sealed class HlCode
             throw new InvalidDataException($"Unsupported HLB version {code.Version}");
         }
 
+        if (code.Version >= 7)
+        {
+            code.FileSize = reader.ReadInt32();
+            code.BuildId = reader.ReadBytes(16).ToArray();
+            if (code.FileSize != data.Length)
+            {
+                throw new InvalidDataException(
+                    $"Truncated HLB file: header declares {code.FileSize} bytes but {data.Length} bytes were read");
+            }
+        }
+
         var flags = reader.ReadUIndex();
         var intCount = reader.ReadUIndex();
         var floatCount = reader.ReadUIndex();
@@ -216,7 +254,7 @@ public sealed class HlCode
         var globalCount = reader.ReadUIndex();
         var nativeCount = reader.ReadUIndex();
         var functionCount = reader.ReadUIndex();
-        var constantCount = reader.ReadUIndex();
+        var constantCount = code.Version >= 4 ? reader.ReadUIndex() : 0;
         code.Entrypoint = reader.ReadUIndex();
         code.HasDebug = (flags & 1) != 0;
 
@@ -252,10 +290,17 @@ public sealed class HlCode
             code.BytePositions = [];
         }
 
-        var debugFileCount = code.HasDebug ? reader.ReadUIndex() : 0;
-        var debugFiles = reader.ReadStrings(debugFileCount, out var debugFileLengths);
-        code.DebugFiles = debugFiles;
-        code.DebugFileLengths = debugFileLengths;
+        if (code.HasDebug)
+        {
+            var debugFileCount = reader.ReadUIndex();
+            code.DebugFiles = reader.ReadStrings(debugFileCount, out var debugFileLengths);
+            code.DebugFileLengths = debugFileLengths;
+        }
+        else
+        {
+            code.DebugFiles = [];
+            code.DebugFileLengths = [];
+        }
 
         code.Types = new List<HlType>(typeCount);
         for (var i = 0; i < typeCount; i++)
@@ -322,7 +367,8 @@ public sealed class HlCode
             {
                 var name = code.GetUString(reader.ReadUIndex());
                 var idx = reader.ReadIndex();
-                func.Assigns[j] = new(name, idx);
+                var scopeEnd = code.Version >= 6 ? reader.ReadIndex() - 1 : -1;
+                func.Assigns[j] = new(name, idx, scopeEnd);
             }
 
         }

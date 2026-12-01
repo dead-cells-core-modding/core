@@ -13,6 +13,14 @@ public class HlFunction
     }
 
     /// <summary>
+    ///     The name of the function, if present. Only available in bytecode
+    ///     version 7 and later.
+    /// </summary>
+    public string? Name {
+        get; set;
+    }
+
+    /// <summary>
     ///     A reference to the type definition which describes this function.
     /// </summary>
     public HlTypeRef Type {
@@ -45,12 +53,13 @@ public class HlFunction
         get; set;
     }
 
-    public HlFunction( int functionIndex, HlTypeRef type, HlTypeRef[] localVariables, HlOpcode[] opcodes )
+    public HlFunction( int functionIndex, HlTypeRef type, HlTypeRef[] localVariables, HlOpcode[] opcodes, string? name = null )
     {
         FunctionIndex = functionIndex;
         Type = type;
         LocalVariables = localVariables;
         Opcodes = opcodes;
+        Name = name;
     }
 }
 
@@ -88,10 +97,21 @@ public struct HlFunAssign
     public int Index {
         get; set;
     }
-    public HlFunAssign( string? name, int index )
+
+    /// <summary>
+    ///     The position at which the assigned variable goes out of scope, or
+    ///     <c>-1</c> when no scope end is recorded. Only available in bytecode
+    ///     version 6 and later.
+    /// </summary>
+    public int ScopeEnd {
+        get; set;
+    }
+
+    public HlFunAssign( string? name, int index, int scopeEnd = -1 )
     {
         Name = name;
         Index = index;
+        ScopeEnd = scopeEnd;
     }
 
     public override string ToString()

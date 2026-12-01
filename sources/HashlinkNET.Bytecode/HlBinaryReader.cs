@@ -10,10 +10,15 @@ public unsafe ref struct HlBinaryReader
     private readonly ReadOnlySpan<byte> bytes;
     private readonly HlCode code;
 
+    private int[] opcodeBuffer;
+    private int opcodeLength;
+
     public HlBinaryReader( ReadOnlySpan<byte> bytes, HlCode code )
     {
         this.bytes = bytes;
         this.code = code;
+        opcodeBuffer = [];
+        opcodeLength = 0;
     }
 
     internal T Read<T>() where T : unmanaged
@@ -75,13 +80,12 @@ public unsafe ref struct HlBinaryReader
     {
         var i = ReadIndex();
 
-        if (i >= 0)
+        if (i < 0)
         {
-            return i;
+            throw new InvalidDataException($"Negative index value {i}");
         }
 
-        Console.WriteLine("Warning: negative index");
-        return 0;
+        return i;
     }
 
     public int ReadInt32()
@@ -120,8 +124,8 @@ public unsafe ref struct HlBinaryReader
 
         if (i < 0 || i >= code.Strings.Count)
         {
-            Console.WriteLine("Warning: invalid string index");
-            i = 0;
+            throw new InvalidDataException(
+                $"Invalid string index {i}; only {code.Strings.Count} strings are present");
         }
 
         return code.GetUString(i);
@@ -264,6 +268,17 @@ public unsafe ref struct HlBinaryReader
                         {
                             construct.Params[j] = code.GetHlTypeRef(ReadIndex());
                         }
+
+                        if (code.Version >= 7 && nParams > 0)
+                        {
+                            for (var j = 0; j < nParams; j++)
+                            {
+                                var k = ReadUIndex();
+                                construct.ParameterNames[j] = k == 0 || k - 1 >= code.Strings.Count
+                                    ? null
+                                    : code.GetUString(k - 1);
+                            }
+                        }
                     }
 
                     return new HlTypeWithEnum(
@@ -305,86 +320,80 @@ public unsafe ref struct HlBinaryReader
         }
 
         var opcodes = new HlOpcode[nOps];
-        var opcodesData = new List<int>(nOps);
         var ctx = new HlOpcode.OpcodeContext();
+        opcodeLength = 0;
         for (var i = 0; i < nOps; i++)
         {
-            opcodes[i] = ReadHlOpcode(ctx, opcodesData);
+            opcodes[i] = ReadHlOpcode(ctx);
         }
-        ctx.Data = [.. opcodesData];
+        ctx.Data = opcodeLength == 0 ? [] : opcodeBuffer.AsSpan(0, opcodeLength).ToArray();
+
+        string? name = null;
+        if (code.Version >= 7)
+        {
+            var k = ReadUIndex();
+            if (k > 0 && k - 1 < code.Strings.Count)
+            {
+                name = code.GetUString(k - 1);
+            }
+        }
 
         return new HlFunction(
             functionIndex: fIndex,
             type: type,
             localVariables: regs,
-            opcodes: opcodes
+            opcodes: opcodes,
+            name: name
         );
     }
-    private readonly HlOpcode CreateOpcode( HlOpcode.OpcodeContext ctx, List<int> data, params ReadOnlySpan<int> intData )
+
+    private void AppendOpcodeInt( int value )
     {
-        var start = data.Count - 1;
-        data.EnsureCapacity(data.Count + intData.Length);
-        data.AddRange(intData);
-        return new(start, data.Count - start, ctx);
+        if (opcodeLength == opcodeBuffer.Length)
+        {
+            Array.Resize(ref opcodeBuffer, opcodeBuffer.Length == 0 ? 64 : opcodeBuffer.Length * 2);
+        }
+
+        opcodeBuffer[opcodeLength++] = value;
     }
-    private HlOpcode ReadHlOpcode( HlOpcode.OpcodeContext ctx, List<int> data )
+
+    private HlOpcode ReadHlOpcode( HlOpcode.OpcodeContext ctx )
     {
         var kind = (HlOpcodeKind)ReadUIndex();
-        var start = data.Count;
-        data.Add((int)kind);
+        var start = opcodeLength;
+        AppendOpcodeInt((int)kind);
 
         if (kind >= HlOpcodeKind.Last)
         {
-            Console.WriteLine($"Warning: invalid opcode kind: {kind}");
-            return new HlOpcode(start, 1, ctx);
+            throw new InvalidDataException($"Invalid opcode kind {(int)kind}");
         }
 
         switch (kind.GetArgumentCount())
         {
             case 0:
-                {
-                    return CreateOpcode(
-                        ctx, data
-                    );
-                }
+                break;
 
             case 1:
-                {
-                    return CreateOpcode(
-                        ctx, data,
-                        ReadIndex()
-                    );
-                }
+                AppendOpcodeInt(ReadIndex());
+                break;
 
             case 2:
-                {
-                    return CreateOpcode(
-                        ctx, data,
-                        ReadIndex(),
-                        ReadIndex()
-                    );
-                }
+                AppendOpcodeInt(ReadIndex());
+                AppendOpcodeInt(ReadIndex());
+                break;
 
             case 3:
-                {
-                    return CreateOpcode(
-                        ctx, data,
-                        ReadIndex(),
-                        ReadIndex(),
-                        ReadIndex()
-                    );
-                }
+                AppendOpcodeInt(ReadIndex());
+                AppendOpcodeInt(ReadIndex());
+                AppendOpcodeInt(ReadIndex());
+                break;
 
             case 4:
-                {
-                    return CreateOpcode(
-                        ctx, data,
-                        ReadIndex(),
-                        ReadIndex(),
-                        ReadIndex(),
-                        ReadIndex()
-                    );
-                }
+                AppendOpcodeInt(ReadIndex());
+                AppendOpcodeInt(ReadIndex());
+                AppendOpcodeInt(ReadIndex());
+                AppendOpcodeInt(ReadIndex());
+                break;
 
             case -1:
                 {
@@ -399,49 +408,57 @@ public unsafe ref struct HlBinaryReader
                                 var p1 = ReadIndex();
                                 var p2 = ReadIndex();
                                 var p3 = ReadByte();
-                                var extraParams = new int[p3];
+                                AppendOpcodeInt(p1);
+                                AppendOpcodeInt(p2);
+                                AppendOpcodeInt(p3);
                                 for (var i = 0; i < p3; i++)
                                 {
-                                    extraParams[i] = ReadIndex();
+                                    AppendOpcodeInt(ReadIndex());
                                 }
-
-                                return CreateOpcode(ctx, data, [p1, p2, p3, .. extraParams]);
                             }
+                            break;
 
                         case HlOpcodeKind.Switch:
                             {
                                 var p1 = ReadUIndex();
                                 var p2 = ReadUIndex();
-                                var extraParams = new int[p2];
+                                AppendOpcodeInt(p1);
+                                AppendOpcodeInt(p2);
+
+                                // p3 is stored before the extra params but read after
+                                // them from the stream; reserve a slot and back-patch it.
+                                var p3Index = opcodeLength;
+                                AppendOpcodeInt(0);
                                 for (var i = 0; i < p2; i++)
                                 {
-                                    extraParams[i] = ReadUIndex();
+                                    AppendOpcodeInt(ReadUIndex());
                                 }
 
-                                var p3 = ReadUIndex();
-                                return CreateOpcode(ctx, data, [p1, p2, p3, .. extraParams]);
+                                opcodeBuffer[p3Index] = ReadUIndex();
                             }
+                            break;
 
                         default:
                             throw new InvalidDataException($"Invalid opcode kind: {kind}");
                     }
                 }
+                break;
 
             default:
                 {
                     var size = kind.GetArgumentCount() - 3;
-                    var p1 = ReadIndex();
-                    var p2 = ReadIndex();
-                    var p3 = ReadIndex();
-                    var extraParams = new int[size];
+                    AppendOpcodeInt(ReadIndex());
+                    AppendOpcodeInt(ReadIndex());
+                    AppendOpcodeInt(ReadIndex());
                     for (var i = 0; i < size; i++)
                     {
-                        extraParams[i] = ReadIndex();
+                        AppendOpcodeInt(ReadIndex());
                     }
-
-                    return CreateOpcode(ctx, data, [p1, p2, p3, .. extraParams]);
                 }
+                break;
         }
+
+        return new HlOpcode(start, opcodeLength - start, ctx);
     }
 
     public HlFunDebug[] ReadDebugInfos( int opcodeCount )

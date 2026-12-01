@@ -27,8 +27,9 @@ public enum HlTypeKind
     Method = 20,
     Struct = 21,
     Packed = 22,
+    Guid = 23,
 
-    Last = 23,
+    Last = 24,
 }
 
 /// <summary>
@@ -284,15 +285,25 @@ public class HlEnumConstruct
         get; set;
     }
 
+    /// <summary>
+    ///     The names of the parameters, if present. Only available in bytecode
+    ///     version 7 and later; entries may be <see langword="null"/> when the
+    ///     compiler omitted a name.
+    /// </summary>
+    public string?[] ParameterNames {
+        get; set;
+    }
+
     public int[] Offsets {
         get; set;
     }
 
-    public HlEnumConstruct( string name, HlTypeRef[] @params, int[] offsets )
+    public HlEnumConstruct( string name, HlTypeRef[] @params, int[] offsets, string?[]? parameterNames = null )
     {
         Name = name;
         Params = @params;
         Offsets = offsets;
+        ParameterNames = parameterNames ?? new string?[@params.Length];
     }
 }
 
