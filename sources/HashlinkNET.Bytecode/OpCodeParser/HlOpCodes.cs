@@ -300,8 +300,8 @@ namespace HashlinkNET.Bytecode.OpCodeParser
         public readonly static HlOpCode OSetGlobal = new(
             OpCodeKind.SetGlobal,
             [
-                HlOpCode.PayloadKind.Register,
-                HlOpCode.PayloadKind.GlobalIndex
+                HlOpCode.PayloadKind.GlobalIndex,
+                HlOpCode.PayloadKind.Register
             ]
             );
         public readonly static HlOpCode OField = new(
@@ -330,8 +330,8 @@ namespace HashlinkNET.Bytecode.OpCodeParser
         public readonly static HlOpCode OSetThis = new(
             OpCodeKind.SetThis,
             [
-                HlOpCode.PayloadKind.Register,
-                HlOpCode.PayloadKind.Field | HlOpCode.PayloadKind.DeclaringOnThis
+                HlOpCode.PayloadKind.Field | HlOpCode.PayloadKind.DeclaringOnThis,
+                HlOpCode.PayloadKind.Register
             ]
             );
         public readonly static HlOpCode ODynGet = new(
@@ -534,10 +534,11 @@ namespace HashlinkNET.Bytecode.OpCodeParser
            ]
            );
         public readonly static HlOpCode ORethrow = new(
-           OpCodeKind.Rethrow,
-           [
-           ]
-           );
+            OpCodeKind.Rethrow,
+            [
+                HlOpCode.PayloadKind.Register
+            ]
+            );
         public readonly static HlOpCode OSwitch = new(
            OpCodeKind.Switch,
            [
@@ -560,10 +561,13 @@ namespace HashlinkNET.Bytecode.OpCodeParser
                HlOpCode.PayloadKind.Offset
            ]
            );
+        // OEndTrap carries a bool flag (Hlcode: 'OEndTrap of bool'), not a register.
+        // true marks the natural end of the try body; false is an early unwind
+        // emitted before return/break/continue.
         public readonly static HlOpCode OEndTrap = new(
            OpCodeKind.EndTrap,
            [
-               HlOpCode.PayloadKind.Register
+               HlOpCode.PayloadKind.Impl
            ]
            );
         public readonly static HlOpCode OCatch = new(
@@ -759,6 +763,22 @@ namespace HashlinkNET.Bytecode.OpCodeParser
         public readonly static HlOpCode ONop = new(
          OpCodeKind.Nop,
          [
+         ]
+         );
+        public readonly static HlOpCode OPrefetch = new(
+         OpCodeKind.Prefetch,
+         [
+             HlOpCode.PayloadKind.Register,
+             HlOpCode.PayloadKind.Impl,
+             HlOpCode.PayloadKind.Impl
+         ]
+         );
+        public readonly static HlOpCode OAsm = new(
+         OpCodeKind.Asm,
+         [
+             HlOpCode.PayloadKind.Impl,
+             HlOpCode.PayloadKind.Impl,
+             HlOpCode.PayloadKind.Impl
          ]
          );
 

@@ -170,11 +170,28 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
         {
             var gdata = container.GetGlobalData<FuncEmitGlobalData>();
             var opcodes = f.Opcodes;
+            if (opcodes.Length == 0)
+            {
+                return;
+            }
 
-            // Stack entry for pairing trap/endtrap
-            // state: 0 = Trap (waiting for try body endtrap)
-            //        1 = Catch (waiting for handler endtrap)
-            var trapStack = new Stack<(int trapOpIdx, int regIdx, int targetPos, int state)>();
+            // Hashlink layout (hashlink/jit_emit.c OTrap):
+            //
+            //   trap E, @catch          ; push trap
+            //   catch g1 / catch g2 ... ; modern metadata only (HLB >= v?, hl-ver >= 1.16),
+            //                           ; emitted right after the trap
+            //   <try body>
+            //   endtrap <true>          ; closes the try body (only ONE endtrap per trap)
+            //   jump @end               ; optional jump over the handler
+            //   @catch:                 ; handler entry = trapPos + 1 + offset
+            //   <handler>               ; does its own type checks / may rethrow
+            //   @end:
+            //
+            // `endtrap <false>` is emitted by Haxe before return/break/continue to
+            // unwind the trap. Those are path-local and must NOT be treated as the
+            // end of the protected region. There is no second endtrap that closes
+            // the handler; the handler extent has to be derived from control flow.
+            var trapStack = new Stack<(int trapOpIdx, int offset)>();
 
             foreach (var bbd in bb)
             {
@@ -186,88 +203,248 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
 
                     if (op.Kind == HlOpcodeKind.Trap)
                     {
-                        int regIdx = op.Parameters[0];
-                        int offset = op.Parameters[^1];
-                        int targetPos = opGlobalIdx + 1 + offset;
-                        trapStack.Push((opGlobalIdx, regIdx, targetPos, 0));
+                        trapStack.Push((opGlobalIdx, op.Parameters[^1]));
                     }
                     else if (op.Kind == HlOpcodeKind.EndTrap)
                     {
-                        if (trapStack.Count == 0)
+                        // The bool payload is serialized as the single opcode argument:
+                        // 1 = natural end of try body, 0 = early unwind.
+                        var isUnwind = op.Parameters.Length > 0 && op.Parameters[0] == 0;
+                        if (isUnwind || trapStack.Count == 0)
+                        {
                             continue;
+                        }
 
-                        var top = trapStack.Peek();
-                        if (top.state == 0)
+                        var (trapPos, offset) = trapStack.Pop();
+                        int handlerPos = trapPos + 1 + offset;
+                        if (handlerPos <= opGlobalIdx || handlerPos >= opcodes.Length)
                         {
-                            // This EndTrap closes the try body
-                            trapStack.Pop();
-                            trapStack.Push((top.trapOpIdx, top.regIdx, top.targetPos, 1));
+                            continue;
+                        }
 
-                            // Find or create a pending TrapRegionData
-                            // We don't know the HandlerEndPosition yet, so store
-                            // a partial entry keyed by TrapOpcodePosition
-                            gdata.TrapRegions.Add(new TrapRegionData
-                            {
-                                ExceptionRegIndex = top.regIdx,
-                                TrapOpcodePosition = top.trapOpIdx,
-                                CatchHandlerPosition = top.targetPos,
-                                TryEndPosition = opGlobalIdx,
-                                HandlerEndPosition = -1  // placeholder
-                            });
-                        }
-                        else
+                        // The try body begins after the Trap and any modern Catch
+                        // metadata opcodes that immediately follow it.
+                        int tryStartPos = trapPos + 1;
+                        while (tryStartPos < handlerPos &&
+                               tryStartPos < opcodes.Length &&
+                               opcodes[tryStartPos].Kind == HlOpcodeKind.Catch)
                         {
-                            // This EndTrap closes the catch handler
-                            trapStack.Pop();
+                            tryStartPos++;
+                        }
 
-                            // Fill in HandlerEndPosition in the matching TrapRegionData
-                            var tr = gdata.TrapRegions.FindLast(
-                                t => t.TrapOpcodePosition == top.trapOpIdx
-                                  && t.HandlerEndPosition == -1);
-                            if (tr != null)
-                            {
-                                tr.HandlerEndPosition = opGlobalIdx;
-                            }
-                        }
-                    }
-                    else if (op.Kind == HlOpcodeKind.Catch)
-                    {
-                        // Modern format: Catch opcode with global index
-                        if (trapStack.Count > 0)
+                        var (handlerEndPos, jumpOver) = ComputeHandlerEnd(
+                            opcodes, opGlobalIdx, handlerPos);
+                        // Fall-through layout: if the try body's normal flow can
+                        // reach the trailing EndTrap(true), it also falls straight
+                        // into the handler, which therefore doubles as the normal
+                        // continuation. Such a handler must be synthesized as an
+                        // empty catch instead of being treated as a real handler.
+                        var handlerIsContinuation = !jumpOver &&
+                            IsReachable(opcodes, tryStartPos, opGlobalIdx);
+
+                        gdata.TrapRegions.Add(new TrapRegionData
                         {
-                            var top = trapStack.Peek();
-                            int catchTypeGlobalIndex = op.Parameters[0];
-                            var tr = gdata.TrapRegions.FindLast(
-                                t => t.TrapOpcodePosition == top.trapOpIdx
-                                  && t.CatchTypeGlobalIndex == null);
-                            if (tr != null)
-                            {
-                                tr.CatchTypeGlobalIndex = catchTypeGlobalIndex;
-                            }
-                        }
+                            ExceptionRegIndex = opcodes[trapPos].Parameters[0],
+                            TrapOpcodePosition = trapPos,
+                            TryStartPosition = tryStartPos,
+                            CatchHandlerPosition = handlerPos,
+                            TryEndPosition = opGlobalIdx,
+                            HandlerEndPosition = handlerEndPos,
+                            HandlerIsContinuation = handlerIsContinuation,
+                        });
                     }
-                    else if (op.Kind == HlOpcodeKind.GetGlobal && oi + 1 < ops.Length)
-                    {
-                        // Legacy format (pre-Haxe 5): GetGlobal + Call2 pattern
-                        // after the catch label for type checking
-                        var nextOp = ops[oi + 1];
-                        if (nextOp.Kind == HlOpcodeKind.Call2 && trapStack.Count > 0)
+                }
+            }
+        }
+
+        private static (int End, bool JumpOver) ComputeHandlerEnd(
+            HlOpcode[] opcodes, int tryEndPos, int handlerPos )
+        {
+            int afterEnd = tryEndPos + 1;
+            int limit = Math.Min(handlerPos, opcodes.Length);
+
+            // Classic layout: `endtrap; jump @end; @catch: ...` — the forward
+            // unconditional jump between the try end and the handler skips the
+            // handler, so its target is the (exclusive) handler end.
+            for (var j = Math.Max(afterEnd, 0); j < limit; j++)
+            {
+                if (opcodes[j].Kind != HlOpcodeKind.JAlways)
+                {
+                    continue;
+                }
+                var target = j + 1 + opcodes[j].Parameters[0];
+                if (target >= handlerPos && target > j && target <= opcodes.Length)
+                {
+                    return (target, true);
+                }
+            }
+
+            // Fall-through layout: the handler starts right after the endtrap and
+            // shares its code with the normal continuation. Derive the extent from
+            // the instructions reachable from the handler entry, ignoring exits
+            // that leave the handler (backward jumps / terminators).
+            return (ComputeReachableEnd(opcodes, handlerPos), false);
+        }
+
+        /// <summary>
+        /// Returns <see langword="true"/> when <paramref name="to"/> is reachable
+        /// from <paramref name="from"/> following normal control flow (explicit
+        /// jumps/fall-through). Exception edges are not modelled.
+        /// </summary>
+        private static bool IsReachable( HlOpcode[] opcodes, int from, int to )
+        {
+            if (from < 0 || from >= opcodes.Length)
+            {
+                return false;
+            }
+
+            var visited = new bool[opcodes.Length];
+            var worklist = new Stack<int>();
+            worklist.Push(from);
+
+            while (worklist.Count > 0)
+            {
+                var i = worklist.Pop();
+                if (i < 0 || i >= opcodes.Length || visited[i])
+                {
+                    continue;
+                }
+                if (i == to)
+                {
+                    return true;
+                }
+                visited[i] = true;
+
+                var op = opcodes[i];
+                switch (op.Kind)
+                {
+                    case HlOpcodeKind.Ret:
+                    case HlOpcodeKind.Throw:
+                    case HlOpcodeKind.Rethrow:
+                        break;
+                    case HlOpcodeKind.JAlways:
+                        worklist.Push(i + 1 + op.Parameters[^1]);
+                        break;
+                    case HlOpcodeKind.JTrue:
+                    case HlOpcodeKind.JFalse:
+                    case HlOpcodeKind.JNull:
+                    case HlOpcodeKind.JNotNull:
+                    case HlOpcodeKind.JSLt:
+                    case HlOpcodeKind.JSGte:
+                    case HlOpcodeKind.JSGt:
+                    case HlOpcodeKind.JSLte:
+                    case HlOpcodeKind.JULt:
+                    case HlOpcodeKind.JUGte:
+                    case HlOpcodeKind.JNotLt:
+                    case HlOpcodeKind.JNotGte:
+                    case HlOpcodeKind.JEq:
+                    case HlOpcodeKind.JNotEq:
+                        worklist.Push(i + 1);
+                        worklist.Push(i + 1 + op.Parameters[^1]);
+                        break;
+                    case HlOpcodeKind.Switch:
+                        worklist.Push(i + 1);
+                        var n = op.Parameters[1];
+                        for (var k = 0; k < n; k++)
                         {
-                            // Check if the Call2 destination matches the exception register
-                            int nextGlobalIdx = bbd.opcodeStart + oi + 1;
-                            var top = trapStack.Peek();
-                            if (top.state == 1)
-                            {
-                                var tr = gdata.TrapRegions.FindLast(
-                                    t => t.TrapOpcodePosition == top.trapOpIdx
-                                      && t.CatchTypeGlobalIndex == null);
-                                if (tr != null)
-                                {
-                                    tr.CatchTypeGlobalIndex = op.Parameters[1];
-                                }
-                            }
+                            worklist.Push(i + 1 + op.Parameters[3 + k]);
                         }
-                    }
+                        break;
+                    default:
+                        worklist.Push(i + 1);
+                        break;
+                }
+            }
+
+            return false;
+        }
+
+        private static int ComputeReachableEnd( HlOpcode[] opcodes, int start )
+        {
+            var count = opcodes.Length;
+            if (start < 0)
+            {
+                return 0;
+            }
+            if (start >= count)
+            {
+                return count;
+            }
+
+            var visited = new bool[count];
+            var worklist = new Stack<int>();
+            worklist.Push(start);
+            var max = start;
+
+            while (worklist.Count > 0)
+            {
+                var i = worklist.Pop();
+                if (i < start || i >= count || visited[i])
+                {
+                    continue;
+                }
+                visited[i] = true;
+                if (i > max)
+                {
+                    max = i;
+                }
+
+                var op = opcodes[i];
+                switch (op.Kind)
+                {
+                    case HlOpcodeKind.Ret:
+                    case HlOpcodeKind.Throw:
+                    case HlOpcodeKind.Rethrow:
+                        break;
+
+                    case HlOpcodeKind.JAlways:
+                        Push(i + 1 + op.Parameters[^1]);
+                        break;
+
+                    case HlOpcodeKind.JTrue:
+                    case HlOpcodeKind.JFalse:
+                    case HlOpcodeKind.JNull:
+                    case HlOpcodeKind.JNotNull:
+                        Push(i + 1);
+                        Push(i + 1 + op.Parameters[^1]);
+                        break;
+
+                    case HlOpcodeKind.JSLt:
+                    case HlOpcodeKind.JSGte:
+                    case HlOpcodeKind.JSGt:
+                    case HlOpcodeKind.JSLte:
+                    case HlOpcodeKind.JULt:
+                    case HlOpcodeKind.JUGte:
+                    case HlOpcodeKind.JNotLt:
+                    case HlOpcodeKind.JNotGte:
+                    case HlOpcodeKind.JEq:
+                    case HlOpcodeKind.JNotEq:
+                        Push(i + 1);
+                        Push(i + 1 + op.Parameters[^1]);
+                        break;
+
+                    case HlOpcodeKind.Switch:
+                        Push(i + 1);
+                        var n = op.Parameters[1];
+                        for (var k = 0; k < n; k++)
+                        {
+                            Push(i + 1 + op.Parameters[3 + k]);
+                        }
+                        break;
+
+                    default:
+                        Push(i + 1);
+                        break;
+                }
+            }
+
+            return max + 1;
+
+            void Push( int target )
+            {
+                if (target >= start && target < count)
+                {
+                    worklist.Push(target);
                 }
             }
         }

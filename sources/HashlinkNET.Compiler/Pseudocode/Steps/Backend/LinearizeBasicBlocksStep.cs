@@ -80,6 +80,15 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                 }
             }
             RunBFS();
+
+            // Exception regions are contiguous in Hashlink bytecode, but BFS
+            // ordering can scatter their basic blocks across the IL stream. Emit
+            // blocks in bytecode order when the function has protected regions so
+            // that try/handler ranges stay contiguous and ordered.
+            if (gdata.TrapRegions.Count > 0)
+            {
+                list.Sort(static (a, b) => a.startInHlbc.CompareTo(b.startInHlbc));
+            }
         }
     }
 }

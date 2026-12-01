@@ -1,6 +1,7 @@
 
 using HashlinkNET.Bytecode;
 using Mono.Cecil;
+using Mono.Cecil.Cil;
 
 namespace HashlinkNET.Compiler.Pseudocode.Data
 {
@@ -31,6 +32,14 @@ namespace HashlinkNET.Compiler.Pseudocode.Data
             get;
         } = [];
         public List<TrapRegionData> TrapRegions {
+            get;
+        } = [];
+
+        // Synthetic catch handlers built for fall-through traps whose handler
+        // code doubles as the normal continuation. Each entry maps the emitted
+        // handler to its terminal `leave`; HandlerEnd is resolved to leave.Next
+        // after all instruction appends are finished.
+        public List<(ExceptionHandler Handler, Instruction Leave)> SyntheticExceptionHandlers {
             get;
         } = [];
     }

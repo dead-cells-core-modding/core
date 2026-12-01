@@ -32,15 +32,6 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
 
             foreach (var tr in gdata.TrapRegions)
             {
-                // Malformed/nested trap information can produce a handler end
-                // that precedes the catch entry. Emitting such a region would
-                // produce invalid IL, so skip it.
-                if (tr.HandlerEndPosition >= 0 &&
-                    tr.HandlerEndPosition < tr.CatchHandlerPosition)
-                {
-                    continue;
-                }
-
                 // --- Resolve BBs from the linearized list ---
                 // Use the linearized list because it has the actual startInst/endInst
                 // that were placed in the IL stream during EmitILStep.
@@ -53,32 +44,97 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                         b.startInHlbc <= opIndex && opIndex < b.endInHlbc);
                 }
 
-                var tryEndBB = FindContaining(tr.TryEndPosition);
                 var handlerBB = linearList.Find(b => b.startInHlbc == tr.CatchHandlerPosition)
                     ?? FindContaining(tr.CatchHandlerPosition);
-
-                if (tryEndBB == null || handlerBB == null)
+                if (handlerBB == null)
                 {
                     continue;
                 }
 
-                IRBasicBlockData? handlerEndBB = null;
-                if (tr.HandlerEndPosition >= 0)
+                // The EndTrap(true) that closes the try body can be unreachable
+                // when every path through the try ends in a return/throw (Haxe
+                // still emits a trailing `endtrap true` marker after the return).
+                // Fall back to the last linearized block that lies inside the
+                // try body.
+                var tryEndBB = FindContaining(tr.TryEndPosition);
+                if (tryEndBB == null)
                 {
-                    handlerEndBB = FindContaining(tr.HandlerEndPosition);
-                    if (handlerEndBB == null)
+                    tryEndBB = linearList
+                        .Where(b => b.startInHlbc <= tr.TryEndPosition &&
+                                    b.startInHlbc < tr.CatchHandlerPosition)
+                        .OrderByDescending(b => b.startInHlbc)
+                        .FirstOrDefault();
+                }
+                if (tryEndBB == null)
+                {
+                    continue;
+                }
+
+                // The try body starts after the Trap and any Catch metadata.
+                var tryStartBB =
+                    linearList.Find(b => b.startInHlbc == tr.TryStartPosition) ??
+                    linearList.FirstOrDefault(b =>
+                        b.startInHlbc >= tr.TryStartPosition &&
+                        b.startInHlbc < tr.CatchHandlerPosition);
+
+                // --- Instruction boundaries ---
+                Instruction tryStartInstr = tryStartBB?.startInst ?? tryEndBB.startInst;
+
+                if (tr.HandlerIsContinuation)
+                {
+                    // Fall-through layout: the "handler" code is really the normal
+                    // continuation. Treat it as ordinary code and synthesize a
+                    // separate catch that stores the exception into the trap
+                    // register and leaves back to the continuation. CLR forbids
+                    // falling into a catch handler, so the handler cannot reuse the
+                    // continuation code directly.
+                    var continuation = handlerBB.startInst;
+
+                    // The continuation must be laid out after the try body. If
+                    // basic-block linearization placed it earlier, the protected
+                    // range would be inverted; skip such a region rather than emit
+                    // invalid IL.
+                    var instructions = md.Body.Instructions;
+                    if (instructions.IndexOf(continuation) <=
+                        instructions.IndexOf(tryStartInstr))
                     {
                         continue;
                     }
+
+                    var catchTypeC = gdata2.Module.TypeSystem.Object;
+                    var (hStart, hLeave) = EmitSyntheticCatch(gdata, rdata, md, tr, continuation);
+
+                    ReplaceBrWithLeave(tryEndBB);
+
+                    tr.TryStart = tryStartInstr;
+                    tr.TryEnd = continuation;
+                    tr.HandlerStart = hStart;
+                    tr.HandlerEnd = hLeave.Next;
+                    tr.CatchType = catchTypeC;
+
+                    var eh = new ExceptionHandler(ExceptionHandlerType.Catch)
+                    {
+                        TryStart = tryStartInstr,
+                        TryEnd = continuation,
+                        HandlerStart = hStart,
+                        HandlerEnd = hLeave.Next,
+                        CatchType = catchTypeC,
+                    };
+                    md.Body.ExceptionHandlers.Add(eh);
+                    gdata.SyntheticExceptionHandlers.Add((eh, hLeave));
+                    continue;
                 }
 
-                // The try body starts immediately after the Trap opcode.
-                var tryStartBB =
-                    linearList.Find(b => b.startInHlbc == tr.TrapOpcodePosition + 1) ??
-                    linearList.FirstOrDefault(b => b.startInHlbc > tr.TrapOpcodePosition);
+                // The handler usually spans several basic blocks. Handler blocks
+                // are emitted after the normal-flow blocks by LinearizeBasicBlocksStep,
+                // so the last linearized block inside [handler, handlerEnd) is the
+                // end of the handler's IL range.
+                IRBasicBlockData? handlerEndBB = linearList
+                    .Where(b => b.startInHlbc >= tr.CatchHandlerPosition &&
+                                b.startInHlbc < tr.HandlerEndPosition)
+                    .LastOrDefault();
 
-                // --- Instruction boundaries ---
-                Instruction tryStart = tryStartBB?.startInst ?? tryEndBB.startInst;
+                Instruction tryStart = tryStartInstr;
                 Instruction tryEnd = tryEndBB.endInst;
                 Instruction handlerStart = handlerBB.startInst;
                 Instruction handlerEnd = handlerEndBB?.endInst ?? handlerBB.endInst;
@@ -132,21 +188,12 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                 }
 
                 // --- Resolve exception type ---
-                // Mono.Cecil requires a non-null CatchType. Use System.Object for
-                // catch-all, which is semantically equivalent (all exceptions inherit
-                // from System.Object in .NET).
+                // Thrown HL values are wrapped in managed exceptions (see
+                // PseudocodeHelper.WrapException): HashlinkError / HaxeThrownException,
+                // never an instance of the Haxe proxy type. A typed .NET catch filter
+                // would therefore never match, so always catch System.Object and let
+                // the translated HL handler perform its own downcast/type check.
                 TypeReference catchType = gdata2.Module.TypeSystem.Object;
-                if (tr.CatchTypeGlobalIndex.HasValue)
-                {
-                    var hlc = gdata2.Code;
-                    var globalIndex = tr.CatchTypeGlobalIndex.Value;
-                    if (globalIndex > 0 && globalIndex < hlc.Globals.Count)
-                    {
-                        var hlType = hlc.Globals[globalIndex].Value;
-                        catchType = container.GetTypeRef(hlType)
-                            ?? gdata2.Module.TypeSystem.Object;
-                    }
-                }
 
                 // Store resolved references for diagnostics
                 tr.TryStart = tryStart;
@@ -167,6 +214,13 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                 });
             }
 
+            // Resolve the end of each synthetic catch to the instruction right
+            // after its terminal leave (the next synthetic block, or the end).
+            foreach (var (eh, leave) in gdata.SyntheticExceptionHandlers)
+            {
+                eh.HandlerEnd = leave.Next;
+            }
+
             // --- Second pass: enforce .NET SEH branch rules ---
             FixLeaveTargets(md);
             FixCrossBoundaryBranches(md);
@@ -175,6 +229,45 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
             // The recursive clone pass may have placed Leave instructions
             // outside any protected region.  Convert them back to Br.
             FixLeavesOutsideTry(md);
+        }
+
+        /// <summary>
+        /// Emits a synthetic catch block at the end of the method:
+        /// <c>unwrap exception -&gt; store into trap register -&gt; leave continuation</c>.
+        /// The exception is on the evaluation stack on entry, as the CLR provides it.
+        /// </summary>
+        private static (Instruction Start, Instruction Leave) EmitSyntheticCatch(
+            FuncEmitGlobalData gdata,
+            RuntimeImports rdata,
+            MethodDefinition md,
+            TrapRegionData tr,
+            Instruction continuation )
+        {
+            var excReg = gdata.Registers[tr.ExceptionRegIndex];
+            var il = md.Body.GetILProcessor();
+
+            if (excReg != null &&
+                (excReg.Variable != null || excReg.Parameter != null))
+            {
+                var start = Instruction.Create(OpCodes.Call,
+                    rdata.phUnwrapException.MakeInstance(excReg.RegisterType));
+                var store = excReg.Variable != null
+                    ? Instruction.Create(OpCodes.Stloc, excReg.Variable)
+                    : Instruction.Create(OpCodes.Starg, excReg.Parameter);
+                var leave = Instruction.Create(OpCodes.Leave, continuation);
+                il.Append(start);
+                il.Append(store);
+                il.Append(leave);
+                return (start, leave);
+            }
+            else
+            {
+                var start = Instruction.Create(OpCodes.Pop);
+                var leave = Instruction.Create(OpCodes.Leave, continuation);
+                il.Append(start);
+                il.Append(leave);
+                return (start, leave);
+            }
         }
 
         /// <summary>

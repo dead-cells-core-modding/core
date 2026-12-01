@@ -28,8 +28,11 @@ namespace HashlinkNET.Compiler.Pseudocode
             AddStep<NormalizeExceptionRegionsStep>();
             AddStep<FixHandlerBranchesStep>();
             AddStep<StackStoreEliminationStep>();
+            AddStep<VerifyStackNeutralityStep>();
             AddStep<RemoveNopILStep>();
             AddStep<OptimizeILStep>();
+            AddStep<FixExceptionRegionNestingStep>();
+            AddStep<ForceMaxStackStep>();
         }
 
         protected override void BeforeRun()

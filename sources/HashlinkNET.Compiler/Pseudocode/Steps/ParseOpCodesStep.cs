@@ -176,6 +176,10 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
             var hlc = gdata2.Code;
             var c = code.Kind;
             var op = HlOpCodes.OpCodes[(int)code.Kind];
+            if (op is null)
+            {
+                return;
+            }
 
             if (op.Payloads.Length > 0 &&
                 op.Payloads[0].HasFlag(HlOpCode.PayloadKind.StoreResult))

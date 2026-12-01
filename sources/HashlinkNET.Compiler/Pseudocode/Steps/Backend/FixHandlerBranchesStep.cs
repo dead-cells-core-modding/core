@@ -262,6 +262,14 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                 ins.Operand = retStub;
             }
 
+            // Synthetic catch handlers are appended at the end of the body.
+            // Now that any return stubs have also been appended, resolve each
+            // synthetic HandlerEnd to the instruction right after its leave.
+            foreach (var (eh, leave) in gdata.SyntheticExceptionHandlers)
+            {
+                eh.HandlerEnd = leave.Next;
+            }
+
             SetupExceptionHandlersStep.FixLeaveTargets(md);
         }
     }

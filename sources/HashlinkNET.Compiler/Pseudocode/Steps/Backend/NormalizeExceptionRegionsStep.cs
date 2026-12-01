@@ -50,38 +50,6 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
 
             int Index( Instruction inst ) => instructions.IndexOf(inst);
 
-            // A catch/filter handler is entered only by the runtime. Any
-            // explicit branch into a handler is invalid; drop the regions and
-            // redirect those branches past the handler.
-            foreach (var eh in body.ExceptionHandlers)
-            {
-                var hs = eh.HandlerStart == null ? -1 : Index(eh.HandlerStart);
-                var he = eh.HandlerEnd == null ? instructions.Count : Index(eh.HandlerEnd);
-                if (hs < 0)
-                {
-                    continue;
-                }
-                for (var i = 0; i < instructions.Count; i++)
-                {
-                    var tgt = instructions[i].Operand switch
-                    {
-                        Instruction one => one,
-                        Instruction[] many when many.Length > 0 => many[0],
-                        _ => null
-                    };
-                    if (tgt == null)
-                    {
-                        continue;
-                    }
-                    var ti = Index(tgt);
-                    if (ti >= hs && ti < he && (i < hs || i >= he))
-                    {
-                        DropExceptionRegions(body);
-                        return;
-                    }
-                }
-            }
-
             foreach (var eh in body.ExceptionHandlers)
             {
                 var tryStart = Index(eh.TryStart);
@@ -120,19 +88,6 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                     var changed = false;
                     for (var i = 0; i < instructions.Count; i++)
                     {
-                        var ins = instructions[i];
-                        if (ins.Operand is Instruction tgt0 &&
-                            Index(tgt0) >= tryStart && Index(tgt0) < tryEnd &&
-                            (i >= tryEnd || (handlerStart >= 0 && i >= handlerStart && i < (eh.HandlerEnd == null ? instructions.Count : Index(eh.HandlerEnd)))))
-                        {
-                            // A branch from after the handler back into the try
-                            // cannot be represented in a single protected
-                            // region. Drop the region; the remaining body is
-                            // still valid straight-line IL.
-                            DropExceptionRegions(body);
-                            return;
-                        }
-
                         if (instructions[i].Operand is not Instruction tgt)
                         {
                             continue;
@@ -179,53 +134,6 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
             }
         }
 
-        internal static void DropExceptionRegions( MethodBody body )
-        {
-            var instructions = body.Instructions;
-            foreach (var eh in body.ExceptionHandlers)
-            {
-                if (eh.HandlerStart == null)
-                {
-                    continue;
-                }
-                var hs = instructions.IndexOf(eh.HandlerStart);
-                var he = eh.HandlerEnd == null
-                    ? instructions.Count
-                    : instructions.IndexOf(eh.HandlerEnd);
-                var end = eh.HandlerEnd;
-                foreach (var ins in instructions)
-                {
-                    if (ins.Operand is Instruction one)
-                    {
-                        var ti = instructions.IndexOf(one);
-                        if (ti >= hs && ti < he)
-                        {
-                            ins.Operand = end;
-                        }
-                    }
-                    else if (ins.Operand is Instruction[] many)
-                    {
-                        for (var i = 0; i < many.Length; i++)
-                        {
-                            var ti = instructions.IndexOf(many[i]);
-                            if (ti >= hs && ti < he)
-                            {
-                                many[i] = end!;
-                            }
-                        }
-                    }
-                }
-            }
-
-            body.ExceptionHandlers.Clear();
-            foreach (var ins in instructions)
-            {
-                if (ins.OpCode.Code is Code.Leave or Code.Leave_S)
-                {
-                    ins.OpCode = OpCodes.Br;
-                }
-            }
-        }
         private static int StackDelta( Instruction ins )
         {
             var code = ins.OpCode.Code;

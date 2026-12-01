@@ -17,15 +17,27 @@ namespace HashlinkNET.Compiler.Pseudocode.Data
         }
 
         /// <summary>
-        /// HL global index for the exception type filter.
-        /// <c>null</c> means catch-all (no type filter).
+        /// <see langword="true"/> when the handler code is also the normal
+        /// continuation (Haxe "fall-through" layout): the try body's normal
+        /// completion falls directly into the handler. In that case the handler
+        /// instructions must be treated as ordinary code and the catch is
+        /// synthesized, because CLR forbids falling into a catch handler.
         /// </summary>
-        public int? CatchTypeGlobalIndex {
-            get; set;
+        public bool HandlerIsContinuation {
+            get; init;
         }
 
         /// <summary>HL opcode position of the <c>Trap</c> instruction.</summary>
         public required int TrapOpcodePosition {
+            get; init;
+        }
+
+        /// <summary>
+        /// HL opcode position of the first instruction of the try body.
+        /// This skips the <c>Trap</c> opcode and any modern <c>Catch</c>
+        /// metadata opcodes that immediately follow it.
+        /// </summary>
+        public required int TryStartPosition {
             get; init;
         }
 
@@ -37,12 +49,20 @@ namespace HashlinkNET.Compiler.Pseudocode.Data
             get; init;
         }
 
-        /// <summary>HL opcode position of the <c>EndTrap</c> that closes the try body.</summary>
+        /// <summary>
+        /// HL opcode position of the <c>EndTrap</c> that closes the try body.
+        /// In Hashlink this is the single <c>EndTrap(true)</c> for the trap; there
+        /// is no second <c>EndTrap</c> that closes the handler.
+        /// </summary>
         public required int TryEndPosition {
             get; set;
         }
 
-        /// <summary>HL opcode position of the <c>EndTrap</c> that closes the catch handler.</summary>
+        /// <summary>
+        /// HL opcode position just past the catch handler. Derived from the
+        /// jump-over emitted after the try body, or from the handler's
+        /// reachable extent for layouts without a jump-over.
+        /// </summary>
         public required int HandlerEndPosition {
             get; set;
         }
