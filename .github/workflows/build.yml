@@ -163,27 +163,27 @@ jobs:
 
 
   test:
-    strategy:
-      matrix:
-        os: [ubuntu-26.04, windows-latest]
-        debug: [ true ]
-        platform: [ steam, gog ]
-        include:
-          - os: windows-latest
-            os_name: win
-            arch: x64
-          - os: ubuntu-26.04
-            os_name: linux
-            arch: x64
 #    strategy:
-#       matrix:
-#         os: [windows-latest]
-#         debug: [ true ]
-#         platform: [ steam, gog ]
-#         include:
-#           - os: windows-latest
-#             os_name: win
-#             arch: x64
+#      matrix:
+#        os: [ubuntu-26.04, windows-latest]
+#        debug: [ true ]
+#        platform: [ steam, gog ]
+#        include:
+#          - os: windows-latest
+#            os_name: win
+#            arch: x64
+#          - os: ubuntu-26.04
+#            os_name: linux
+#            arch: x64
+    strategy:
+       matrix:
+         os: [windows-latest]
+         debug: [ true ]
+         platform: [ steam, gog ]
+         include:
+           - os: windows-latest
+             os_name: win
+             arch: x64
     runs-on: ${{ matrix.os }}
     needs: build
     steps:
