@@ -55,13 +55,15 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
                 RemoveSelfMoves(bb);
             }
 
-            // Exception-handler edges are not part of the normal CFG, so
-            // whole-function analysis would be unsound for functions with
-            // traps. Keep the local (per-block) cleanups but skip the global
-            // passes.
+            // Dead-store elimination runs for trap functions too: the liveness
+            // pass adds conservative exception edges (try blocks -> handler) so
+            // registers read only by a handler are kept.
+            EliminateDeadStores(gdata, blocks, exposed);
+
+            // Field-chain inlining stays limited to trap-free functions; it is
+            // independent of the exception liveness modelling above.
             if (gdata.TrapRegions.Count == 0)
             {
-                EliminateDeadStores(gdata, blocks, exposed);
                 InlineFieldChains(blocks, exposed);
             }
 
@@ -430,6 +432,54 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
                 }
             }
 
+            // Conservative exception edges: any block in a try body may transfer
+            // control to the handler, so registers read by the handler are live
+            // inside the try. Required for sound dead-store elimination.
+            var exceptionTargets = new List<int>?[n];
+            foreach (var trap in gdata.TrapRegions)
+            {
+                if (trap.HandlerIsContinuation)
+                {
+                    continue;
+                }
+
+                var handlerIndex = -1;
+                for (var i = 0; i < n; i++)
+                {
+                    if (blocks[i].startInHlbc == trap.CatchHandlerPosition)
+                    {
+                        handlerIndex = i;
+                        break;
+                    }
+                }
+                if (handlerIndex < 0)
+                {
+                    for (var i = 0; i < n; i++)
+                    {
+                        if (blocks[i].startInHlbc <= trap.CatchHandlerPosition &&
+                            trap.CatchHandlerPosition < blocks[i].endInHlbc)
+                        {
+                            handlerIndex = i;
+                            break;
+                        }
+                    }
+                }
+                if (handlerIndex < 0)
+                {
+                    continue;
+                }
+
+                for (var i = 0; i < n; i++)
+                {
+                    if (blocks[i].startInHlbc >= trap.TryStartPosition &&
+                        blocks[i].startInHlbc < trap.CatchHandlerPosition)
+                    {
+                        (exceptionTargets[i] ??= []).Add(handlerIndex);
+                        preds[handlerIndex].Add(i);
+                    }
+                }
+            }
+
             // Iterative liveness (worklist). liveIn = use | (liveOut & ~def).
             var queue = new Queue<int>(n);
             var inQueue = new bool[n];
@@ -449,6 +499,13 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
                 foreach (var transition in blocks[i].transitions)
                 {
                     if (blockIndex.TryGetValue(transition.Target, out var target))
+                    {
+                        @out.Or(liveIn[target]);
+                    }
+                }
+                if (exceptionTargets[i] is { } excTargets)
+                {
+                    foreach (var target in excTargets)
                     {
                         @out.Or(liveIn[target]);
                     }

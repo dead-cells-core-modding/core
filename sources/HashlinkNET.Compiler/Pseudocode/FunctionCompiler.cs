@@ -25,7 +25,6 @@ namespace HashlinkNET.Compiler.Pseudocode
             AddStep<EmitILStep>();
             AddStep<PinPointerLocalsStep>();
             AddStep<SetupExceptionHandlersStep>();
-            AddStep<NormalizeExceptionRegionsStep>();
             AddStep<FixHandlerBranchesStep>();
             AddStep<StackStoreEliminationStep>();
             AddStep<VerifyStackNeutralityStep>();

@@ -13,8 +13,9 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
     /// the <c>stloc</c>/<c>ldloc</c> pair is removed so the value stays on the
     /// evaluation stack until its use.
     /// <para>
-    /// Functions with exception handlers are skipped because protected-region
-    /// boundaries constrain the evaluation stack.
+    /// Protected-region boundaries are treated as join points, and live-out sets
+    /// include registers read by exception handlers, so the pass is also safe for
+    /// functions with traps.
     /// </para>
     /// </summary>
     internal class StackStoreEliminationStep : CompileStep
@@ -24,11 +25,6 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
         public override void Execute( IDataContainer container )
         {
             var gdata = container.GetGlobalData<FuncEmitGlobalData>();
-            if (gdata.TrapRegions.Count != 0)
-            {
-                return;
-            }
-
             var md = gdata.Definition;
             var blocks = container.GetGlobalData<List<IRBasicBlockData>>();
             var addressTaken = CollectAddressTaken(md);
