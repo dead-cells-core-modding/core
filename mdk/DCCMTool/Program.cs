@@ -98,10 +98,6 @@ namespace DCCMTool
                         .WithDescription("Expand binary files to tmx xml files.");
                 });
 
-                config.AddCommand<HaxeDebugInfoCommand>("resolve-line-to-il")
-                    .WithAlias("resolve-line")
-                    .WithDescription("Converts line numbers in error messages to IL sequence numbers in pseudo-code");
-
                 config.AddCommand<GenerateGamePersudoCommand>("generate-game-persudo")
                     .WithDescription("Generate the pseudo-code assembly for hlboot.dat");
             });

@@ -1,4 +1,4 @@
-using BytecodeMapping;
+
 using HashlinkNET.Bytecode;
 using HaxeProxy.Codegen;
 using Mono.Cecil;
@@ -17,7 +17,6 @@ namespace HashlinkNET.Compiler.Data
         ModuleDefinition Module,
         List<BuiltinModifier> Modifiers,
         HlCode Code,
-        BytecodeMappingData BytecodeMappingData,
         XDocument XmlDocument
     );
     internal record class VirtualTypeList

@@ -10,7 +10,6 @@
     <File Path="../.github/workflows/build.yml" />
   </Folder>
   <Folder Name="/hxproxy/">
-    <Project Path="../tools/BytecodeMapping/BytecodeMapping.csproj" />
     <Project Path="HashlinkNET.Bytecode/HashlinkNET.Bytecode.csproj" />
     <Project Path="HashlinkNET.Compiler/HashlinkNET.Compiler.csproj" />
     <Project Path="HaxeDocs/HaxeDocs.csproj" />

@@ -21,9 +21,6 @@
     <Project Path="../sources/HaxeDocs/HaxeDocs.csproj" Id="dc9df1fe-c6db-4d82-b6c7-e8ab94cbbb15">
       <Platform Solution="Release|x64" Project="x64" />
     </Project>
-    <Project Path="../tools/BytecodeMapping/BytecodeMapping.csproj">
-      <Platform Solution="Release|x64" Project="x64" />
-    </Project>
     <Project Path="DCCMTool/DCCMTool.csproj" Id="8dd879e0-8dbe-4c73-b890-4095dd842b65">
       <Platform Solution="Release|x64" Project="x64" />
     </Project>

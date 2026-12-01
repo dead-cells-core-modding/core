@@ -1,4 +1,4 @@
-using BytecodeMapping;
+
 using HashlinkNET.Bytecode;
 using HashlinkNET.Compiler.Data;
 using HashlinkNET.Compiler.Pseudocode.Steps;
@@ -29,9 +29,6 @@ namespace HashlinkNET.Compiler
             get;
         } = config ?? new();
         public AssemblyDefinition Output => output;
-        public BytecodeMappingData BytecodeMappingData {
-            get;
-        } = new();
         public XDocument XmlDocument {
             get;
         } = new();
@@ -137,7 +134,6 @@ namespace HashlinkNET.Compiler
                 Modifiers: [],
                 Module: output.MainModule,
                 Code: code,
-                BytecodeMappingData: BytecodeMappingData,
                 XmlDocument: XmlDocument
             ));
         }

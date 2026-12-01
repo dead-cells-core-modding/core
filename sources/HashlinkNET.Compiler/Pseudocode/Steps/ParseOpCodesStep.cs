@@ -91,21 +91,12 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
                 int optIdx = hlbb.opcodeStart;
                 irbb.ir.Capacity = hlbb.opcodes.Length;
 
-                if (hlbb.function.Debug == null ||
-                    !gdata2.Config.GenerateBytecodeMapping)
+
+                foreach (var v in hlbb.opcodes.Span)
                 {
-                    foreach (var v in hlbb.opcodes.Span)
-                    {
-                        ParseOpCode(v, optIdx++, irbb);
-                    }
+                    ParseOpCode(v, optIdx++, irbb);
                 }
-                else
-                {
-                    foreach (var v in hlbb.opcodes.Span)
-                    {
-                        ParseOpCode(v, optIdx++, irbb);
-                    }
-                }
+
                 return irbb;
             }
         }

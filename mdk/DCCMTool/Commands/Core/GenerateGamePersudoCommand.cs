@@ -97,8 +97,7 @@ namespace DCCMTool.Commands.Core
             HashlinkCompiler compiler = new(hlcode, output, new()
             {
                 AllowParalle = true,
-                GeneratePseudocode = !Arguments.GenerateRefAssembly,
-                GenerateBytecodeMapping = Arguments.GenerateBCM,
+                GeneratePseudocode = !Arguments.GenerateRefAssembly
             });
             compiler.Compile();
 
@@ -116,11 +115,7 @@ namespace DCCMTool.Commands.Core
                 SymbolWriterProvider = new PortablePdbWriterProvider(),
                 SymbolStream = pdbFile
             });
-            if(Arguments.GenerateBCM)
-            {
-                File.WriteAllBytes(Path.ChangeExtension(outputPath, "bcm.bin"),
-                    compiler.BytecodeMappingData.Write());
-            }
+
             return 0;
         }
 
@@ -138,10 +133,6 @@ namespace DCCMTool.Commands.Core
             [CommandOption("-n|--name")]
             [Description("The name of output assembly.")]
             public string Name { get; set; } = "GamePersudocode";
-
-            [CommandOption("--generate-bcm")]
-            [Description("Generate the bcm.bin file for the resolve-line-to-il command.")]
-            public bool GenerateBCM { get; set; } = false;
 
             [CommandOption("-r|--ref-assembly")]
             [Description("Generate a reference assembly instead of a full one.")]

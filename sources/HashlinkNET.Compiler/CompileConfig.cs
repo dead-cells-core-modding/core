@@ -10,9 +10,6 @@ namespace HashlinkNET.Compiler
         public bool GeneratePseudocode {
             get; set;
         }
-        public bool GenerateBytecodeMapping {
-            get; set;
-        }
         public HaxeDocument? HaxeDocument {
             get; set;
         }
