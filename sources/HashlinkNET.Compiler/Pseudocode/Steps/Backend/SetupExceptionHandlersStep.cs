@@ -30,6 +30,11 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
             // it reflects the actual instruction order after BB cloning.
             var linearList = container.GetGlobalData<List<IRBasicBlockData>>();
 
+            // Real (non-continuation) handlers by their entry position, so a
+            // nested continuation trap can place its synthetic catch inside the
+            // enclosing handler.
+            var realHandlersByPosition = new Dictionary<int, ExceptionHandler>();
+
             foreach (var tr in gdata.TrapRegions)
             {
                 // --- Resolve BBs from the linearized list ---
@@ -102,12 +107,45 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                     }
 
                     var catchTypeC = gdata2.Module.TypeSystem.Object;
-                    var (hStart, hLeave) = EmitSyntheticCatch(gdata, rdata, md, tr, continuation);
+
+                    // If this continuation trap's try lives inside another real
+                    // handler, place its synthetic catch inside that handler (just
+                    // before the continuation) so the clauses nest correctly.
+                    TrapRegionData? parent = null;
+                    foreach (var other in gdata.TrapRegions)
+                    {
+                        if (ReferenceEquals(other, tr) || other.HandlerIsContinuation)
+                        {
+                            continue;
+                        }
+                        if (tr.TrapOpcodePosition >= other.CatchHandlerPosition &&
+                            tr.TrapOpcodePosition < other.HandlerEndPosition &&
+                            (parent == null ||
+                             other.CatchHandlerPosition > parent.CatchHandlerPosition))
+                        {
+                            parent = other;
+                        }
+                    }
+
+                    ExceptionHandler? parentEh = null;
+                    Instruction? insertBefore = null;
+                    if (parent != null &&
+                        realHandlersByPosition.TryGetValue(parent.CatchHandlerPosition, out parentEh))
+                    {
+                        insertBefore = continuation;
+                    }
+
+                    var (hStart, hLeave) = EmitSyntheticCatch(
+                        gdata, rdata, md, tr, continuation, insertBefore);
 
                     ReplaceBrWithLeave(tryEndBB);
 
+                    // When placed before the continuation, the protected range
+                    // ends where the synthetic handler begins.
+                    var tryEndInstr = insertBefore != null ? hStart : continuation;
+
                     tr.TryStart = tryStartInstr;
-                    tr.TryEnd = continuation;
+                    tr.TryEnd = tryEndInstr;
                     tr.HandlerStart = hStart;
                     tr.HandlerEnd = hLeave.Next;
                     tr.CatchType = catchTypeC;
@@ -115,13 +153,19 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                     var eh = new ExceptionHandler(ExceptionHandlerType.Catch)
                     {
                         TryStart = tryStartInstr,
-                        TryEnd = continuation,
+                        TryEnd = tryEndInstr,
                         HandlerStart = hStart,
                         HandlerEnd = hLeave.Next,
                         CatchType = catchTypeC,
                     };
                     md.Body.ExceptionHandlers.Add(eh);
                     gdata.SyntheticExceptionHandlers.Add((eh, hLeave));
+
+                    if (parentEh != null)
+                    {
+                        // Parent handler must contain the nested handler.
+                        parentEh.HandlerEnd = continuation;
+                    }
                     continue;
                 }
 
@@ -138,17 +182,6 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                 Instruction tryEnd = tryEndBB.endInst;
                 Instruction handlerStart = handlerBB.startInst;
                 Instruction handlerEnd = handlerEndBB?.endInst ?? handlerBB.endInst;
-
-                // A trap region that cannot be expressed as a CLR protected
-                // region is dropped before any handler/branch rewriting takes
-                // place.  Cloning instructions to make illegal entry edges
-                // legal corrupts partially-evaluated expressions and leaves
-                // unbalanced stack states behind, so unsupported regions are
-                // simply left as ordinary control flow instead.
-                if (!CanRepresentRegion(md, tryStart, tryEnd, handlerStart, handlerEnd))
-                {
-                    continue;
-                }
 
                 // --- Store caught exception into the trap's destination register ---
                 // .NET pushes the exception onto the stack when entering a catch handler.
@@ -203,15 +236,16 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                 tr.CatchType = catchType;
 
                 // --- Create Mono.Cecil ExceptionHandler ---
-                md.Body.ExceptionHandlers.Add(new ExceptionHandler(
-                    ExceptionHandlerType.Catch)
+                var realEh = new ExceptionHandler(ExceptionHandlerType.Catch)
                 {
                     TryStart = tryStart,
                     TryEnd = tryEnd,
                     HandlerStart = handlerStart,
                     HandlerEnd = handlerEnd,
                     CatchType = catchType,
-                });
+                };
+                md.Body.ExceptionHandlers.Add(realEh);
+                realHandlersByPosition[tr.CatchHandlerPosition] = realEh;
             }
 
             // Resolve the end of each synthetic catch to the instruction right
@@ -241,10 +275,23 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
             RuntimeImports rdata,
             MethodDefinition md,
             TrapRegionData tr,
-            Instruction continuation )
+            Instruction continuation,
+            Instruction? insertBefore = null )
         {
             var excReg = gdata.Registers[tr.ExceptionRegIndex];
             var il = md.Body.GetILProcessor();
+
+            void Emit( Instruction instruction )
+            {
+                if (insertBefore != null)
+                {
+                    il.InsertBefore(insertBefore, instruction);
+                }
+                else
+                {
+                    il.Append(instruction);
+                }
+            }
 
             if (excReg != null &&
                 (excReg.Variable != null || excReg.Parameter != null))
@@ -255,17 +302,17 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                     ? Instruction.Create(OpCodes.Stloc, excReg.Variable)
                     : Instruction.Create(OpCodes.Starg, excReg.Parameter);
                 var leave = Instruction.Create(OpCodes.Leave, continuation);
-                il.Append(start);
-                il.Append(store);
-                il.Append(leave);
+                Emit(start);
+                Emit(store);
+                Emit(leave);
                 return (start, leave);
             }
             else
             {
                 var start = Instruction.Create(OpCodes.Pop);
                 var leave = Instruction.Create(OpCodes.Leave, continuation);
-                il.Append(start);
-                il.Append(leave);
+                Emit(start);
+                Emit(leave);
                 return (start, leave);
             }
         }
@@ -321,96 +368,6 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
                         inst.OpCode = OpCodes.Leave;
                     }
                 }
-            }
-        }
-
-        /// <summary>
-        /// Checks whether a trap region can be represented as a CLR protected
-        /// region without cloning instructions.  Branches from before the try
-        /// (or between the try and its handler) into the try are allowed
-        /// because <see cref="NormalizeExceptionRegionsStep"/> extends the
-        /// region to cover them.  Any other illegal entry edge means the
-        /// region must be left untranslated.
-        /// </summary>
-        private static bool CanRepresentRegion(
-            MethodDefinition md,
-            Instruction tryStart,
-            Instruction tryEnd,
-            Instruction handlerStart,
-            Instruction handlerEnd )
-        {
-            var instructions = md.Body.Instructions;
-            var tryStartIdx = instructions.IndexOf(tryStart);
-            var tryEndIdx = instructions.IndexOf(tryEnd);
-            var handlerStartIdx = instructions.IndexOf(handlerStart);
-            var handlerEndIdx = instructions.IndexOf(handlerEnd);
-            if (tryStartIdx < 0 || tryEndIdx < 0 || handlerStartIdx < 0 ||
-                tryEndIdx <= tryStartIdx ||
-                (handlerEndIdx >= 0 && handlerEndIdx <= handlerStartIdx))
-            {
-                return false;
-            }
-
-            bool InRange( int index, int start, int end ) =>
-                index >= start && (end < 0 ? index < instructions.Count : index < end);
-
-            for (var i = 0; i < instructions.Count; i++)
-            {
-                var ins = instructions[i];
-                if (ins.Operand is Instruction target)
-                {
-                    if (!IsRepresentableEdge(i, instructions.IndexOf(target)))
-                    {
-                        return false;
-                    }
-                }
-                else if (ins.Operand is Instruction[] targets)
-                {
-                    foreach (var t in targets)
-                    {
-                        if (!IsRepresentableEdge(i, instructions.IndexOf(t)))
-                        {
-                            return false;
-                        }
-                    }
-                }
-            }
-
-            return true;
-
-            bool IsRepresentableEdge( int srcIdx, int tgtIdx )
-            {
-                if (tgtIdx < 0)
-                {
-                    return true;
-                }
-
-                var srcTry = InRange(srcIdx, tryStartIdx, tryEndIdx);
-                var tgtTry = InRange(tgtIdx, tryStartIdx, tryEndIdx);
-                var srcHandler = InRange(srcIdx, handlerStartIdx, handlerEndIdx);
-                var tgtHandler = InRange(tgtIdx, handlerStartIdx, handlerEndIdx);
-
-                if (tgtHandler && !srcHandler)
-                {
-                    // Handlers are entered by the runtime only.
-                    return false;
-                }
-                if (srcTry && tgtHandler)
-                {
-                    return false;
-                }
-                if (srcHandler && tgtTry)
-                {
-                    return false;
-                }
-                if (!srcTry && tgtTry)
-                {
-                    // Entering a try from outside is only representable when
-                    // the source can be folded into the region.
-                    return srcIdx < tryStartIdx ||
-                        (srcIdx >= tryEndIdx && srcIdx < handlerStartIdx);
-                }
-                return true;
             }
         }
 
@@ -495,3 +452,4 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
         }
     }
 }
+

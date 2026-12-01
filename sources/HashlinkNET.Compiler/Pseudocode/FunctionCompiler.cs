@@ -31,7 +31,6 @@ namespace HashlinkNET.Compiler.Pseudocode
             AddStep<VerifyStackNeutralityStep>();
             AddStep<RemoveNopILStep>();
             AddStep<OptimizeILStep>();
-            AddStep<FixExceptionRegionNestingStep>();
             AddStep<ForceMaxStackStep>();
         }
 

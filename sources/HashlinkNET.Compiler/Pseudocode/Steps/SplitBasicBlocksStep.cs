@@ -191,6 +191,30 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
             // unwind the trap. Those are path-local and must NOT be treated as the
             // end of the protected region. There is no second endtrap that closes
             // the handler; the handler extent has to be derived from control flow.
+
+            // Basic blocks reachable through normal control flow (transitions do
+            // not include trap/exception edges). Handler size is derived from this
+            // set: a handler only owns blocks that normal code cannot reach, and it
+            // ends where control rejoins a normally-reachable block.
+            var normalReachable = new HashSet<int>();
+            if (bb.Count > 0)
+            {
+                var worklist = new Stack<HlBasicBlockData>();
+                worklist.Push(bb[0]);
+                while (worklist.Count > 0)
+                {
+                    var block = worklist.Pop();
+                    if (!normalReachable.Add(block.opcodeStart))
+                    {
+                        continue;
+                    }
+                    foreach (var transition in block.transitions)
+                    {
+                        worklist.Push(transition.Target);
+                    }
+                }
+            }
+
             var trapStack = new Stack<(int trapOpIdx, int offset)>();
 
             foreach (var bbd in bb)
@@ -232,15 +256,26 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
                             tryStartPos++;
                         }
 
-                        var (handlerEndPos, jumpOver) = ComputeHandlerEnd(
-                            opcodes, opGlobalIdx, handlerPos);
-                        // Fall-through layout: if the try body's normal flow can
-                        // reach the trailing EndTrap(true), it also falls straight
-                        // into the handler, which therefore doubles as the normal
-                        // continuation. Such a handler must be synthesized as an
-                        // empty catch instead of being treated as a real handler.
-                        var handlerIsContinuation = !jumpOver &&
-                            IsReachable(opcodes, tryStartPos, opGlobalIdx);
+                        HlBasicBlockData? handlerBB = null;
+                        if (!bbLookup.TryGetValue(handlerPos, out handlerBB))
+                        {
+                            handlerBB = bb.FirstOrDefault(b =>
+                                b.opcodeStart <= handlerPos &&
+                                handlerPos < b.opcodeStart + b.opcodes.Length);
+                        }
+
+                        // If normal flow reaches the handler entry, the handler code
+                        // is really the normal continuation (fall-through layout) and
+                        // must be represented with a synthesized catch.
+                        var handlerIsContinuation = handlerBB != null &&
+                            normalReachable.Contains(handlerBB.opcodeStart);
+
+                        var handlerEndPos = handlerPos;
+                        if (!handlerIsContinuation && handlerBB != null)
+                        {
+                            handlerEndPos = ComputeHandlerEndReach(
+                                handlerBB, handlerPos, normalReachable);
+                        }
 
                         gdata.TrapRegions.Add(new TrapRegionData
                         {
@@ -257,196 +292,47 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps
             }
         }
 
-        private static (int End, bool JumpOver) ComputeHandlerEnd(
-            HlOpcode[] opcodes, int tryEndPos, int handlerPos )
+        private static int ComputeHandlerEndReach(
+            HlBasicBlockData handlerBB, int handlerPos, HashSet<int> normalReachable )
         {
-            int afterEnd = tryEndPos + 1;
-            int limit = Math.Min(handlerPos, opcodes.Length);
-
-            // Classic layout: `endtrap; jump @end; @catch: ...` — the forward
-            // unconditional jump between the try end and the handler skips the
-            // handler, so its target is the (exclusive) handler end.
-            for (var j = Math.Max(afterEnd, 0); j < limit; j++)
-            {
-                if (opcodes[j].Kind != HlOpcodeKind.JAlways)
-                {
-                    continue;
-                }
-                var target = j + 1 + opcodes[j].Parameters[0];
-                if (target >= handlerPos && target > j && target <= opcodes.Length)
-                {
-                    return (target, true);
-                }
-            }
-
-            // Fall-through layout: the handler starts right after the endtrap and
-            // shares its code with the normal continuation. Derive the extent from
-            // the instructions reachable from the handler entry, ignoring exits
-            // that leave the handler (backward jumps / terminators).
-            return (ComputeReachableEnd(opcodes, handlerPos), false);
-        }
-
-        /// <summary>
-        /// Returns <see langword="true"/> when <paramref name="to"/> is reachable
-        /// from <paramref name="from"/> following normal control flow (explicit
-        /// jumps/fall-through). Exception edges are not modelled.
-        /// </summary>
-        private static bool IsReachable( HlOpcode[] opcodes, int from, int to )
-        {
-            if (from < 0 || from >= opcodes.Length)
-            {
-                return false;
-            }
-
-            var visited = new bool[opcodes.Length];
-            var worklist = new Stack<int>();
-            worklist.Push(from);
+            var visited = new HashSet<int>();
+            var worklist = new Stack<HlBasicBlockData>();
+            worklist.Push(handlerBB);
+            var join = int.MaxValue;
+            var maxEnd = handlerPos;
 
             while (worklist.Count > 0)
             {
-                var i = worklist.Pop();
-                if (i < 0 || i >= opcodes.Length || visited[i])
+                var block = worklist.Pop();
+                if (!visited.Add(block.opcodeStart))
                 {
                     continue;
                 }
-                if (i == to)
+
+                // Reaching normally-reachable code means the handler is done; the
+                // join block itself is outside the handler.
+                if (block.opcodeStart != handlerBB.opcodeStart &&
+                    normalReachable.Contains(block.opcodeStart))
                 {
-                    return true;
-                }
-                visited[i] = true;
-
-                var op = opcodes[i];
-                switch (op.Kind)
-                {
-                    case HlOpcodeKind.Ret:
-                    case HlOpcodeKind.Throw:
-                    case HlOpcodeKind.Rethrow:
-                        break;
-                    case HlOpcodeKind.JAlways:
-                        worklist.Push(i + 1 + op.Parameters[^1]);
-                        break;
-                    case HlOpcodeKind.JTrue:
-                    case HlOpcodeKind.JFalse:
-                    case HlOpcodeKind.JNull:
-                    case HlOpcodeKind.JNotNull:
-                    case HlOpcodeKind.JSLt:
-                    case HlOpcodeKind.JSGte:
-                    case HlOpcodeKind.JSGt:
-                    case HlOpcodeKind.JSLte:
-                    case HlOpcodeKind.JULt:
-                    case HlOpcodeKind.JUGte:
-                    case HlOpcodeKind.JNotLt:
-                    case HlOpcodeKind.JNotGte:
-                    case HlOpcodeKind.JEq:
-                    case HlOpcodeKind.JNotEq:
-                        worklist.Push(i + 1);
-                        worklist.Push(i + 1 + op.Parameters[^1]);
-                        break;
-                    case HlOpcodeKind.Switch:
-                        worklist.Push(i + 1);
-                        var n = op.Parameters[1];
-                        for (var k = 0; k < n; k++)
-                        {
-                            worklist.Push(i + 1 + op.Parameters[3 + k]);
-                        }
-                        break;
-                    default:
-                        worklist.Push(i + 1);
-                        break;
-                }
-            }
-
-            return false;
-        }
-
-        private static int ComputeReachableEnd( HlOpcode[] opcodes, int start )
-        {
-            var count = opcodes.Length;
-            if (start < 0)
-            {
-                return 0;
-            }
-            if (start >= count)
-            {
-                return count;
-            }
-
-            var visited = new bool[count];
-            var worklist = new Stack<int>();
-            worklist.Push(start);
-            var max = start;
-
-            while (worklist.Count > 0)
-            {
-                var i = worklist.Pop();
-                if (i < start || i >= count || visited[i])
-                {
+                    if (block.opcodeStart > handlerPos && block.opcodeStart < join)
+                    {
+                        join = block.opcodeStart;
+                    }
                     continue;
                 }
-                visited[i] = true;
-                if (i > max)
+
+                var end = block.opcodeStart + block.opcodes.Length;
+                if (end > maxEnd)
                 {
-                    max = i;
+                    maxEnd = end;
                 }
-
-                var op = opcodes[i];
-                switch (op.Kind)
+                foreach (var transition in block.transitions)
                 {
-                    case HlOpcodeKind.Ret:
-                    case HlOpcodeKind.Throw:
-                    case HlOpcodeKind.Rethrow:
-                        break;
-
-                    case HlOpcodeKind.JAlways:
-                        Push(i + 1 + op.Parameters[^1]);
-                        break;
-
-                    case HlOpcodeKind.JTrue:
-                    case HlOpcodeKind.JFalse:
-                    case HlOpcodeKind.JNull:
-                    case HlOpcodeKind.JNotNull:
-                        Push(i + 1);
-                        Push(i + 1 + op.Parameters[^1]);
-                        break;
-
-                    case HlOpcodeKind.JSLt:
-                    case HlOpcodeKind.JSGte:
-                    case HlOpcodeKind.JSGt:
-                    case HlOpcodeKind.JSLte:
-                    case HlOpcodeKind.JULt:
-                    case HlOpcodeKind.JUGte:
-                    case HlOpcodeKind.JNotLt:
-                    case HlOpcodeKind.JNotGte:
-                    case HlOpcodeKind.JEq:
-                    case HlOpcodeKind.JNotEq:
-                        Push(i + 1);
-                        Push(i + 1 + op.Parameters[^1]);
-                        break;
-
-                    case HlOpcodeKind.Switch:
-                        Push(i + 1);
-                        var n = op.Parameters[1];
-                        for (var k = 0; k < n; k++)
-                        {
-                            Push(i + 1 + op.Parameters[3 + k]);
-                        }
-                        break;
-
-                    default:
-                        Push(i + 1);
-                        break;
+                    worklist.Push(transition.Target);
                 }
             }
 
-            return max + 1;
-
-            void Push( int target )
-            {
-                if (target >= start && target < count)
-                {
-                    worklist.Push(target);
-                }
-            }
+            return join != int.MaxValue ? join : maxEnd;
         }
     }
 }
