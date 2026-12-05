@@ -1,4 +1,5 @@
 using dc.ui;
+using ModCore.Modules;
 
 namespace ModCore.Menu
 {
@@ -28,5 +29,18 @@ namespace ModCore.Menu
         /// the options parameter contains valid values before calling this method.</remarks>
         /// <param name="options">The options that define the configuration and appearance of the menu. Cannot be null.</param>
         public void BuildMenu( Options options );
+
+        /// <summary>
+        /// Called when the menu is closed or the user quits it.
+        /// </summary>
+        /// <remarks>
+        /// The default implementation navigates back to the previous menu via
+        /// Override to perform
+        /// additional cleanup before or instead of navigating back.
+        /// </remarks>
+        public bool OnQuit()
+        {
+            return !MenuModule.Instance.Back();
+        }
     }
 }

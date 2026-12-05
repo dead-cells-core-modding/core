@@ -112,7 +112,7 @@ namespace HaxeProxy.Runtime
         /// <param name="left">The left operand.</param>
         /// <param name="right">The right operand.</param>
         /// <returns><see langword="true"/> if both values differ; otherwise, <see langword="false"/>.</returns>
-        public static bool operator !=( HaxeEnum left, HaxeEnum right )
+        public static bool operator !=( HaxeEnum? left, HaxeEnum? right )
         {
             return !(left == right);
         }

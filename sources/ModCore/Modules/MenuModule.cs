@@ -1,6 +1,7 @@
 using dc;
 using dc.h2d;
 using dc.hl.types;
+using dc.pr;
 using dc.ui;
 using dc.ui.pause;
 using Hashlink.Proxy.Clousre;
@@ -37,37 +38,22 @@ namespace ModCore.Modules
     /// where additional menu sections need to be registered and displayed alongside the core menu options.</remarks>
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Normal)]
     public class MenuModule : CoreModule<MenuModule>,
-        IOnGameInit
+        IOnGameInit,
+        IOnAfterPauseMenuBuild
     {
         private const uint MAPI_PFID = 3633185550;
         private static readonly Dictionary<IModMenu, CustomMenu> customMenus = [];
+        private readonly OptionsSection?[] optionsHistory = new OptionsSection[64];
+        private int optionsHistoryIndex;
 
         private readonly MainMenu _mainMenu = new();
 
         private static readonly string STEAMWORKSHOP_PATH_STR = "workshop\\content\\588650\\".Replace('\\', Path.DirectorySeparatorChar);
 
-        /// <summary>
-        /// Gets the options section associated with the main menu of the DCCM.
-        /// </summary>
-        public OptionsSection DCCMMainMenu
-        {
-            get
-            {
-                return GetCustomMenu(_mainMenu);
-            }
-        }
-
         private class CustomMenu : OptionsSection.S_Main
         {
-            public OptionsSection? PrevSection
-            {
-                get; set;
-            }
-            public required IModMenu MenuMod
-            {
-                get; init;
-            }
-
+            public required IModMenu MenuMod { get; init; }
+           
             public void BuildMenu( Options options )
             {
                 MenuMod.BuildMenu(options);
@@ -309,6 +295,8 @@ namespace ModCore.Modules
                 {
                     OpenURL("https://afdian.com/a/FrostyTwilight");
                 }, Ref<int>.In(0), flow);
+
+                options.scrollerFlow.reflow();
             }
 
             public string GetName()
@@ -329,34 +317,47 @@ namespace ModCore.Modules
             Hook_Options.buildCurSection += Hook_Options_buildCurSection;
             Hook_Options.showMain += Hook_Options_showMain;
             Hook_OptionsBase.setSection += Hook_OptionsBase_setSection;
+            Hook_OptionsBase.onQuit += Hook_OptionsBase_onQuit;
+            Hook_TitleScreen.mainMenu += Hook_TitleScreen_mainMenu;
+            Hook_TitleScreen.playMenu += Hook_TitleScreen_playMenu;
+            Hook_TitleScreen.showOptions += Hook_TitleScreen_showOptions;
             Hook__DefaultPause.__constructor__ += Hook_DefaultPause__constructor__;
             Hook__RichterPause.__constructor__ += Hook__RichterPause__constructor__;
-
-            if (GameInfo.Platform == GameInfo.PlatformKind.Steam)
-            {
-                HashlinkHooks.Instance.CreateHook("ui.Options", "showMods", Hook_Options_showMods, true);
-            }
         }
 
-        private void Hook_Options_showMods( Hook_Options.orig_showMain orig, Options self )
+        private void Hook_TitleScreen_showOptions( Hook_TitleScreen.orig_showOptions orig, TitleScreen self,
+            OptionsSection defaultSection )
         {
-            bool hasSep = false;
+            RecordHistory(null);
+            orig(self, defaultSection);
+        }
 
+        private void Hook_TitleScreen_playMenu( Hook_TitleScreen.orig_playMenu orig, TitleScreen self )
+        {
+            RecordHistory(null);
             orig(self);
+        }
 
-            foreach (var mod in EventSystem.FindReceivers<ModBase>())
+        private void Hook_TitleScreen_mainMenu( Hook_TitleScreen.orig_mainMenu orig, TitleScreen self )
+        {
+            RecordHistory(null);
+            orig(self);
+        }
+
+        private void Hook_OptionsBase_onQuit( Hook_OptionsBase.orig_onQuit orig, OptionsBase self )
+        {
+            if (self.curSection is not CustomMenu cmp)
             {
-                if (!hasSep)
-                {
-                    hasSep = true;
-                    self.addSeparator("".AsHaxeString(), self.scrollerFlow);
-                }
-
-                self.addToggleWidget(mod.GetDisplayName().AsHaxeString(), "".AsHaxeString(), () => true, Ref<bool>.In(true),
-                    self.scrollerFlow);
+                orig(self);
+                return;
             }
 
+            if (cmp.MenuMod.OnQuit())
+            {
+                orig(self);
+            }
         }
+
         private void Hook_Options_showMain( Hook_Options.orig_showMain orig, Options self )
         {
             self.addSimpleWidget(GetString("Core Modding"), null, () =>
@@ -500,18 +501,15 @@ namespace ModCore.Modules
 
         private void Hook_OptionsBase_setSection( Hook_OptionsBase.orig_setSection orig, OptionsBase self, OptionsSection s )
         {
-            if (s is CustomMenu cm)
-            {
-                cm.PrevSection = self.curSection;
-            }
+            RecordHistory(s);
             orig(self, s);
         }
 
         private void Hook_Options_buildCurSection( Hook_Options.orig_buildCurSection orig, Options self )
         {
-            if (self.curSection is CustomMenu cm)
+            if (self.curSection is CustomMenu cmp)
             {
-                cm.BuildMenu(self);
+                cmp.BuildMenu(self);
                 return;
             }
 
@@ -529,6 +527,85 @@ namespace ModCore.Modules
         public void SetSection( IModMenu menu )
         {
             Options.Class.ME.setSection(GetCustomMenu(menu));
+        }
+
+        /// <summary>
+        /// Records the specified options section into the history buffer and advances the history index.
+        /// When the index reaches the end of the buffer, it wraps around to the beginning (ring buffer).
+        /// </summary>
+        /// <param name="section">The options section to record in the history.</param>
+        public void RecordHistory( OptionsSection? section )
+        {
+            if (ReferenceEquals(section, PeekHistorySection()))
+            {
+                return;
+            }
+
+            optionsHistory[optionsHistoryIndex++] = section;
+            if (optionsHistoryIndex >= optionsHistory.Length)
+            {
+                optionsHistoryIndex = 0;
+            }
+        }
+
+        /// <summary>
+        /// Returns the most recently recorded options section without removing it from the history.
+        /// </summary>
+        /// <returns>The most recently recorded options section, or <c>null</c> if that slot is empty.</returns>
+        public OptionsSection? PeekHistorySection()
+        {
+            var idx = optionsHistoryIndex - 1;
+            if (idx < 0)
+            {
+                idx = optionsHistory.Length - 1;
+            }
+
+            return optionsHistory[idx];
+        }
+
+        /// <summary>
+        /// Pops the most recently recorded options section from the history and removes it
+        /// by setting the corresponding slot to <c>null</c>.
+        /// </summary>
+        /// <returns>The popped options section, or <c>null</c> if the corresponding slot is empty.</returns>
+        public OptionsSection? PopHistorySection()
+        {
+            optionsHistoryIndex--;
+            if (optionsHistoryIndex < 0)
+            {
+                optionsHistoryIndex = optionsHistory.Length - 1;
+            }
+
+            var result = optionsHistory[optionsHistoryIndex];
+            optionsHistory[optionsHistoryIndex] = null;
+            return result;
+        }
+
+        /// <summary>
+        /// Goes back to the previous options section by popping the most recently recorded section
+        /// and applying it as the current section.
+        /// </summary>
+        /// <returns><c>true</c> if the operation succeeded; <c>false</c> if there is no section to go back to.</returns>
+        /// <remarks>
+        /// The current implementation calls <see cref="PopHistorySection"/> twice: the first call retrieves
+        /// and applies the target section, and the second call discards one additional history entry
+        /// (possibly to avoid going back to the same section repeatedly). Confirm whether this behavior is intended.
+        /// </remarks>
+        public bool Back()
+        {
+            PopHistorySection();
+            var sec = PopHistorySection();
+            if (sec is not null)
+            {
+                Options.Class.ME.setSection(sec);
+                return true;
+            }
+            return false;
+        }
+
+        void IOnAfterPauseMenuBuild.OnAfterPauseMenuBuild( Pause pause )
+        {
+            RecordHistory(null);
         }
     }
 }

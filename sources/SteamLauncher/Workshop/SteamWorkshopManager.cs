@@ -3,6 +3,7 @@ using Serilog;
 using SteamLauncher.Platform;
 using Steamworks;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace SteamLauncher.Workshop
 {
@@ -34,6 +35,35 @@ namespace SteamLauncher.Workshop
             _gameRoot = gameRoot;
         }
 
+        private async Task<bool> IsDCCMMod( PublishedFileId_t id )
+        {
+            var state = (EItemState)SteamUGC.GetItemState(id);
+            if (!state.HasFlag(EItemState.k_EItemStateInstalled) && !state.HasFlag(EItemState.k_EItemStateDownloadPending))
+            {
+                SteamUGC.DownloadItem(id, true);
+                await Task.Delay(500);
+            }
+            while (state.HasFlag(EItemState.k_EItemStateDownloading) || state.HasFlag(EItemState.k_EItemStateDownloadPending))
+            {
+                state = (EItemState)SteamUGC.GetItemState(id);
+                await Task.Delay(100);
+            }
+            if (!state.HasFlag(EItemState.k_EItemStateInstalled))
+            {
+                return false;
+            }
+            if (!SteamUGC.GetItemInstallInfo(id, out _, out var root, 512, out _))
+            {
+                return false;
+            }
+            if (File.Exists(Path.Combine(root, "modinfo.json")))
+            {
+                return true;
+            }
+            return false;
+        }
+
+
         /// <summary>
         /// Categorizes Steam UGC subscriptions into mods and plugins, and sets corresponding environment variables
         /// </summary>
@@ -50,7 +80,10 @@ namespace SteamLauncher.Workshop
             Logger.Information("Checking mods...");
             foreach (var v in items)
             {
-                SteamUGC.DownloadItem(v, true);
+                if (await IsDCCMMod(v)) // Check DCCM mods only
+                {
+                    SteamUGC.DownloadItem(v, true); 
+                }
             }
 
             foreach (var v in items)
