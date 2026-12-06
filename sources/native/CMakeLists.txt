@@ -59,7 +59,7 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wno-incompatible-pointer-types -Wno-int-con
 endif()
 
 set(BUILD_TESTING off)
-
+set(WITH_VM on)
 set(WITH_DX12 off)
 set(WITH_UV off)
 set(WITH_UI off)
@@ -72,30 +72,30 @@ set(WITH_DIRECTX off)
 set(WITH_VIDEO off)
 
  
-    list(APPEND CMAKE_MODULE_PATH
-        ${CMAKE_CURRENT_SOURCE_DIR}/hdlls/other/cmake
-    )
+list(APPEND CMAKE_MODULE_PATH
+    ${CMAKE_CURRENT_SOURCE_DIR}/hdlls/other/cmake
+)
 
-    set(BUILD_SHARED_LIBS on)
-    
-    add_subdirectory ("3rd/hashlink")
-    add_subdirectory ("3rd/tinycc")
+set(BUILD_SHARED_LIBS on)
 
-    include_directories("3rd/hashlink/src")
-    
-    get_filename_component(HDLLS_INCLUDE "3rd/hashlink/include" ABSOLUTE)
-    
-    get_target_property(LIBHL_OUTPUT_DIR libhl RUNTIME_OUTPUT_DIRECTORY)
-    
-    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${DCCM_OUTPUT_DIR})
-    set(OUTPUT_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
-    
-    foreach(OUTPUTCONFIG ${CMAKE_CONFIGURATION_TYPES})
-        string(TOUPPER ${OUTPUTCONFIG} OUTPUTCONFIG_UPPER)
-        set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${OUTPUTCONFIG_UPPER} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
-        set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_${OUTPUTCONFIG_UPPER} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
-        #set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_${OUTPUTCONFIG_UPPER} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
-    endforeach()
+add_subdirectory ("3rd/hashlink")
+add_subdirectory ("3rd/tinycc")
+
+include_directories("3rd/hashlink/src")
+
+get_filename_component(HDLLS_INCLUDE "3rd/hashlink/include" ABSOLUTE)
+
+get_target_property(LIBHL_OUTPUT_DIR libhl RUNTIME_OUTPUT_DIRECTORY)
+
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${DCCM_OUTPUT_DIR})
+set(OUTPUT_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+
+foreach(OUTPUTCONFIG ${CMAKE_CONFIGURATION_TYPES})
+    string(TOUPPER ${OUTPUTCONFIG} OUTPUTCONFIG_UPPER)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${OUTPUTCONFIG_UPPER} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_${OUTPUTCONFIG_UPPER} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+    #set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_${OUTPUTCONFIG_UPPER} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+endforeach()
 
 add_subdirectory ("hdlls/libs")
 add_subdirectory ("modcorenative")

@@ -6,12 +6,17 @@ remove_definitions(-DLIBHL_EXPORTS)
 
 # hljit
 set(HL_SRC_ROOT ../3rd/hashlink/src)
+if((CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64" AND NOT CMAKE_OSX_ARCHITECTURES MATCHES "x86_64") OR CMAKE_OSX_ARCHITECTURES MATCHES "arm64")
+    set(HL_JIT_BACKEND ${HL_SRC_ROOT}/jit_aarch64.c ${HL_SRC_ROOT}/jit_aarch64_emit.c)
+else()
+    set(HL_JIT_BACKEND ${HL_SRC_ROOT}/jit_x86_64.c)
+endif()
 file(GLOB hl_srcs 
     ${HL_SRC_ROOT}/code.c
     ${HL_SRC_ROOT}/jit.c
     ${HL_SRC_ROOT}/jit_emit.c
     ${HL_SRC_ROOT}/jit_regs.c
-    ${HL_SRC_ROOT}/jit_x86_64.c
+    ${HL_JIT_BACKEND}
     ${HL_SRC_ROOT}/jit_dump.c
     ${HL_SRC_ROOT}/main.c
     ${HL_SRC_ROOT}/module.c
