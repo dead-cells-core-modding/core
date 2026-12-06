@@ -80,14 +80,14 @@ Move-Item -Path ./SDL3-3.4.18 -Destination ./sdl -Force
 .\build.ps1 --configuration Release
 
 # Individual targets
-.\build.ps1 GenerateGameProxy           # Generate game proxies from hlboots
-.\build.ps1 BuildNative                  # Native runtime
-.\build.ps1 BuildCore                    # Managed core
-.\build.ps1 BuildMDK                     # MDK toolchain
-.\build.ps1 BuildAssets                  # Assets project
+.\build.ps1 --target=GenerateGameProxy   # Generate game proxies from hlboots
+.\build.ps1 --target=BuildNative          # Native runtime
+.\build.ps1 --target=BuildCore            # Managed core
+.\build.ps1 --target=BuildMDK             # MDK toolchain
+.\build.ps1 --target=BuildAssets          # Assets project
 
 # Combine multiple targets
-.\build.ps1 BuildCore BuildMDK BuildAssets --configuration Release
+.\build.ps1 --target=BuildCore --target=BuildMDK --target=BuildAssets --configuration Release
 
 ```
 
@@ -98,7 +98,7 @@ Move-Item -Path ./SDL3-3.4.18 -Destination ./sdl -Force
 After building the MDK, install it by running the setup script:
 
 ```pwsh
-.\build.ps1 BuildMDK
+.\build.ps1 --target=BuildMDK
 .\bin\core\mdk\install.ps1
 ```
 

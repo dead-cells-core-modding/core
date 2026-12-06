@@ -159,7 +159,7 @@ The MDK is the toolchain mod authors install. It includes MSBuild targets (`ModC
 | Directory | Purpose |
 |---|---|
 | `hlboots/` | Precompiled game boot bytecode (`.dat` files for Steam/GOG) |
-| `build/` | NUKE build project (C# build automation) |
+| `build/` | Cake Frosting build project (C# build automation) |
 | `bin/` | Build output — native DLLs, managed assemblies, MDK, logs, mods |
 | `workshop-publish/` | Steam Workshop publishing staging |
 | `.opencode/` | OpenCode commands and configuration (`commands/commit.md`, `commands/release-info.md`) |
@@ -168,9 +168,11 @@ The MDK is the toolchain mod authors install. It includes MSBuild targets (`ModC
 
 ## Build System
 
-### NUKE (Primary Build Orchestrator)
+### Cake Frosting (Primary Build Orchestrator)
 
-Build logic is in `build/Build.cs` — a NUKE C# build project. Bootstrapped via `build.cmd`/`build.ps1`/`build.sh` which auto-download the .NET SDK if missing.
+Build logic is a [Cake Frosting](https://cakebuild.net/docs/frosting/) .NET console project in `build/` (`Build.csproj`, `Program.cs`, `BuildContext.cs`, `Tasks.cs`). Tasks are discovered via `[TaskName]` / `[IsDependentOn]` attributes. Bootstrapped via `build.cmd`/`build.ps1`/`build.sh`, which auto-download the .NET SDK if missing and run `dotnet run --project build/Build.csproj -- ...`.
+
+Select targets with repeated `--target=<Name>` (for example `./build.ps1 --target=BuildMDK --target=BuildCore`) and the configuration with `--configuration Debug|Release`.
 
 **Build Targets (in dependency order):**
 
@@ -699,7 +701,7 @@ This project uses OpenCode with custom commands defined in `.opencode/commands/`
 
 10. **Tests require full runtime** — Integration tests need the Hashlink VM. Run via `dotnet test`, not standalone.
 
-11. **Build with NUKE, not plain `dotnet build`** — Use `build.ps1` or `build.sh` to invoke the full build pipeline.
+11. **Build with Cake Frosting, not plain `dotnet build`** — Use `build.ps1` or `build.sh` to invoke the full build pipeline.
 
 12. **Document breaking changes in release notes** — API changes affecting mod authors must be noted.
 

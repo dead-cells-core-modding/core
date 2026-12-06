@@ -408,7 +408,7 @@ vcpkg_installed/
 /weaver
 /test/TestRunner/mods/*
 .vscode/*
-/.nuke
+/.build
 /.playwright-mcp
 /_manifest
 /.omo/run-continuation

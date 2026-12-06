@@ -68,7 +68,7 @@ jobs:
         DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         VERSION: ${{ github.ref_name }}
         RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
-      run: dotnet run --project build/_build.csproj -- PublishDiscordAnnouncement
+      run: bash build.sh --target=PublishDiscordAnnouncement
 
   benchmark:
     strategy:
@@ -127,7 +127,7 @@ jobs:
     - name: Build ModCore
       shell: pwsh
       run: |
-        ./build.ps1 BuildMDK
+        ./build.ps1 --target=BuildMDK
         ./ctx/coremod/core/mdk/install.ps1
     - name: Run benchmark
       shell: pwsh
@@ -233,7 +233,7 @@ jobs:
     - name: Build ModCore
       shell: pwsh
       run: |
-        ./build.ps1 BuildMDK
+        ./build.ps1 --target=BuildMDK
         ./ctx/coremod/core/mdk/install.ps1
     - name: Run Tests
       shell: pwsh
@@ -375,7 +375,7 @@ jobs:
     - name: Build Core
       shell: pwsh
       run: |
-        ./build.ps1 BuildMDK BuildCore BuildNative --configuration ${{ matrix.debug == true && 'Debug' || 'Release' }}
+        ./build.ps1 --target=BuildMDK --target=BuildCore --target=BuildNative --configuration ${{ matrix.debug == true && 'Debug' || 'Release' }}
     - name: Install MDK
       uses: dead-cells-core-modding/setup-mdk@main
       with:
@@ -383,7 +383,7 @@ jobs:
     - name: Build 
       shell: pwsh
       run: |
-        ./build.ps1  BuildAssets --configuration ${{ matrix.debug == true && '-Debug' || 'Release' }}
+        ./build.ps1 --target=BuildAssets --configuration ${{ matrix.debug == true && 'Debug' || 'Release' }}
     - name: Upload
       uses: actions/upload-artifact@v7
       with:

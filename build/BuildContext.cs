@@ -1,0 +1,132 @@
+using System.Runtime.InteropServices;
+using Cake.Common;
+using Cake.Common.Build;
+using Cake.Core;
+using Cake.Core.IO;
+using Cake.Frosting;
+using SysPath = System.IO.Path;
+
+namespace DCCM.Build;
+
+/// <summary>
+/// Shared state and paths used by every build task.
+/// </summary>
+public sealed class BuildContext : FrostingContext
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BuildContext"/> class.
+    /// </summary>
+    /// <param name="context">The underlying Cake context.</param>
+    public BuildContext(ICakeContext context)
+        : base(context)
+    {
+    }
+
+    /// <summary>Gets the build configuration (Debug or Release).</summary>
+    public string BuildConfiguration => this.Argument("configuration", this.BuildSystem().IsLocalBuild ? "Debug" : "Release");
+
+    /// <summary>Gets the target OS platform key (win or linux).</summary>
+    public string CurrentOSPlatform =>
+        RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "win" :
+        RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? "linux" :
+        throw new NotSupportedException($"Unsupported host OS platform: {RuntimeInformation.OSDescription}");
+
+    /// <summary>Gets the target architecture key (x64).</summary>
+    public string CurrentArchPlatform => RuntimeInformation.ProcessArchitecture switch
+    {
+        Architecture.X64 => "x64",
+        _ => throw new PlatformNotSupportedException($"Unsupported process architecture: {RuntimeInformation.ProcessArchitecture}")
+    };
+
+    /// <summary>Gets the repository root directory.</summary>
+    public DirectoryPath RootDirectory => Environment.WorkingDirectory;
+
+    // Sources
+
+    /// <summary>Gets the directory containing the precompiled game boot bytecode.</summary>
+    public DirectoryPath HlbootPath => RootDirectory.Combine("hlboots");
+
+    /// <summary>Gets the managed sources directory.</summary>
+    public DirectoryPath SourceRoot => RootDirectory.Combine("sources");
+
+    /// <summary>Gets the native sources directory.</summary>
+    public DirectoryPath NativeSrcRoot => SourceRoot.Combine("native");
+
+    /// <summary>Gets the MDK sources directory.</summary>
+    public DirectoryPath MdksSrcRoot => RootDirectory.Combine("mdk");
+
+    /// <summary>Gets the DCCMTool project file.</summary>
+    public FilePath DccmToolProject => MdksSrcRoot.CombineWithFilePath("DCCMTool/DCCMTool.csproj");
+
+    /// <summary>Gets the MDK solution file.</summary>
+    public FilePath MdksSolution => MdksSrcRoot.CombineWithFilePath("mdk.slnx");
+
+    /// <summary>Gets the Mesa D3D12 directory.</summary>
+    public DirectoryPath MesaD3D12Root => RootDirectory.Combine("3rd/Mesa-d3d12");
+
+    /// <summary>Gets the Goldberg directory for the current platform.</summary>
+    public DirectoryPath GoldbergRoot => RootDirectory.Combine($"3rd/Goldberg/{CurrentOSPlatform}-{CurrentArchPlatform}");
+
+    /// <summary>Gets the TinyCC source directory.</summary>
+    public DirectoryPath TinyCCRoot => NativeSrcRoot.Combine("3rd/tinycc");
+
+    // Binaries
+
+    /// <summary>Gets the TinyCC output directory.</summary>
+    public DirectoryPath TinyCCBinRoot => NativeSrcRoot.Combine("tinycc");
+
+    /// <summary>Gets the top-level bin directory.</summary>
+    public DirectoryPath BinRoot => RootDirectory.Combine("bin");
+
+    /// <summary>Gets the core bin directory.</summary>
+    public DirectoryPath CoreBinRoot => BinRoot.Combine("core");
+
+    /// <summary>Gets the host bin directory.</summary>
+    public DirectoryPath HostBinRoot => CoreBinRoot.Combine("host");
+
+    /// <summary>Gets the native bin directory for the current platform.</summary>
+    public DirectoryPath NativeBinRoot => CoreBinRoot.Combine($"native/{CurrentOSPlatform}-{CurrentArchPlatform}");
+
+    /// <summary>Gets the MDK self build bin directory.</summary>
+    public DirectoryPath MdkSelfBinRoot => MdksSrcRoot.Combine("bin");
+
+    /// <summary>Gets the proxy reference bin directory.</summary>
+    public DirectoryPath ProxyBinRoot => MdkSelfBinRoot.Combine("ref");
+
+    /// <summary>Gets the published MDK bin directory.</summary>
+    public DirectoryPath MdkBinRoot => CoreBinRoot.Combine("mdk");
+
+    // Workshop
+
+    /// <summary>Gets a temporary directory used while assembling workshop artifacts.</summary>
+    public DirectoryPath WorkshopTemp { get; } = new DirectoryPath(SysPath.GetTempFileName() + ".dir");
+
+    /// <summary>Gets the downloaded Windows x64 archive path.</summary>
+    public FilePath WorkshopBinWin64Zip => WorkshopTemp.CombineWithFilePath("win-x64.zip");
+
+    /// <summary>Gets the downloaded Linux x64 archive path.</summary>
+    public FilePath WorkshopBinLinux64Zip => WorkshopTemp.CombineWithFilePath("linux-x64.zip");
+
+    /// <summary>Gets the workshop publish staging directory.</summary>
+    public DirectoryPath WorkshopPublishRoot => RootDirectory.Combine("workshop-publish");
+
+    /// <summary>Gets the dummy Steam start shell directory.</summary>
+    public DirectoryPath WorkshopDummySteamStartShell => WorkshopPublishRoot.Combine("core/host/startup/steam");
+
+    /// <summary>Gets the Windows x64 publish content directory.</summary>
+    public DirectoryPath WorkshopPublishWin64Content => WorkshopPublishRoot.Combine("win-x64/content");
+
+    /// <summary>Gets the Linux x64 publish content directory.</summary>
+    public DirectoryPath WorkshopPublishLinux64Content => WorkshopPublishRoot.Combine("linux-x64/content");
+
+    // Release info
+
+    /// <summary>Gets the merged release info path.</summary>
+    public FilePath ReleaseInfoPath => BinRoot.CombineWithFilePath("ReleaseInfo.md");
+
+    /// <summary>Gets the Chinese release info path.</summary>
+    public FilePath ReleaseInfoChinesePath => BinRoot.CombineWithFilePath("ReleaseInfo.zh.md");
+
+    /// <summary>Gets the English release info path.</summary>
+    public FilePath ReleaseInfoEnglishPath => BinRoot.CombineWithFilePath("ReleaseInfo.en.md");
+}

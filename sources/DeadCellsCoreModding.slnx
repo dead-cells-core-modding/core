@@ -4,7 +4,7 @@
   </Configurations>
   <Folder Name="/3rd/" />
   <Folder Name="/build/">
-    <Project Path="../build/_build.csproj" />
+    <Project Path="../build/Build.csproj" />
   </Folder>
   <Folder Name="/build/scripts/">
     <File Path="../.github/workflows/build.yml" />
