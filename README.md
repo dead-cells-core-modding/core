@@ -48,7 +48,7 @@ Follow [the guide](https://dead-cells-core-modding.github.io/docs/zh/docs/tutori
 
 ### Requirement
 
-- .NET SDK 10
+- .NET SDK 11
 - CMake
 - MSVC
 
@@ -60,14 +60,14 @@ The native build requires **OpenAL** and **SDL3** headers and libraries:
 cd sources\native\3rd\hashlink\include
 
 # OpenAL
-Invoke-WebRequest -Uri "https://github.com/kcat/openal-soft/releases/download/1.23.1/openal-soft-1.23.1-bin.zip" -OutFile "OpenAL.zip"
+Invoke-WebRequest -Uri "https://github.com/kcat/openal-soft/releases/download/1.25.2/openal-soft-1.25.2-bin.zip" -OutFile "OpenAL.zip"
 Expand-Archive -LiteralPath "OpenAL.zip" -DestinationPath . -Force
-Move-Item -Path "openal-soft-1.23.1-bin" -Destination "openal" -Force
+Move-Item -Path "openal-soft-1.25.2-bin" -Destination "openal" -Force
 
 # SDL3
-Invoke-WebRequest -Uri https://github.com/libsdl-org/SDL/releases/download/release-3.4.10/SDL3-devel-3.4.10-VC.zip -OutFile ./SDL.zip
+Invoke-WebRequest -Uri https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-devel-3.4.18-VC.zip -OutFile ./SDL.zip
 Expand-Archive -LiteralPath ./SDL.zip -DestinationPath . -Force
-Move-Item -Path ./SDL3-3.4.10 -Destination ./sdl -Force
+Move-Item -Path ./SDL3-3.4.18 -Destination ./sdl -Force
 ```
 
 ### Build
@@ -80,6 +80,7 @@ Move-Item -Path ./SDL3-3.4.10 -Destination ./sdl -Force
 .\build.ps1 --configuration Release
 
 # Individual targets
+.\build.ps1 GenerateGameProxy           # Generate game proxies from hlboots
 .\build.ps1 BuildNative                  # Native runtime
 .\build.ps1 BuildCore                    # Managed core
 .\build.ps1 BuildMDK                     # MDK toolchain
@@ -200,7 +201,7 @@ All signed binaries have product name set to 'Dead Cells Core Modding' and produ
 
 ## License
 
-Distributed under the MIT [license](https://github.com/DreamBoxSpy/DeadCellsCoreModding/blob/main/LICENSE).
+Distributed under the MIT [license](https://github.com/dead-cells-core-modding/core/blob/main/LICENSE).
 
 ## Disclaimer
 Dead Cells Core Modding is in no way associated with Motion Twin.
