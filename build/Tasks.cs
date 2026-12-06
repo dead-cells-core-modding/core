@@ -13,7 +13,6 @@ using Cake.Common.Tools.Command;
 using Cake.Common.Tools.DotNet;
 using Cake.Common.Tools.DotNet.Build;
 using Cake.Common.Tools.DotNet.Publish;
-using Cake.Common.Tools.DotNet.Run;
 using Cake.Core;
 using Cake.Core.IO;
 using Cake.Core.Tooling;
@@ -45,37 +44,33 @@ public sealed class GenerateGameProxyTask : FrostingTask<BuildContext>
             var name = $"GameProxy_{dat.GetFilenameWithoutExtension().FullPath}";
             var proxyPath = tempDir.CombineWithFilePath(name + ".dll");
 
-            var arguments = new ProcessArgumentBuilder()
-                .Append("generate-game-persudo")
-                .AppendSwitchQuoted("-i", dat.FullPath)
-                .AppendSwitchQuoted("-o", tempDir.FullPath)
-                .AppendSwitchQuoted("-n", name)
-                .Append("-r");
-
-            context.DotNetRun(context.DccmToolProject.FullPath, arguments, new DotNetRunSettings
-            {
-                Configuration = "Release"
-            });
+            context.RunDccmTool(
+                "generate-game-persudo",
+                "-i", dat.FullPath,
+                "-o", tempDir.FullPath,
+                "-n", name,
+                "-r");
 
             generatedProxies.Add(proxyPath);
         }
 
-        var subAssemblyArguments = new ProcessArgumentBuilder()
-            .Append("internal")
-            .Append("generate-sub-assembly")
-            .AppendSwitchQuoted("-i", tempDir.CombineWithFilePath("GameProxy_hlboot-opengl-steam.dll").FullPath);
+        var subAssemblyArguments = new List<string>
+        {
+            "internal",
+            "generate-sub-assembly",
+            "-i", tempDir.CombineWithFilePath("GameProxy_hlboot-opengl-steam.dll").FullPath
+        };
 
         foreach (var proxy in generatedProxies)
         {
-            subAssemblyArguments.AppendSwitchQuoted("-i", proxy.FullPath);
+            subAssemblyArguments.Add("-i");
+            subAssemblyArguments.Add(proxy.FullPath);
         }
 
-        subAssemblyArguments.AppendSwitchQuoted("-o", context.ProxyBinRoot.CombineWithFilePath("GameProxy.dll").FullPath);
+        subAssemblyArguments.Add("-o");
+        subAssemblyArguments.Add(context.ProxyBinRoot.CombineWithFilePath("GameProxy.dll").FullPath);
 
-        context.DotNetRun(context.DccmToolProject.FullPath, subAssemblyArguments, new DotNetRunSettings
-        {
-            Configuration = "Release"
-        });
+        context.RunDccmTool(subAssemblyArguments.ToArray());
     }
 }
 
@@ -172,22 +167,23 @@ public sealed class BuildNativeTask : FrostingTask<BuildContext>
 
         try
         {
-            var arguments = new ProcessArgumentBuilder()
-                .Append("internal")
-                .Append("scan-native-private-member")
-                .AppendSwitchQuoted("-b", context.NativeBinRoot.FullPath);
+            var scanArguments = new List<string>
+            {
+                "internal",
+                "scan-native-private-member",
+                "-b", context.NativeBinRoot.FullPath
+            };
 
             foreach (var library in scanLibraries)
             {
-                arguments.AppendSwitchQuoted("-i", library);
+                scanArguments.Add("-i");
+                scanArguments.Add(library);
             }
 
-            arguments.AppendSwitchQuoted("-o", context.NativeBinRoot.CombineWithFilePath("nativemembers.json").FullPath);
+            scanArguments.Add("-o");
+            scanArguments.Add(context.NativeBinRoot.CombineWithFilePath("nativemembers.json").FullPath);
 
-            context.DotNetRun(context.DccmToolProject.FullPath, arguments, new DotNetRunSettings
-            {
-                Configuration = "Release"
-            });
+            context.RunDccmTool(scanArguments.ToArray());
         }
         finally
         {
@@ -362,16 +358,10 @@ public sealed class PublishMAPITask : FrostingTask<BuildContext>
 
         IOFile.WriteAllLines(SysPath.Combine(publishRoot, "FileList.txt"), files);
 
-        var arguments = new ProcessArgumentBuilder()
-            .Append("internal")
-            .Append("upload-mapi")
-            .AppendSwitchQuoted("-i", context.WorkshopPublishRoot.FullPath)
-            .AppendSwitchQuoted("-r", context.RootDirectory.CombineWithFilePath("latest-release.md").FullPath);
-
-        context.DotNetRun(context.DccmToolProject.FullPath, arguments, new DotNetRunSettings
-        {
-            Configuration = "Release"
-        });
+        context.RunDccmTool(
+            "internal", "upload-mapi",
+            "-i", context.WorkshopPublishRoot.FullPath,
+            "-r", context.RootDirectory.CombineWithFilePath("latest-release.md").FullPath);
     }
 }
 

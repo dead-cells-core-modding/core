@@ -1,8 +1,10 @@
 using System.Runtime.InteropServices;
 using Cake.Common;
 using Cake.Common.Build;
+using Cake.Common.Tools.Command;
 using Cake.Core;
 using Cake.Core.IO;
+using Cake.Core.Tooling;
 using Cake.Frosting;
 using SysPath = System.IO.Path;
 
@@ -73,7 +75,7 @@ public sealed class BuildContext : FrostingContext
     // Binaries
 
     /// <summary>Gets the TinyCC output directory.</summary>
-    public DirectoryPath TinyCCBinRoot => NativeSrcRoot.Combine("tinycc");
+    public DirectoryPath TinyCCBinRoot => NativeBinRoot.Combine("tinycc");
 
     /// <summary>Gets the top-level bin directory.</summary>
     public DirectoryPath BinRoot => RootDirectory.Combine("bin");
@@ -129,4 +131,32 @@ public sealed class BuildContext : FrostingContext
 
     /// <summary>Gets the English release info path.</summary>
     public FilePath ReleaseInfoEnglishPath => BinRoot.CombineWithFilePath("ReleaseInfo.en.md");
+
+    /// <summary>
+    /// Runs the DCCMTool project in Release configuration with launch profiles disabled.
+    /// </summary>
+    /// <param name="appArguments">The arguments passed to DCCMTool after <c>--</c>.</param>
+    /// <remarks>
+    /// <c>DotNetRun</c> has no option for <c>--no-launch-profile</c>, and DCCMTool ships a
+    /// local launch profile with hard-coded arguments, so the raw command is used instead.
+    /// </remarks>
+    public void RunDccmTool(params string[] appArguments)
+    {
+        var arguments = new ProcessArgumentBuilder()
+            .Append("run")
+            .Append("--project").AppendQuoted(DccmToolProject.FullPath)
+            .Append("--no-launch-profile")
+            .Append("-c").Append("Release")
+            .Append("--");
+
+        foreach (var argument in appArguments)
+        {
+            arguments.AppendQuoted(argument);
+        }
+
+        this.Command(
+            ["dotnet", "dotnet.exe"],
+            arguments,
+            settingsCustomization: settings => settings.WithWorkingDirectory(RootDirectory));
+    }
 }
