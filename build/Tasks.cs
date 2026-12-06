@@ -202,6 +202,7 @@ public sealed class BuildNativeTask : FrostingTask<BuildContext>
 [TaskName("BuildCore")]
 [IsDependentOn(typeof(GenerateGameProxyTask))]
 [IsDependentOn(typeof(BuildNativeTask))]
+[IsDependentOn(typeof(BuildMDKTask))]
 public sealed class BuildCoreTask : FrostingTask<BuildContext>
 {
     /// <inheritdoc/>
