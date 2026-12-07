@@ -84,7 +84,7 @@ namespace GameRes.Core.Utilities.RectpackSharp
             PackingRectangle[] tmpBest = new PackingRectangle[rectangles.Length];
             PackingRectangle[] tmpArray = new PackingRectangle[rectangles.Length];
 #endif
-       
+
 
             // For each of the specified hints, we try to pack and see if we can find a better solution.
             for (int i = 0; i < hints.Length && (!hasSolution || currentBestArea > acceptableBoundsArea); i++)
@@ -172,7 +172,7 @@ namespace GameRes.Core.Utilities.RectpackSharp
             {
                 bounds.Width = boundsWidth;
                 bounds.Height = boundsHeight;
-                
+
 #if NET5_0_OR_GREATER
                 Span<PackingRectangle> swaptmp = rectangles;
 #elif NETSTANDARD2_0

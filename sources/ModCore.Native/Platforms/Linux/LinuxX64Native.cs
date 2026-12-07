@@ -11,10 +11,10 @@ namespace ModCore.Native
     internal unsafe partial class LinuxX64Native : Native
     {
         // ── mprotect constants ──────────────────────────────────────────
-        private const int PROT_READ  = 0x1;
+        private const int PROT_READ = 0x1;
         private const int PROT_WRITE = 0x2;
-        private const int PROT_EXEC  = 0x4;
-        private const int PROT_NONE  = 0x0;
+        private const int PROT_EXEC = 0x4;
+        private const int PROT_NONE = 0x0;
 
         // ── syscall numbers (x86_64) ────────────────────────────────────
         private const long SYS_gettid = 186;
@@ -24,35 +24,35 @@ namespace ModCore.Native
         //  source-generated P/Invoke thunks (.NET 7+).
 
         [LibraryImport("libc.so")]
-        private static partial int mprotect(nint addr, nuint len, int prot);
+        private static partial int mprotect( nint addr, nuint len, int prot );
 
         [LibraryImport("libc.so")]
         private static partial nint pthread_self();
 
         [LibraryImport("libc.so")]
-        private static partial int pthread_key_create(int* key, nint destructor);
+        private static partial int pthread_key_create( int* key, nint destructor );
 
         [LibraryImport("libc.so")]
-        private static partial int pthread_setspecific(int key, nint value);
+        private static partial int pthread_setspecific( int key, nint value );
 
         [LibraryImport("libc.so")]
-        private static partial int pthread_getattr_np(nint* thread, nint* attr);
+        private static partial int pthread_getattr_np( nint* thread, nint* attr );
 
         [LibraryImport("libc.so")]
-        private static partial int pthread_attr_getstack(nint attr, nint* stackaddr, nuint* stacksize);
+        private static partial int pthread_attr_getstack( nint attr, nint* stackaddr, nuint* stacksize );
 
         [LibraryImport("libc.so")]
-        private static partial int pthread_attr_destroy(nint attr);
+        private static partial int pthread_attr_destroy( nint attr );
 
         // ── Statically-resolved native symbols ──────────────────────────
         // Stored via NativeMemory.Alloc so generated asm can reference them
         // by absolute address without fighting .NET static-field indirection.
         private static readonly nint* _pthreadGetspecificPtr;
-        private static readonly int*  _pthreadKeyPtr;
+        private static readonly int* _pthreadKeyPtr;
         private static readonly nint* _syscallPtr;
 
         // Dedicated lock objects (pointers aren't reference types in C#).
-        private static readonly Lock _keyLock  = new();
+        private static readonly Lock _keyLock = new();
         private static readonly Lock _mapsLock = new();
 
         static LinuxX64Native()
@@ -72,9 +72,9 @@ namespace ModCore.Native
 
         // ── Library loading ─────────────────────────────────────────────
 
-        public override bool TryLoadLibrary(string path, out nint handle)
+        public override bool TryLoadLibrary( string path, out nint handle )
         {
-            if("libhl".Equals(Path.GetFileName(path), StringComparison.OrdinalIgnoreCase))
+            if ("libhl".Equals(Path.GetFileName(path), StringComparison.OrdinalIgnoreCase))
             {
                 if (NativeLibrary.TryLoad(path + ".so", out handle))
                     return true;
@@ -94,7 +94,7 @@ namespace ModCore.Native
 
         /// <summary>Suppress default Hashlink throw handling — we manage it ourselves.</summary>
         [UnmanagedCallersOnly]
-        private static int Hook_throw_handler(int code) => 0;
+        private static int Hook_throw_handler( int code ) => 0;
 
         protected override void InitializeNativeHooks()
         {
@@ -118,7 +118,8 @@ namespace ModCore.Native
         {
             lock (_keyLock)
             {
-                if (*_pthreadKeyPtr >= 0) return;
+                if (*_pthreadKeyPtr >= 0)
+                    return;
 
                 int key = 0;
                 int rc = pthread_key_create(&key, 0);
@@ -135,13 +136,13 @@ namespace ModCore.Native
             return *_pthreadKeyPtr;
         }
 
-        public override nint GetTlsValue(int index)
+        public override nint GetTlsValue( int index )
         {
-            var fn = (delegate* unmanaged<int, nint>)*_pthreadGetspecificPtr;
+            var fn = (delegate* unmanaged< int, nint >)*_pthreadGetspecificPtr;
             return fn(index);
         }
 
-        public override void SetTlsValue(int index, nint val)
+        public override void SetTlsValue( int index, nint val )
         {
             pthread_setspecific(index, val);
         }
@@ -153,7 +154,7 @@ namespace ModCore.Native
 
         private static readonly Dictionary<nint, int> _pageProtCache = [];
 
-        public override void MakePageWritable(nint ptr, out int old)
+        public override void MakePageWritable( nint ptr, out int old )
         {
             nint pageStart = ptr & ~(Environment.SystemPageSize - 1);
             lock (_pageProtCache)
@@ -169,7 +170,7 @@ namespace ModCore.Native
                      PROT_READ | PROT_WRITE | PROT_EXEC);
         }
 
-        public override void RestorePageProtect(nint ptr, int val)
+        public override void RestorePageProtect( nint ptr, int val )
         {
             nint pageStart = ptr & ~(Environment.SystemPageSize - 1);
             mprotect(pageStart, (nuint)Environment.SystemPageSize, val);
@@ -187,7 +188,7 @@ namespace ModCore.Native
             return 0;
         }
 
-        public override void FixThreadCurrentStackFrame(HL_thread_info* t)
+        public override void FixThreadCurrentStackFrame( HL_thread_info* t )
         {
             if (!Environment.Is64BitProcess)
                 throw new PlatformNotSupportedException("FixThreadCurrentStackFrame requires a 64-bit process.");
@@ -223,7 +224,7 @@ namespace ModCore.Native
         /// Read the 28th field (kstkesp — kernel-reported userland stack
         /// pointer) from /proc/self/task/<tid>/stat.  Returns 0 on failure.
         /// </summary>
-        private static nint ReadThreadKstkEsp(int tid)
+        private static nint ReadThreadKstkEsp( int tid )
         {
             try
             {
@@ -231,7 +232,8 @@ namespace ModCore.Native
                 // Fields are space-separated.  Field 2 (comm) may contain
                 // spaces inside parentheses, so parse from the right.
                 int closeParen = stat.LastIndexOf(')');
-                if (closeParen < 0) return 0;
+                if (closeParen < 0)
+                    return 0;
                 // After ") " there are 25 more fields; we want the 28th
                 // overall = (28 - 2 - 1) = 25th after the closing paren.
                 var tail = stat.AsSpan(closeParen + 2); // skip ") "
@@ -259,7 +261,7 @@ namespace ModCore.Native
         /// </summary>
         protected static int GetCurrentThreadId()
         {
-            var syscall = (delegate* unmanaged<long, nint>)*_syscallPtr;
+            var syscall = (delegate* unmanaged< long, nint >)*_syscallPtr;
             return (int)syscall(SYS_gettid);
         }
 
@@ -271,11 +273,12 @@ namespace ModCore.Native
 
         public override bool IsBadReadPtr( nint ptr )
         {
-            return IsBadPtr( ptr );
+            return IsBadPtr(ptr);
         }
-        public override bool IsBadPtr(nint ptr)
+        public override bool IsBadPtr( nint ptr )
         {
-            if (ptr == 0) return true;
+            if (ptr == 0)
+                return true;
 
             int tid = GetCurrentThreadId();
             bool refresh;
@@ -294,7 +297,8 @@ namespace ModCore.Native
                     {
                         int dash = line.IndexOf('-');
                         int space = line.IndexOf(' ');
-                        if (dash < 0 || space < 0) continue;
+                        if (dash < 0 || space < 0)
+                            continue;
                         nint s = (nint)long.Parse(line.AsSpan(0, dash),
                                                    System.Globalization.NumberStyles.HexNumber);
                         nint e = (nint)long.Parse(line.AsSpan(dash + 1, space - dash - 1),
@@ -311,11 +315,13 @@ namespace ModCore.Native
             }
 
             (nint start, nint end)[] maps;
-            lock (_mapsLock) { maps = _cachedMaps!; }
+            lock (_mapsLock)
+            { maps = _cachedMaps!; }
 
             foreach (var (s, e) in maps)
             {
-                if (ptr >= s && ptr < e) return false;
+                if (ptr >= s && ptr < e)
+                    return false;
             }
             return true;
         }
@@ -326,7 +332,7 @@ namespace ModCore.Native
         //  as a raw binary section, or shipped as a loose file next to the
         //  executable.  We try both.
 
-        public override ReadOnlySpan<byte> GetHlbootDataFromExe(string exePath)
+        public override ReadOnlySpan<byte> GetHlbootDataFromExe( string exePath )
         {
             // 1) Try a loose hlboot.dat next to the executable.
             string dir = Path.GetDirectoryName(exePath) ?? ".";
@@ -378,7 +384,7 @@ namespace ModCore.Native
         //  rcx is preserved for compatibility with call-site expectations
         //  carried over from the Windows implementation.
 
-        protected override void AsmGetTlsDataPtrRax<T>(AsmAssembler c, ref T offset)
+        protected override void AsmGetTlsDataPtrRax<T>( AsmAssembler c, ref T offset )
         {
             var ofs = (nint)Unsafe.AsPointer(ref offset) - (nint)tls_template;
 
@@ -440,7 +446,7 @@ namespace ModCore.Native
         //  register-store buffer and transfers control to Hashlink code.
         //  Same register save set as Windows (callee-saved on both ABIs).
 
-        protected override void Generate_asm_cs_hl_store_context(AsmAssembler c)
+        protected override void Generate_asm_cs_hl_store_context( AsmAssembler c )
         {
             // pop r11   (Data table pointer pushed by caller)
             c.pop(R.r11);
@@ -494,7 +500,7 @@ namespace ModCore.Native
         //  Platform-independent except for AsmGetTlsDataPtrRax.
         //  Hijacks the return address so Hashlink returns into managed code.
 
-        protected override void Generate_asm_hl2cs_store_return_ptr(AsmAssembler c)
+        protected override void Generate_asm_hl2cs_store_return_ptr( AsmAssembler c )
         {
             AsmGetTlsDataPtrRax(c, ref tls_template->hl2cs_return_pointers);
 
@@ -540,7 +546,7 @@ namespace ModCore.Native
         //  Uses rdi for the first argument (System V ABI) instead of rcx
         //  (MS x64 ABI).  Otherwise platform-independent.
 
-        protected override void Generate_asm_hl2cs_throw_exception(AsmAssembler c)
+        protected override void Generate_asm_hl2cs_throw_exception( AsmAssembler c )
         {
             AsmGetTlsDataPtrRax(c, ref tls_template->prev_hl_error_ptr);
 
@@ -567,7 +573,7 @@ namespace ModCore.Native
         //  because the register-save format (cs_hl_store_context) uses the
         //  intersection of callee-saved registers on both ABIs.
 
-        protected override void Generate_asm_hook_break_on_trap_Entry(AsmAssembler c)
+        protected override void Generate_asm_hook_break_on_trap_Entry( AsmAssembler c )
         {
             var fallback = c.CreateLabel();
 
@@ -680,7 +686,7 @@ namespace ModCore.Native
         //  A real implementation would need to comply with System V AMD64 ABI
         //  (first two args in rdi, rsi).
 
-        protected override void Generate_asm_custom_longjump(AsmAssembler c)
+        protected override void Generate_asm_custom_longjump( AsmAssembler c )
         {
             c.int3();
         }

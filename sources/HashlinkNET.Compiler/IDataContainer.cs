@@ -4,10 +4,7 @@ namespace HashlinkNET.Compiler
 {
     internal interface IDataContainer
     {
-        IDataContainer? Parent {
-            get;
-            set;
-        }
+        IDataContainer? Parent { get; set; }
 
         TData AddData<TData>( object obj ) where TData : class, new()
         {

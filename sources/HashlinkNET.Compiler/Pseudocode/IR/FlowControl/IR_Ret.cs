@@ -16,7 +16,7 @@ namespace HashlinkNET.Compiler.Pseudocode.IR.FlowControl
 
             if (!retValue.IsNone)
             {
-                Debug.Assert(st != null );
+                Debug.Assert(st != null);
                 if (!st.IsSameType(ctx.Definition.ReturnType))
                 {
                     new IR_Cast(new IR_LoadFromStack(st), ctx.Definition.ReturnType, false).Emit(ctx, true);

@@ -4,8 +4,6 @@ namespace HashlinkNET.Compiler.Data.Interfaces
 {
     interface IObjComparable
     {
-        public MethodReference? Compare {
-            get;
-        }
+        public MethodReference? Compare { get; }
     }
 }

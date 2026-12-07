@@ -19,23 +19,17 @@ namespace ModCore.Storage
         /// <summary>
         /// The name of the configuration
         /// </summary>
-        public string ConfigName {
-            get;
-        }
+        public string ConfigName { get; }
 
         /// <summary>
         /// The path to the configuration file
         /// </summary>
-        public string ConfigPath {
-            get;
-        }
+        public string ConfigPath { get; }
 
         /// <summary>
         /// The settings used when serializing the configuration file
         /// </summary>
-        public JsonSerializerSettings SerializerOptions {
-            get; set;
-        } = new()
+        public JsonSerializerSettings SerializerOptions { get; set; } = new()
         {
             Formatting = Formatting.Indented
         };

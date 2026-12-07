@@ -74,9 +74,9 @@ namespace NonPublicNativeMembers.Platforms
         // (which work on Linux / Git Bash / MSYS2).
 
         private static readonly string[] s_readelfProbes = ResolveElfToolProbes("readelf");
-        private static readonly string[] s_objdumpProbes  = ResolveElfToolProbes("objdump");
+        private static readonly string[] s_objdumpProbes = ResolveElfToolProbes("objdump");
 
-        private static string[] ResolveElfToolProbes(string baseName)
+        private static string[] ResolveElfToolProbes( string baseName )
         {
             var probes = new List<string>();
 
@@ -85,7 +85,7 @@ namespace NonPublicNativeMembers.Platforms
             if (!string.IsNullOrEmpty(ndkHome))
             {
                 string hostTag = OperatingSystem.IsWindows() ? "windows-x86_64" :
-                                 OperatingSystem.IsMacOS()  ? "darwin-x86_64"  :
+                                 OperatingSystem.IsMacOS() ? "darwin-x86_64" :
                                                               "linux-x86_64";
                 var exeExt = OperatingSystem.IsWindows() ? ".exe" : "";
                 var llvmBin = Path.Combine(ndkHome, "toolchains", "llvm", "prebuilt", hostTag, "bin");
@@ -104,8 +104,8 @@ namespace NonPublicNativeMembers.Platforms
             return [.. probes];
         }
 
-        private static bool TryStartElfTool(string[] probes, string arguments,
-            out string output, out int exitCode)
+        private static bool TryStartElfTool( string[] probes, string arguments,
+            out string output, out int exitCode )
         {
             foreach (var fileName in probes)
             {

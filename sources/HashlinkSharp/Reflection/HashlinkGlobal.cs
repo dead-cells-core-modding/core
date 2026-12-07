@@ -8,12 +8,8 @@ namespace Hashlink.Reflection
 {
     public unsafe class HashlinkGlobal
     {
-        public HashlinkType Type {
-            get;
-        }
-        public int Index {
-            get;
-        }
+        public HashlinkType Type { get; }
+        public int Index { get; }
         private nint globalPtr;
         private HashlinkObj? cachedGlobalValue;
 

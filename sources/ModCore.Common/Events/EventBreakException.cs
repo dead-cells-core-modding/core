@@ -1,4 +1,4 @@
-﻿namespace ModCore.Events
+namespace ModCore.Events
 {
     /// <summary>
     /// Represents an exception that stops event dispatch.

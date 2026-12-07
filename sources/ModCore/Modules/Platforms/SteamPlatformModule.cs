@@ -50,7 +50,7 @@ namespace ModCore.Modules.Platforms
 
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
             {
-                NativeLibrary.SetDllImportResolver(typeof(SteamAPI).Assembly, 
+                NativeLibrary.SetDllImportResolver(typeof(SteamAPI).Assembly,
                     ( name, assembly, path ) =>
                 {
                     if (name == "steam_api")

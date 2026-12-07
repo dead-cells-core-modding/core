@@ -333,7 +333,7 @@ namespace HaxeProxy.Runtime.Internals
         /// <param name="a">The first value.</param>
         /// <param name="b">The second value.</param>
         /// <returns><see langword="true"/> if the values are equal; otherwise, <see langword="false"/>.</returns>
-        public static bool Compare(object a, object b)
+        public static bool Compare( object a, object b )
         {
             if (a == b)
             {
@@ -347,7 +347,7 @@ namespace HaxeProxy.Runtime.Internals
             {
                 return false;
             }
-            
+
             if (a is HaxeEnum ae)
             {
                 return ae.Equals(b);
@@ -358,9 +358,7 @@ namespace HaxeProxy.Runtime.Internals
 
     internal sealed class HaxeThrownException( object? value ) : Exception
     {
-        public object? Value {
-            get;
-        } = value;
+        public object? Value { get; } = value;
 
         public override string Message => Value?.ToString() ?? "<null>";
     }

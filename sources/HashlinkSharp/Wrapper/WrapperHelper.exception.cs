@@ -195,7 +195,7 @@ namespace Hashlink.Wrapper
                 Native.Current.EmitCsToHlCallStub(
                     new Span<byte>(shellcode, Native.CsToHlCallStubSize), bufferPtr);
 
-                prepare_exception_handle_data_shellcode = (nint) shellcode;
+                prepare_exception_handle_data_shellcode = (nint)shellcode;
             }
 
             HashlinkMarshal.EnsureThreadRegistered();
@@ -326,7 +326,7 @@ namespace Hashlink.Wrapper
                         string str;
                         module_resolve_symbol((void*)ip, (char*)hlbuf, ref size);
                         str = new string((char*)hlbuf);
-                        
+
 
                         var lastDot = str.LastIndexOf('.');
                         var className = "global";
@@ -341,7 +341,7 @@ namespace Hashlink.Wrapper
                             {
                                 funcName = str[..^2];
                             }
-                            
+
                         }
                         else
                         {

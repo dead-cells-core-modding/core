@@ -15,7 +15,7 @@ namespace ModCore.Modules.Internals
     internal class AtlasRefresherModule : CoreModule<AtlasRefresherModule>,
         IOnUpdatedPakRecord
     {
-        private record class CachedAtlasId(string Name);
+        private record class CachedAtlasId( string Name );
         private static readonly Dictionary<string, CachedAtlasId> cachedAtlas = new()
         {
             ["atlas/ui.atlas"] = new("ui"),
@@ -38,7 +38,7 @@ namespace ModCore.Modules.Internals
                 var newSprLib = Atlas.Class.load(path.AsHaxeString(), null, null, null);
 
                 var obj = (HashlinkObject)Assets.Class.HashlinkObj;
-                var sprLib = (SpriteLib?)(dynamic?) obj.GetFieldValue(id.Name);
+                var sprLib = (SpriteLib?)(dynamic?)obj.GetFieldValue(id.Name);
                 if (sprLib != null)
                 {
                     sprLib.children = newSprLib.children;

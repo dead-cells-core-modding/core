@@ -95,9 +95,7 @@ namespace ModCore.Modules
         /// <summary>
         /// Get an instance of Hero
         /// </summary>
-        public Hero? HeroInstance {
-            get; private set;
-        }
+        public Hero? HeroInstance { get; private set; }
 
         private void Hook_LogoSplashscreen_onConstructor( Hook__LogoSplashscreen.orig___constructor__ orig,
              LogoSplashscreen arg1, Ref<double> delay )
@@ -384,7 +382,7 @@ namespace ModCore.Modules
                 {
                     var popup = new ModalPopUp(Ref<bool>.In(true), null);
                     popup.text(GetText.Instance.GetString(" New version of DCCM is now available for update").AsHaxeString(), null, default);
-                    popup.text($"v{newVersion}".AsHaxeString() , null, default);
+                    popup.text($"v{newVersion}".AsHaxeString(), null, default);
                     popup.onClose = () =>
                     {
                         Core.Config.Value.NewVersionPopup = newVersion;
@@ -433,8 +431,8 @@ namespace ModCore.Modules
                     GameInfo.GameVersion);
             }
 
-            Logger.Information("Game version: v{ver} ({date}) - {hash}", 
-                GameInfo.GameVersion, 
+            Logger.Information("Game version: v{ver} ({date}) - {hash}",
+                GameInfo.GameVersion,
                 GameInfo.BuildDate,
                 GitVersion.Class.HASH.ToString());
 
@@ -449,7 +447,7 @@ namespace ModCore.Modules
                     Logger.Warning(ex, "Failed to initialize SteamPlatformModule");
                 }
             }
- 
+
             EventSystem.BroadcastEvent<IOnBeforeGameInit>();
             orig();
         }

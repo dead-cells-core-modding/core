@@ -32,7 +32,7 @@ namespace HashlinkNET.Compiler.Steps.Func
             // Schedule the largest functions first (longest-processing-time
             // first) so the few huge functions do not form a serial tail.
             var sorted = functions.ToArray();
-            Array.Sort(sorted, static (a, b) => b.Opcodes.Length.CompareTo(a.Opcodes.Length));
+            Array.Sort(sorted, static ( a, b ) => b.Opcodes.Length.CompareTo(a.Opcodes.Length));
             return sorted;
         }
     }

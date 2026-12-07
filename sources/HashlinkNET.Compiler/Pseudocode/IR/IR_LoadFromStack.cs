@@ -6,7 +6,7 @@ using System.Text;
 
 namespace HashlinkNET.Compiler.Pseudocode.IR
 {
-    internal class IR_LoadFromStack(TypeReference? type) : IRBase
+    internal class IR_LoadFromStack( TypeReference? type ) : IRBase
     {
         protected override TypeReference? Emit( EmitContext ctx, IDataContainer container, ILProcessor il )
         {

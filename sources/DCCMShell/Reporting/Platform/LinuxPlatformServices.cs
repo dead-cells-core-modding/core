@@ -52,7 +52,8 @@ namespace DCCMShell.Reporting.Platform
                     foreach (var entry in Directory.GetDirectories(drmDir, "card*"))
                     {
                         var deviceDir = Path.Combine(entry, "device");
-                        if (!Directory.Exists(deviceDir)) continue;
+                        if (!Directory.Exists(deviceDir))
+                            continue;
 
                         var vendorPath = Path.Combine(deviceDir, "vendor_name");
                         var devicePath = Path.Combine(deviceDir, "product_name");
@@ -186,7 +187,7 @@ namespace DCCMShell.Reporting.Platform
             return string.Empty;
         }
 
-        [LibraryImport("libc.6")] 
+        [LibraryImport("libc.6")]
         private static partial int dup2( int oldfd, int newfd );
 
 
@@ -202,7 +203,7 @@ namespace DCCMShell.Reporting.Platform
 
         public override void Setup()
         {
-            
+
         }
     }
 }

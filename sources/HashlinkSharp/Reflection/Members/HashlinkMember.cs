@@ -4,12 +4,8 @@ namespace Hashlink.Reflection.Members
 {
     public unsafe class HashlinkMember
     {
-        public HashlinkMemberHandle? Handle {
-            get;
-        }
-        public void* NativePointer {
-            get;
-        }
+        public HashlinkMemberHandle? Handle { get; }
+        public void* NativePointer { get; }
 
         private int? cachedHashedName;
         public virtual int HashedName {
@@ -30,13 +26,8 @@ namespace Hashlink.Reflection.Members
             }
         }
         public virtual string? Name => null;
-        public virtual HashlinkType? DeclaringType
-        {
-            get; internal set;
-        }
-        public HashlinkModule Module {
-            get;
-        }
+        public virtual HashlinkType? DeclaringType { get; internal set; }
+        public HashlinkModule Module { get; }
 
         public HashlinkMember( HashlinkModule module, void* ptr )
         {

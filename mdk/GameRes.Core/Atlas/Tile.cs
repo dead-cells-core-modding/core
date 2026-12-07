@@ -16,7 +16,7 @@ namespace GameRes.Core.Atlas
             for (int y = 0; y < Rect.Height; y++)
             {
                 var srcRow = Image.Data.Span.Slice((int)((Rect.Y + y) * Image.Width + Rect.X), (int)Rect.Width);
-                var dstRow = buffer.AsSpan().Slice((int)(y * Rect.Width), (int) Rect.Width);
+                var dstRow = buffer.AsSpan().Slice((int)(y * Rect.Width), (int)Rect.Width);
                 srcRow.CopyTo(dstRow);
             }
             return new()

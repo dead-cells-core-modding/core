@@ -13,8 +13,6 @@ namespace HaxeProxy.Runtime.Internals
         /// <summary>
         /// Gets the Hashlink type index.
         /// </summary>
-        public int Index {
-            get;
-        } = tindex;
+        public int Index { get; } = tindex;
     }
 }

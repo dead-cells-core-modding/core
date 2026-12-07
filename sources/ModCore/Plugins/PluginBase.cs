@@ -1,4 +1,4 @@
-﻿using ModCore.Events.Interfaces;
+using ModCore.Events.Interfaces;
 
 namespace ModCore.Plugins
 {

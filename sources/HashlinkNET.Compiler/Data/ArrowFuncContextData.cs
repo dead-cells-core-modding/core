@@ -5,11 +5,7 @@ namespace HashlinkNET.Compiler.Data
     internal class ArrowFuncContextData :
         EnumClassData
     {
-        public FuncData? DirectParent {
-            get; set;
-        }
-        public ConcurrentBag<FuncData> Methods {
-            get; set;
-        } = [];
+        public FuncData? DirectParent { get; set; }
+        public ConcurrentBag<FuncData> Methods { get; set; } = [];
     }
 }

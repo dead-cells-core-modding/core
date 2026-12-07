@@ -87,7 +87,7 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
             // that try/handler ranges stay contiguous and ordered.
             if (gdata.TrapRegions.Count > 0)
             {
-                list.Sort(static (a, b) => a.startInHlbc.CompareTo(b.startInHlbc));
+                list.Sort(static ( a, b ) => a.startInHlbc.CompareTo(b.startInHlbc));
             }
         }
     }

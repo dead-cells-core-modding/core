@@ -9,7 +9,7 @@ namespace GameRes.Core.Cdb
 {
     public class CdbSheet
     {
-        private static readonly string[] NAME_JSON_ID = [ "id", "item", "name", "room", "animId" ];
+        private static readonly string[] NAME_JSON_ID = ["id", "item", "name", "room", "animId"];
         public string Name { get; set; } = "";
         public JArray Columns { get; set; } = [];
         public JObject? Props { get; set; }
@@ -24,10 +24,10 @@ namespace GameRes.Core.Cdb
             var lines = new JArray();
             var separators = new JArray();
 
-            if(Props != null)
+            if (Props != null)
             {
                 var separatorTitles = new JArray();
-                foreach(var v in Separators)
+                foreach (var v in Separators)
                 {
                     separatorTitles.Add(v.Name);
                 }
@@ -36,12 +36,12 @@ namespace GameRes.Core.Cdb
 
             int startIdx = 0;
 
-            foreach(var v in Separators)
+            foreach (var v in Separators)
             {
                 separators.Add(startIdx);
                 startIdx += v.Lines.Count;
 
-                foreach(var l in v.Lines)
+                foreach (var l in v.Lines)
                 {
                     lines.Add(l.Value);
                 }
@@ -67,7 +67,7 @@ namespace GameRes.Core.Cdb
                 ((JArray)separatorTitlesToken!).Count > 0)
             {
                 var array = (JArray)separatorTitlesToken!;
-                for(int i = 0; i < array.Count; i++)
+                for (int i = 0; i < array.Count; i++)
                 {
                     var sep = new CdbSeparator()
                     {
@@ -103,11 +103,11 @@ namespace GameRes.Core.Cdb
             var curSep = 0;
 
             var lines = (JArray)root["lines"]!;
-            for(int i= 0; i < lines.Count; i++)
+            for (int i = 0; i < lines.Count; i++)
             {
-                if(curSep != separators.Count - 1)
+                if (curSep != separators.Count - 1)
                 {
-                    if(i >= separators[curSep + 1].Item2)
+                    if (i >= separators[curSep + 1].Item2)
                     {
                         curSep++;
                     }
@@ -120,9 +120,9 @@ namespace GameRes.Core.Cdb
                     Value = line,
                     Separator = sep
                 };
-                foreach(var v in NAME_JSON_ID)
+                foreach (var v in NAME_JSON_ID)
                 {
-                    if(line.TryGetValue(v, out var id))
+                    if (line.TryGetValue(v, out var id))
                     {
                         l.Name = id.ToString();
                         break;
@@ -134,8 +134,8 @@ namespace GameRes.Core.Cdb
 
             return sheet;
         }
-        
-        
+
+
         public override string ToString()
         {
             return Name;

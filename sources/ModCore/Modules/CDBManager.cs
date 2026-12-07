@@ -68,7 +68,7 @@ namespace ModCore.Modules
 
             Dictionary<string, string> overrideJson = [];
 
-            var rootEntry = (PakEntry) FsPak.Instance.FileSystem.get("data.cdb_".AsHaxeString());
+            var rootEntry = (PakEntry)FsPak.Instance.FileSystem.get("data.cdb_".AsHaxeString());
             Dictionary<string, PakEntry> sheetEntries = [];
 
             foreach (PakEntry child in rootEntry.subs)

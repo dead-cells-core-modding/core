@@ -7,9 +7,6 @@ namespace HashlinkNET.Compiler.Data.Interfaces
 {
     internal interface ICast
     {
-        public MethodReference? Cast
-        {
-            get;
-        }
+        public MethodReference? Cast { get; }
     }
 }

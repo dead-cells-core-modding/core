@@ -111,7 +111,7 @@ namespace HashlinkNET.Compiler.Pseudocode.IR.FlowControl
                 return null;
             }
 
-            
+
 
             il.EmitProtectedBranch(kind switch
             {

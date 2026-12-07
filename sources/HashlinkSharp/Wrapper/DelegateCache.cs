@@ -5,9 +5,7 @@ namespace Hashlink.Wrapper
 {
     internal class DelegateCache<T>( T d ) : IExtraDataItem where T : Delegate
     {
-        public T Value {
-            get;
-        } = d;
+        public T Value { get; } = d;
         public static object Create( HashlinkObj obj )
         {
             return new DelegateCache<T>((T)((HashlinkClosure)obj).CreateDelegate(typeof(T)));

@@ -28,9 +28,7 @@ namespace ModCore.Storage
         /// <summary>
         /// A value indicating the folder where the core file is located
         /// </summary>
-        public static FolderInfo CoreRoot {
-            get;
-        } = new("CORE_ROOT",
+        public static FolderInfo CoreRoot { get; } = new("CORE_ROOT",
             Path.GetDirectoryName(
                 Path.GetDirectoryName(Path.GetDirectoryName(typeof(FolderInfo).Assembly.Location)!)!
                 )!
@@ -38,15 +36,11 @@ namespace ModCore.Storage
         /// <summary>
         /// A value representing the folder where all native files are located
         /// </summary>
-        public static FolderInfo NativeRoot {
-            get;
-        } = new("CORE_NATIVE_ROOT", "{CORE_ROOT}core/native");
+        public static FolderInfo NativeRoot { get; } = new("CORE_NATIVE_ROOT", "{CORE_ROOT}core/native");
         /// <summary>
         /// A value representing the folder where the native files for the current platform are located
         /// </summary>
-        public static FolderInfo CurrentNativeRoot {
-            get;
-        } =
+        public static FolderInfo CurrentNativeRoot { get; } =
             new("CORE_CURRENT_NATIVE_ROOT", "{CORE_NATIVE_ROOT}" +
                platform_name + "-" + cpu_name);
         /// <summary>
@@ -94,10 +88,8 @@ namespace ModCore.Storage
         /// <summary>
         /// Gets the <see cref="DirectoryInfo"/> for this folder, creating the folder if necessary.
         /// </summary>
-        public DirectoryInfo Info
-        {
-            get
-            {
+        public DirectoryInfo Info {
+            get {
                 Debug.Assert(info != null);
                 info.Create();
                 return info;
@@ -107,9 +99,7 @@ namespace ModCore.Storage
         /// <summary>
         /// The name of the folder
         /// </summary>
-        public string Name {
-            get;
-        }
+        public string Name { get; }
 
         /// <summary>
         /// The full path to the folder
@@ -123,7 +113,7 @@ namespace ModCore.Storage
         {
             var path = Path.GetFullPath(ParsePath(pathTemplate));
             info = new(path);
-            
+
             OnRebuildInfo?.Invoke(Name);
         }
 

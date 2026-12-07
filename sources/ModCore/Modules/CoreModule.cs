@@ -9,17 +9,13 @@ namespace ModCore.Modules
         SupportOSKind supportOS = (SupportOSKind)(-1)
         ) : Attribute
     {
-        public CoreModuleKind Kind {
-            get;
-        } = kind;
-        public SupportOSKind SupportOS {
-            get;
-        } = supportOS;
+        public CoreModuleKind Kind { get; } = kind;
+        public SupportOSKind SupportOS { get; } = supportOS;
         [Flags]
         public enum SupportOSKind
         {
             Windows = 1,
-            Linux   = 2,
+            Linux = 2,
         }
         public enum CoreModuleKind
         {

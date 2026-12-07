@@ -327,7 +327,8 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
             foreach (var inst in md.Body.Instructions)
             {
                 if (inst.OpCode != OpCodes.Leave
-                    && inst.OpCode != OpCodes.Leave_S) continue;
+                    && inst.OpCode != OpCodes.Leave_S)
+                    continue;
 
                 bool insideAnyTry = md.Body.ExceptionHandlers.Any(
                     eh => IsBetween(inst, eh.TryStart, eh.TryEnd));
@@ -350,13 +351,15 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
         {
             foreach (var eh in md.Body.ExceptionHandlers)
             {
-                if (eh.TryEnd == null) continue;
+                if (eh.TryEnd == null)
+                    continue;
 
                 foreach (var inst in md.Body.Instructions.ToArray())
                 {
                     // Only handle unconditional branches (Br / Br_S).
                     if (inst.OpCode != OpCodes.Br
-                        && inst.OpCode != OpCodes.Br_S) continue;
+                        && inst.OpCode != OpCodes.Br_S)
+                        continue;
 
                     var target = (Instruction)inst.Operand;
                     bool srcInTry = IsBetween(inst, eh.TryStart, eh.TryEnd);
@@ -420,11 +423,13 @@ namespace HashlinkNET.Compiler.Pseudocode.Steps.Backend
         private static bool IsBetween(
             Instruction inst, Instruction start, Instruction end )
         {
-            if (inst == start) return true;
+            if (inst == start)
+                return true;
             var cur = start.Next;
             while (cur != null && cur != end)
             {
-                if (cur == inst) return true;
+                if (cur == inst)
+                    return true;
                 cur = cur.Next;
             }
             return false;

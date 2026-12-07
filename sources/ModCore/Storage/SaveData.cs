@@ -18,16 +18,12 @@ namespace ModCore.Storage
         /// <summary>
         /// The name of the SaveData
         /// </summary>
-        public string Name {
-            get;
-        }
+        public string Name { get; }
 
         /// <summary>
         /// The value of the SaveData
         /// </summary>
-        public T Value {
-            get; set;
-        } = new();
+        public T Value { get; set; } = new();
 
         /// <summary>
         /// Create a SaveData

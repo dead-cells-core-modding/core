@@ -16,25 +16,25 @@ namespace ModCore.Native
         [LibraryImport(LIBTCC)]
         private static partial void tcc_set_lib_path( nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string path );
 
-        public delegate void TCCErrorFunc( void* opaque, byte* msg);
+        public delegate void TCCErrorFunc( void* opaque, byte* msg );
         [LibraryImport(LIBTCC)]
         private static partial void tcc_set_error_func( nint s, void* error_opaque, TCCErrorFunc error_func );
         [LibraryImport(LIBTCC)]
         private static partial int tcc_set_options( nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string str );
         [LibraryImport(LIBTCC)]
-        private static partial int tcc_add_file(nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string str );
+        private static partial int tcc_add_file( nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string str );
         [LibraryImport(LIBTCC)]
         private static partial int tcc_add_include_path( nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string str );
         [LibraryImport(LIBTCC)]
         private static partial int tcc_add_sysinclude_path( nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string str );
         [LibraryImport(LIBTCC)]
-        private static partial int tcc_compile_string(nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string str );
+        private static partial int tcc_compile_string( nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string str );
         [LibraryImport(LIBTCC)]
-        private static partial int tcc_add_library_path(nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string str );
+        private static partial int tcc_add_library_path( nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string str );
         [LibraryImport(LIBTCC)]
         private static partial int tcc_set_output_type( nint s, int output_tyoe );
         [LibraryImport(LIBTCC)]
-        private static partial int tcc_output_file(nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string filepath );
+        private static partial int tcc_output_file( nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string filepath );
         [LibraryImport(LIBTCC)]
         private static partial int tcc_add_symbol( nint s, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, nint ptr );
         [LibraryImport(LIBTCC)]

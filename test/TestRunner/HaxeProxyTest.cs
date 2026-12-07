@@ -244,7 +244,7 @@ namespace TestRunner
             Hook_Game.getBiomeVisitCount += Hook_Game_getBiomeVisitCount;
             var val = gm.getBiomeVisitCount("".AsHaxeString());
             Assert.Equal(11452007, val);
-            
+
             Hook_Game.getBiomeVisitCount -= Hook_Game_getBiomeVisitCount;
 
             Hook_Game.getBiomeVisitCount += Hook_Game_getBiomeVisitCount2;

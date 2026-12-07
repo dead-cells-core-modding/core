@@ -22,9 +22,7 @@ namespace ModCore.Modules.Internals
         public readonly CacheFile proxyCache = new("GameProxy.dll");
         public override int Priority => 10000;
 
-        public HlCode? Code {
-            get; private set;
-        }
+        public HlCode? Code { get; private set; }
 
         private Assembly? proxyAssembly;
 

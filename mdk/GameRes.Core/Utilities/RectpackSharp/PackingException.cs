@@ -8,6 +8,6 @@ namespace GameRes.Core.Utilities.RectpackSharp
 
         public PackingException(string message) : base(message) { }
 
-        public PackingException(string message,  Exception innerException) : base(message, innerException) { }
+        public PackingException(string message, Exception innerException) : base(message, innerException) { }
     }
 }

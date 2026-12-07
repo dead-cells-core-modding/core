@@ -48,12 +48,8 @@ namespace Hashlink
 
         public static HashlinkThread Current => current ?? throw new InvalidOperationException("No Hashlink thread is registered for the current thread.");
 
-        public Thread Thread {
-            get;
-        } = Thread.CurrentThread;
-        public HL_thread_info* NativeInfo {
-            get; private set;
-        } = hl_get_thread();
+        public Thread Thread { get; } = Thread.CurrentThread;
+        public HL_thread_info* NativeInfo { get; private set; } = hl_get_thread();
         internal ref Native.NativeThreadLocal NativeData => ref native_tls_data[0];
 
         private readonly nint[] hl2cs_return_pointers_buffer = GC.AllocateArray<nint>(1024, true);

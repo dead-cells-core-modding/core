@@ -28,15 +28,11 @@ namespace ModCore.Modules
                 Hook = hook;
                 Manager = manager;
             }
-            internal HashlinkHookManager Manager {
-                get;
-            }
+            internal HashlinkHookManager Manager { get; }
             /// <summary>
             /// Gets the hook delegate.
             /// </summary>
-            public Delegate Hook {
-                get;
-            }
+            public Delegate Hook { get; }
             /// <summary>
             /// Enable hook
             /// </summary>

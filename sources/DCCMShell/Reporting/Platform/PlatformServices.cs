@@ -51,7 +51,7 @@ namespace DCCMShell.Reporting.Platform
         /// </summary>
         /// <param name="deadCellsExePath">DeadCells executable file path</param>
         /// <returns>Platform-specific ProcessStartInfo configuration; null indicates using default configuration</returns>
-        public virtual ProcessStartInfo? ConfigureGameProcess(string deadCellsExePath)
+        public virtual ProcessStartInfo? ConfigureGameProcess( string deadCellsExePath )
         {
             return null;
         }

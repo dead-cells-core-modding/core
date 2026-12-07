@@ -5,7 +5,7 @@ using System.Text;
 
 namespace ModCore.ModLoader.Default
 {
-    internal class SideResMod(ModInfo info) : ModBase(info)
+    internal class SideResMod( ModInfo info ) : ModBase(info)
     {
     }
 }

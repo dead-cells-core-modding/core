@@ -10,7 +10,7 @@ namespace GameRes.Core
 {
     internal unsafe class UnmanagedMemoryManager(byte* ptr, int size, object? handle) : MemoryManager<byte>
     {
-        
+
         public object? Handle { get; } = handle;
         public override Memory<byte> Memory => CreateMemory(0, size);
         public override Span<byte> GetSpan()
@@ -25,7 +25,7 @@ namespace GameRes.Core
 
         public override void Unpin()
         {
-            
+
         }
 
         protected override void Dispose(bool disposing)

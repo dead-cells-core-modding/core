@@ -18,7 +18,7 @@ namespace GameRes.Core.Atlas
             public PackingRectangle TrimmedRect { get; set; }
         }
 
-        public Dictionary<string, List<TileData>> Sprites { get; set;  } = [];
+        public Dictionary<string, List<TileData>> Sprites { get; set; } = [];
 
         public AtlasData()
         {
@@ -29,7 +29,7 @@ namespace GameRes.Core.Atlas
             string ReadString()
             {
                 int num = data.ReadByte();
-                if(num == 255)
+                if (num == 255)
                 {
                     num = data.ReadUInt16();
                 }
@@ -38,10 +38,10 @@ namespace GameRes.Core.Atlas
 
             Dictionary<string, Dictionary<int, TileData>> tiles = [];
 
-            while(true)
+            while (true)
             {
                 var atlasName = ReadString();
-                if(string.IsNullOrEmpty(atlasName))
+                if (string.IsNullOrEmpty(atlasName))
                 {
                     break;
                 }
@@ -49,7 +49,7 @@ namespace GameRes.Core.Atlas
                 while (true)
                 {
                     var tileName = ReadString();
-                    if(string.IsNullOrEmpty(tileName))
+                    if (string.IsNullOrEmpty(tileName))
                     {
                         break;
                     }
@@ -93,13 +93,13 @@ namespace GameRes.Core.Atlas
         private static void FixIndex(string name, out string realName, ref int realIdx)
         {
             var idx = name.LastIndexOf('_');
-            if(idx == -1)
+            if (idx == -1)
             {
                 realName = name;
                 return;
             }
             var num = name[(idx + 1)..];
-            if(!int.TryParse(num, out var parsedIdx))
+            if (!int.TryParse(num, out var parsedIdx))
             {
                 realName = name;
                 return;
@@ -129,12 +129,12 @@ namespace GameRes.Core.Atlas
                     if (tile.UnpackedTex != null)
                         continue;
 
-                    if(!cachedTex.TryGetValue(tile.AtlasTexName, out var img))
+                    if (!cachedTex.TryGetValue(tile.AtlasTexName, out var img))
                     {
                         img = textureLoader(tile.AtlasTexName);
                         cachedTex[tile.AtlasTexName] = img;
                     }
-                    if(img.Comp != ColorComponents.RedGreenBlueAlpha)
+                    if (img.Comp != ColorComponents.RedGreenBlueAlpha)
                     {
                         throw new InvalidOperationException($"Unsupported image format: {img.Comp}");
                     }
@@ -153,13 +153,13 @@ namespace GameRes.Core.Atlas
                         Image = image,
                         Rect = new(0, 0, tile.RealRect.Width, tile.RealRect.Height)
                     };
-                    
+
                     for (int y = 0; y < tile.TrimmedRect.Height; y++)
                     {
                         for (int x = 0; x < tile.TrimmedRect.Width; x++)
                         {
-                            sp.Span[(int)((y + tile.RealRect.Y) * tile.RealRect.Width + x + tile.RealRect.X)] = 
-                                Color32.Read(img.Data.AsSpan(((y + (int)tile.TrimmedRect.Y) * img.Width + x + (int)tile.TrimmedRect.X) * 4, 4), 
+                            sp.Span[(int)((y + tile.RealRect.Y) * tile.RealRect.Width + x + tile.RealRect.X)] =
+                                Color32.Read(img.Data.AsSpan(((y + (int)tile.TrimmedRect.Y) * img.Width + x + (int)tile.TrimmedRect.X) * 4, 4),
                                 ColorComponents.RedGreenBlueAlpha);
                         }
                     }
@@ -171,7 +171,7 @@ namespace GameRes.Core.Atlas
         public AtlasData(Stream stream, bool leaveOpen)
         {
             using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen);
-           
+
             if ("BATL"u8.SequenceEqual(reader.ReadBytes(4)))
             {
                 ReadFromBinary(reader);

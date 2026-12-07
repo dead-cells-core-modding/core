@@ -9,15 +9,9 @@ namespace HashlinkNET.Compiler.Pseudocode.Data
         int Index
         )
     {
-        public bool IsExposed {
-            get; set;
-        }
-        public ParameterDefinition? Parameter {
-            get; set;
-        }
-        public VariableDefinition? Variable {
-            get; set;
-        }
+        public bool IsExposed { get; set; }
+        public ParameterDefinition? Parameter { get; set; }
+        public VariableDefinition? Variable { get; set; }
         public TypeReference RegisterType => Variable?.VariableType ?? Parameter!.ParameterType;
         public enum RegisterKind
         {

@@ -18,7 +18,7 @@ namespace Hashlink.Marshaling
     {
         private readonly int startValue;
         private readonly HL_vdynamic[] values;
-        public HashlinkValueDynObjPool(int start, int end, Func<int, object> factory)
+        public HashlinkValueDynObjPool( int start, int end, Func<int, object> factory )
         {
             startValue = start;
 
@@ -46,7 +46,7 @@ namespace Hashlink.Marshaling
                 return false;
             }
 
-            result = (nint) Unsafe.AsPointer(ref values[i]);
+            result = (nint)Unsafe.AsPointer(ref values[i]);
             return true;
         }
     }

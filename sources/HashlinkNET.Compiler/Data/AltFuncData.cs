@@ -8,8 +8,6 @@ namespace HashlinkNET.Compiler.Data
     /// </summary>
     internal class AltFuncData( MethodReference alt )
     {
-        public MethodReference Alt {
-            get;
-        } = alt;
+        public MethodReference Alt { get; } = alt;
     }
 }

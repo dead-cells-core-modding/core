@@ -13,15 +13,9 @@ namespace HashlinkNET.Compiler.Data
         IGlobalValueSetter,
         ITypeIndex
     {
-        public TypeDefinition IndexType {
-            get; set;
-        } = null;
-        public TypeDefinition[] ItemTypes {
-            get; set;
-        }
-        public MethodReference[] ItemCtors {
-            get; set;
-        }
+        public TypeDefinition IndexType { get; set; } = null;
+        public TypeDefinition[] ItemTypes { get; set; }
+        public MethodReference[] ItemCtors { get; set; }
 
         /// <summary>
         /// Parameter properties per enum construct (indexed by construct, then
@@ -29,35 +23,19 @@ namespace HashlinkNET.Compiler.Data
         /// properties because those also contain the implicit <c>Index</c>
         /// member.
         /// </summary>
-        public PropertyDefinition[][] ItemParamProperties {
-            get; set;
-        } = [];
+        public PropertyDefinition[][] ItemParamProperties { get; set; } = [];
 
-        public List<int> GlobalValueIndex {
-            get; set;
-        } = [];
-        public required TypeDefinition TypeDef {
-            get; set;
-        }
+        public List<int> GlobalValueIndex { get; set; } = [];
+        public required TypeDefinition TypeDef { get; set; }
         public TypeReference TypeRef => TypeDef;
 
-        public TypeDefinition GlobalClassType {
-            get; set;
-        }
+        public TypeDefinition GlobalClassType { get; set; }
 
-        public PropertyDefinition GlobalClassProp {
-            get; set;
-        }
+        public PropertyDefinition GlobalClassProp { get; set; }
 
-        public FieldDefinition GlobalClassField {
-            get; set;
-        }
+        public FieldDefinition GlobalClassField { get; set; }
 
-        public int TypeIndex {
-            get; set;
-        }
-        public HlTypeWithObj GlobalHlType {
-            get; set;
-        }
+        public int TypeIndex { get; set; }
+        public HlTypeWithObj GlobalHlType { get; set; }
     }
 }

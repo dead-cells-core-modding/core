@@ -21,7 +21,7 @@ namespace HaxeProxy.Runtime
         /// Initializes a new accessor for the specified field.
         /// </summary>
         /// <param name="fieldName">The name of the field to access.</param>
-        public HaxeObjectFieldFastAccessor(string fieldName)
+        public HaxeObjectFieldFastAccessor( string fieldName )
         {
             var obj = new T();
             HaxeProxyHelper.GetValueFieldById<byte>(obj, fieldName, ref fieldInfo);

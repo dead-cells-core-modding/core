@@ -47,9 +47,7 @@ namespace Hashlink
             return (x >> 16) | (x << 16);
         }
 
-        public static nint BoxedObjectValueOffset {
-            get;
-        }
+        public static nint BoxedObjectValueOffset { get; }
 
         public static bool InAllocBlock( HL_alloc_block* first, void* ptr )
         {

@@ -51,7 +51,7 @@ namespace ModCore
                 nativeMembers.LoadAndActivateModule(v);
             }
 
-           
+
 
             NN.GetLibhlSymbolFunc = name =>
             {

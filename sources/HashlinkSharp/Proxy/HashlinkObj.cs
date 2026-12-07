@@ -64,9 +64,7 @@ namespace Hashlink.Proxy
         }
 
 
-        public HashlinkObjHandle? Handle {
-            get; private set;
-        }
+        public HashlinkObjHandle? Handle { get; private set; }
         public TypeKind TypeKind => Type.TypeKind;
         public bool IsValid => nativeType != null && type != null &&
             HashlinkPointer != 0 && HashlinkObjPtr.Get(HashlinkPointer).GetMemSize() > 0;
@@ -108,8 +106,6 @@ namespace Hashlink.Proxy
 
         public HashlinkType Type => type!;
         public HL_type* NativeType => nativeType;
-        public virtual nint HashlinkPointer {
-            get; private set;
-        }
+        public virtual nint HashlinkPointer { get; private set; }
     }
 }

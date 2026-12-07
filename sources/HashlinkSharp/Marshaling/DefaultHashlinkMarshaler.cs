@@ -142,10 +142,10 @@ namespace Hashlink.Marshaling
             {
                 if (type is not HashlinkFuncType ft)
                 {
-                    ft = (HashlinkFuncType) HashlinkMarshal.GetHashlinkType(value.GetType(), this)!;
+                    ft = (HashlinkFuncType)HashlinkMarshal.GetHashlinkType(value.GetType(), this)!;
                 }
                 var cl = new HashlinkClosure(ft, del);
-                * (nint*)target = cl.HashlinkPointer;
+                *(nint*)target = cl.HashlinkPointer;
                 Debug.Assert(HashlinkMarshal.ConvertHashlinkObject(HashlinkObjPtr.Get(*(nint*)target)) == cl);
                 return true;
             }
@@ -160,7 +160,7 @@ namespace Hashlink.Marshaling
                 {
                     *(nint*)target = hstr.HashlinkPointer;
                 }
-                
+
                 return true;
             }
 

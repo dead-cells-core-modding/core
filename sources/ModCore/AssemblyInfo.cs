@@ -1,4 +1,4 @@
-﻿
+
 
 using ModCore.Events.Interfaces.VM;
 using ModCore.Storage;

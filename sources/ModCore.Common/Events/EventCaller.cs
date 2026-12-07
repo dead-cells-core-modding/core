@@ -11,17 +11,11 @@ namespace ModCore.Events
     {
         private static readonly ModuleEventCall call;
 
-        public static bool IsCalled {
-            get; set;
-        }
+        public static bool IsCalled { get; set; }
         public static bool IsCallOnce => Attribute.Once;
-        public static EventAttribute Attribute {
-            get;
-        }
+        public static EventAttribute Attribute { get; }
         public static EventAttribute.EventKind Kind => Attribute.Kind;
-        public static MethodInfo EventMethod {
-            get;
-        }
+        public static MethodInfo EventMethod { get; }
 
         private static ModuleEventCall GenerateCall( MethodInfo method )
         {

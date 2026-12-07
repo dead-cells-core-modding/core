@@ -41,22 +41,16 @@ namespace ModCore
         /// <summary>
         /// Gets the version of the DCCM.
         /// </summary>
-        public static Version DCCMVersion {
-            get;
-        } = typeof(GameInfo).Assembly.GetName().Version!;
+        public static Version DCCMVersion { get; } = typeof(GameInfo).Assembly.GetName().Version!;
 
         /// <summary>
         /// Gets the current platform on which the game is running.
         /// </summary>
-        public static PlatformKind Platform {
-            get; internal set;
-        } = PlatformKind.Unknown;
+        public static PlatformKind Platform { get; internal set; } = PlatformKind.Unknown;
 
         /// <summary>
         /// Gets the computed HLBoot hash value as a byte array.
         /// </summary>
-        public static byte[] HlbootHash {
-            get; internal set;
-        } = [];
+        public static byte[] HlbootHash { get; internal set; } = [];
     }
 }

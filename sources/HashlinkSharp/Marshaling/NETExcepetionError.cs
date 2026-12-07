@@ -5,9 +5,7 @@ namespace Hashlink.Marshaling
 {
     internal static unsafe class NETExcepetionError
     {
-        public static HL_type* ErrorType {
-            get;
-        }
+        public static HL_type* ErrorType { get; }
 
         [UnmanagedCallersOnly()]
         private static char* ExceptionToString( HL_vdynamic* vdy )

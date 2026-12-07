@@ -31,8 +31,8 @@ namespace ModCore.Native
             public const string rbp = "%rbp";
             public const string rsi = "%rsi";
             public const string rdi = "%rdi";
-            public const string r8  = "%r8";
-            public const string r9  = "%r9";
+            public const string r8 = "%r8";
+            public const string r9 = "%r9";
             public const string r10 = "%r10";
             public const string r11 = "%r11";
             public const string r12 = "%r12";
@@ -40,16 +40,16 @@ namespace ModCore.Native
             public const string r14 = "%r14";
             public const string r15 = "%r15";
 
-            public const string xmm0  = "%xmm0";
-            public const string xmm1  = "%xmm1";
-            public const string xmm2  = "%xmm2";
-            public const string xmm3  = "%xmm3";
-            public const string xmm4  = "%xmm4";
-            public const string xmm5  = "%xmm5";
-            public const string xmm6  = "%xmm6";
-            public const string xmm7  = "%xmm7";
-            public const string xmm8  = "%xmm8";
-            public const string xmm9  = "%xmm9";
+            public const string xmm0 = "%xmm0";
+            public const string xmm1 = "%xmm1";
+            public const string xmm2 = "%xmm2";
+            public const string xmm3 = "%xmm3";
+            public const string xmm4 = "%xmm4";
+            public const string xmm5 = "%xmm5";
+            public const string xmm6 = "%xmm6";
+            public const string xmm7 = "%xmm7";
+            public const string xmm8 = "%xmm8";
+            public const string xmm9 = "%xmm9";
             public const string xmm10 = "%xmm10";
             public const string xmm11 = "%xmm11";
             public const string xmm12 = "%xmm12";
@@ -60,19 +60,19 @@ namespace ModCore.Native
 
         // ── Symbol definition ───────────────────────────────────────────
 
-        public void DefineGlobalSymbol(string name)
+        public void DefineGlobalSymbol( string name )
         {
             lines.Add("#$#" + name);
         }
 
         /// <summary>Append a raw AT&T-syntax asm line (without trailing semicolon — added automatically).</summary>
-        public void AddLine(string line)
+        public void AddLine( string line )
         {
             lines.Add(line + ";");
         }
 
         /// <summary>Alias for <see cref="AddLine"/>.</summary>
-        public void L(string line) => AddLine(line);
+        public void L( string line ) => AddLine(line);
 
         // ── Label management ────────────────────────────────────────────
 
@@ -80,7 +80,7 @@ namespace ModCore.Native
         public string CreateLabel() => $".L{_labelCounter++}";
 
         /// <summary>Place a named label at the current position.</summary>
-        public void Label(ref string name) => AddLine($"{name}:");
+        public void Label( ref string name ) => AddLine($"{name}:");
 
         /// <summary>
         /// Returns the pending forward anonymous label.
@@ -103,72 +103,72 @@ namespace ModCore.Native
 
         // ── Conditional jumps ───────────────────────────────────────────
 
-        public void je(string label)  => AddLine($"je {label}");
-        public void jl(string label)  => AddLine($"jl {label}");
-        public void jne(string label) => AddLine($"jne {label}");
+        public void je( string label ) => AddLine($"je {label}");
+        public void jl( string label ) => AddLine($"jl {label}");
+        public void jne( string label ) => AddLine($"jne {label}");
 
         // ── Unconditional jump ──────────────────────────────────────────
 
-        public void jmp_label(string label) => AddLine($"jmp {label}");
+        public void jmp_label( string label ) => AddLine($"jmp {label}");
 
         /// <summary>jmp *off(%baseReg)</summary>
-        public void jmp_m(string baseReg, int off = 0) => AddLine($"jmp *{off}({baseReg})");
+        public void jmp_m( string baseReg, int off = 0 ) => AddLine($"jmp *{off}({baseReg})");
 
         // ── Call / Return ───────────────────────────────────────────────
 
         /// <summary>call *%reg</summary>
-        public void call_r(string reg) => AddLine($"call *{reg}");
+        public void call_r( string reg ) => AddLine($"call *{reg}");
 
         /// <summary>call *off(%baseReg)</summary>
-        public void call_m(string baseReg, int off = 0) => AddLine($"call *{off}({baseReg})");
+        public void call_m( string baseReg, int off = 0 ) => AddLine($"call *{off}({baseReg})");
 
         public void ret() => AddLine("ret");
 
         // ── Data movement ───────────────────────────────────────────────
 
         /// <summary>movq %srcReg, %dstReg</summary>
-        public void mov_rr(string dstReg, string srcReg) => AddLine($"movq {srcReg}, {dstReg}");
+        public void mov_rr( string dstReg, string srcReg ) => AddLine($"movq {srcReg}, {dstReg}");
 
         /// <summary>movq off(%srcBase), %dstReg  (load from memory)</summary>
-        public void mov_mr(string dstReg, string srcBase, int off = 0) => AddLine($"movq {off}({srcBase}), {dstReg}");
+        public void mov_mr( string dstReg, string srcBase, int off = 0 ) => AddLine($"movq {off}({srcBase}), {dstReg}");
 
         /// <summary>movq %srcReg, off(%dstBase)  (store to memory)</summary>
-        public void mov_rm(string srcReg, string dstBase, int off = 0) => AddLine($"movq {srcReg}, {off}({dstBase})");
+        public void mov_rm( string srcReg, string dstBase, int off = 0 ) => AddLine($"movq {srcReg}, {off}({dstBase})");
 
         /// <summary>movq $imm64, %dstReg  (load 64-bit immediate)</summary>
-        public void mov_imm(string dstReg, long value) => AddLine($"movq ${value}, {dstReg}");
+        public void mov_imm( string dstReg, long value ) => AddLine($"movq ${value}, {dstReg}");
 
         /// <summary>movq %gs:off, %dstReg  (Windows TLS via GS segment)</summary>
-        public void mov_gs(string dstReg, int off) => AddLine($"movq %gs:{off}, {dstReg}");
+        public void mov_gs( string dstReg, int off ) => AddLine($"movq %gs:{off}, {dstReg}");
 
         /// <summary>movq %gs:off(%baseReg), %dstReg  (indirect GS)</summary>
-        public void mov_gs_r(string dstReg, string baseReg, int off) => AddLine($"movq %gs:{off}({baseReg}), {dstReg}");
+        public void mov_gs_r( string dstReg, string baseReg, int off ) => AddLine($"movq %gs:{off}({baseReg}), {dstReg}");
 
         // ── Stack ───────────────────────────────────────────────────────
 
-        public void push(string reg) => AddLine($"push {reg}");
-        public void pop(string reg)  => AddLine($"pop {reg}");
-        public void push_imm(int value) => AddLine($"push ${value}");
-        public void push_m(string baseReg, int off = 0) => AddLine($"push {off}({baseReg})");
+        public void push( string reg ) => AddLine($"push {reg}");
+        public void pop( string reg ) => AddLine($"pop {reg}");
+        public void push_imm( int value ) => AddLine($"push ${value}");
+        public void push_m( string baseReg, int off = 0 ) => AddLine($"push {off}({baseReg})");
 
         // ── Address computation ─────────────────────────────────────────
 
         /// <summary>lea off(%srcBase), %dstReg</summary>
-        public void lea(string dstReg, string srcBase, int off) => AddLine($"lea {off}({srcBase}), {dstReg}");
+        public void lea( string dstReg, string srcBase, int off ) => AddLine($"lea {off}({srcBase}), {dstReg}");
 
         // ── Arithmetic ──────────────────────────────────────────────────
 
-        public void add(string reg, int imm) => AddLine($"add ${imm}, {reg}");
-        public void sub(string reg, int imm) => AddLine($"sub ${imm}, {reg}");
-        public void and(string reg, int imm) => AddLine($"and ${imm}, {reg}");
+        public void add( string reg, int imm ) => AddLine($"add ${imm}, {reg}");
+        public void sub( string reg, int imm ) => AddLine($"sub ${imm}, {reg}");
+        public void and( string reg, int imm ) => AddLine($"and ${imm}, {reg}");
 
         // ── Comparison ──────────────────────────────────────────────────
 
         /// <summary>cmp $imm, %reg</summary>
-        public void cmp_ri(string reg, int imm) => AddLine($"cmp ${imm}, {reg}");
+        public void cmp_ri( string reg, int imm ) => AddLine($"cmp ${imm}, {reg}");
 
         /// <summary>cmp %reg2, %reg1</summary>
-        public void cmp_rr(string reg1, string reg2) => AddLine($"cmp {reg2}, {reg1}");
+        public void cmp_rr( string reg1, string reg2 ) => AddLine($"cmp {reg2}, {reg1}");
 
         // ── Breakpoint ──────────────────────────────────────────────────
 
@@ -177,13 +177,13 @@ namespace ModCore.Native
         // ── FPU / SSE ───────────────────────────────────────────────────
 
         /// <summary>ldmxcsr off(%baseReg)</summary>
-        public void ldmxcsr(string baseReg, int off) => AddLine($"ldmxcsr {off}({baseReg})");
+        public void ldmxcsr( string baseReg, int off ) => AddLine($"ldmxcsr {off}({baseReg})");
 
         /// <summary>fldcw off(%baseReg)</summary>
-        public void fldcw(string baseReg, int off) => AddLine($"fldcw {off}({baseReg})");
+        public void fldcw( string baseReg, int off ) => AddLine($"fldcw {off}({baseReg})");
 
         /// <summary>movq off(%baseReg), %xmmReg  (64-bit load to low XMM, zero-extends — TCC-compatible replacement for movsd)</summary>
-        public void movsd_rm(string xmmReg, string baseReg, int off) => AddLine($"movsd {off}({baseReg}), {xmmReg}");
+        public void movsd_rm( string xmmReg, string baseReg, int off ) => AddLine($"movsd {off}({baseReg}), {xmmReg}");
 
         // ── Compilation ─────────────────────────────────────────────────
 
@@ -197,7 +197,7 @@ namespace ModCore.Native
             compiler.AddLibraryPath(incRoot);
         }
 
-        public nint GetSymbol(string name)
+        public nint GetSymbol( string name )
         {
             if (!compiled)
                 throw new InvalidOperationException("AsmAssembler: must call Compile() before GetSymbol().");
@@ -247,7 +247,7 @@ namespace ModCore.Native
 
         // ── String literal escaping for C inline asm ────────────────────
 
-        private static string ToLiteral(string input)
+        private static string ToLiteral( string input )
         {
             var sb = new StringBuilder(input.Length + 2);
             sb.Append('"');
@@ -255,16 +255,36 @@ namespace ModCore.Native
             {
                 switch (c)
                 {
-                    case '\\': sb.Append(@"\\"); break;
-                    case '\"': sb.Append("\\\""); break;
-                    case '\n': sb.Append("\\n"); break;
-                    case '\r': sb.Append("\\r"); break;
-                    case '\t': sb.Append("\\t"); break;
-                    case '\0': sb.Append("\\0"); break;
-                    case '\a': sb.Append("\\a"); break;
-                    case '\b': sb.Append("\\b"); break;
-                    case '\f': sb.Append("\\f"); break;
-                    case '\v': sb.Append("\\v"); break;
+                    case '\\':
+                        sb.Append(@"\\");
+                        break;
+                    case '\"':
+                        sb.Append("\\\"");
+                        break;
+                    case '\n':
+                        sb.Append("\\n");
+                        break;
+                    case '\r':
+                        sb.Append("\\r");
+                        break;
+                    case '\t':
+                        sb.Append("\\t");
+                        break;
+                    case '\0':
+                        sb.Append("\\0");
+                        break;
+                    case '\a':
+                        sb.Append("\\a");
+                        break;
+                    case '\b':
+                        sb.Append("\\b");
+                        break;
+                    case '\f':
+                        sb.Append("\\f");
+                        break;
+                    case '\v':
+                        sb.Append("\\v");
+                        break;
                     default:
                         if (c < 0x20)
                             sb.Append($"\\u{(int)c:x4}");

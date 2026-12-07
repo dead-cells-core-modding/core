@@ -1,4 +1,4 @@
-﻿namespace Hashlink.Proxy
+namespace Hashlink.Proxy
 {
     public abstract unsafe class HashlinkTypedObj<T>( HashlinkObjPtr objPtr ) : HashlinkObj(objPtr) where T : unmanaged
     {

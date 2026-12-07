@@ -20,9 +20,7 @@ namespace HashlinkNET.Compiler
 
         public event Func<object, Type, object?>? TryResolve;
 
-        public IDataContainer? Parent {
-            get; set;
-        }
+        public IDataContainer? Parent { get; set; }
 
         private ObjectData GetObjectData( object obj )
         {

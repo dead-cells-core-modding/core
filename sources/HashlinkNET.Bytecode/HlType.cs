@@ -40,15 +40,11 @@ public class HlType
     /// <summary>
     ///     The kind of type.
     /// </summary>
-    public HlTypeKind Kind {
-        get; set;
-    }
+    public HlTypeKind Kind { get; set; }
     /// <summary>
     ///     The index of type.
     /// </summary>
-    public int TypeIndex {
-        get; set;
-    }
+    public int TypeIndex { get; set; }
     public virtual string GetShortName()
     {
         return Kind.ToString();
@@ -74,9 +70,7 @@ public sealed class HlTypeWithAbsName : HlType, IHlNamedType
     /// <summary>
     ///     The name of the abstract.
     /// </summary>
-    public string AbstractName {
-        get; set;
-    }
+    public string AbstractName { get; set; }
 
     public string Name => AbstractName;
 
@@ -94,16 +88,12 @@ public class HlTypeFun
     /// <summary>
     ///     The arguments of the function.
     /// </summary>
-    public HlTypeRef[] Arguments {
-        get; set;
-    }
+    public HlTypeRef[] Arguments { get; set; }
 
     /// <summary>
     ///     The return type of the function.
     /// </summary>
-    public HlTypeRef ReturnType {
-        get; set;
-    }
+    public HlTypeRef ReturnType { get; set; }
 
     public HlTypeFun( HlTypeRef[] arguments, HlTypeRef returnType )
     {
@@ -120,9 +110,7 @@ public sealed class HlTypeWithFun : HlType
     /// <summary>
     ///     The function description.
     /// </summary>
-    public HlTypeFun FunctionDescription {
-        get; set;
-    }
+    public HlTypeFun FunctionDescription { get; set; }
 
     public override string GetShortName()
     {
@@ -144,16 +132,10 @@ public sealed class HlTypeWithFun : HlType
 
 public class HlObjField
 {
-    public string Name {
-        get; set;
-    }
+    public string Name { get; set; }
 
-    public HlTypeRef Type {
-        get; set;
-    }
-    public int Index {
-        get; set;
-    }
+    public HlTypeRef Type { get; set; }
+    public int Index { get; set; }
     public HlObjField( string name, HlTypeRef type, int index )
     {
         Name = name;
@@ -164,17 +146,11 @@ public class HlObjField
 
 public class HlObjProto
 {
-    public string Name {
-        get; set;
-    }
+    public string Name { get; set; }
 
-    public int FIndex {
-        get; set;
-    }
+    public int FIndex { get; set; }
 
-    public int PIndex {
-        get; set;
-    }
+    public int PIndex { get; set; }
 
     public HlObjProto( string name, int fIndex, int pIndex )
     {
@@ -192,40 +168,28 @@ public class HlTypeObj
     /// <summary>
     ///     The name of the object.
     /// </summary>
-    public string Name {
-        get; set;
-    }
+    public string Name { get; set; }
 
     /// <summary>
     ///     The type being inherited, if applicable.
     /// </summary>
-    public HlTypeRef? Super {
-        get; set;
-    }
+    public HlTypeRef? Super { get; set; }
 
     /// <summary>
     ///     The fields of the object.
     /// </summary>
-    public HlObjField[] Fields {
-        get; set;
-    }
+    public HlObjField[] Fields { get; set; }
 
     /// <summary>
     ///     The prototypes of the object.
     /// </summary>
-    public HlObjProto[] Protos {
-        get; set;
-    }
+    public HlObjProto[] Protos { get; set; }
 
     public record struct BindingData( int FieldIndex, int FunctionIndex );
 
-    public BindingData[] Bindings {
-        get; set;
-    }
+    public BindingData[] Bindings { get; set; }
 
-    public int GlobalValue {
-        get; set;
-    }
+    public int GlobalValue { get; set; }
 
     public HlTypeObj( string name, HlTypeRef? super, HlObjField[] fields,
         HlObjProto[] protos,
@@ -248,9 +212,7 @@ public sealed class HlTypeWithObj : HlType, IHlNamedType
     /// <summary>
     ///     The object description.
     /// </summary>
-    public HlTypeObj Obj {
-        get; set;
-    }
+    public HlTypeObj Obj { get; set; }
 
     public string Name => Obj.Name;
 
@@ -277,26 +239,18 @@ public sealed class HlTypeWithObj : HlType, IHlNamedType
 
 public class HlEnumConstruct
 {
-    public string Name {
-        get; set;
-    }
+    public string Name { get; set; }
 
-    public HlTypeRef[] Params {
-        get; set;
-    }
+    public HlTypeRef[] Params { get; set; }
 
     /// <summary>
     ///     The names of the parameters, if present. Only available in bytecode
     ///     version 7 and later; entries may be <see langword="null"/> when the
     ///     compiler omitted a name.
     /// </summary>
-    public string?[] ParameterNames {
-        get; set;
-    }
+    public string?[] ParameterNames { get; set; }
 
-    public int[] Offsets {
-        get; set;
-    }
+    public int[] Offsets { get; set; }
 
     public HlEnumConstruct( string name, HlTypeRef[] @params, int[] offsets, string?[]? parameterNames = null )
     {
@@ -309,17 +263,11 @@ public class HlEnumConstruct
 
 public class HlTypeEnum
 {
-    public string Name {
-        get; set;
-    }
+    public string Name { get; set; }
 
-    public HlEnumConstruct[] Constructs {
-        get; set;
-    }
+    public HlEnumConstruct[] Constructs { get; set; }
 
-    public int GlobalValue {
-        get; set;
-    }
+    public int GlobalValue { get; set; }
 
     public HlTypeEnum( string name, HlEnumConstruct[] constructs, int globalValue )
     {
@@ -331,9 +279,7 @@ public class HlTypeEnum
 
 public sealed class HlTypeWithEnum : HlType, IHlNamedType
 {
-    public HlTypeEnum Enum {
-        get; set;
-    }
+    public HlTypeEnum Enum { get; set; }
 
     public string Name => Enum.Name;
 
@@ -345,9 +291,7 @@ public sealed class HlTypeWithEnum : HlType, IHlNamedType
 
 public class HlTypeVirtual
 {
-    public HlObjField[] Fields {
-        get; set;
-    }
+    public HlObjField[] Fields { get; set; }
 
     public HlTypeVirtual( HlObjField[] fields )
     {
@@ -386,9 +330,7 @@ public sealed class HlTypeWithVirtual : HlType
         AppendName(sb, []);
         return sb.ToString();
     }
-    public HlTypeVirtual Virtual {
-        get; set;
-    }
+    public HlTypeVirtual Virtual { get; set; }
 
     public HlTypeWithVirtual( HlTypeKind kind, HlTypeVirtual @virtual ) : base(kind)
     {
@@ -398,9 +340,7 @@ public sealed class HlTypeWithVirtual : HlType
 
 public sealed class HlTypeWithType : HlType
 {
-    public HlTypeRef Type {
-        get; set;
-    }
+    public HlTypeRef Type { get; set; }
 
     public HlTypeWithType( HlTypeKind kind, HlTypeRef type ) : base(kind)
     {

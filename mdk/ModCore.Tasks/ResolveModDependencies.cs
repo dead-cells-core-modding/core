@@ -12,19 +12,13 @@ namespace ModCore.Tasks
     {
         [Required]
         public string ModsRoot
-        {
-            get; set;
-        }
+        { get; set; }
         [Required]
         public ITaskItem[] ModNames
-        {
-            get; set;
-        }
+        { get; set; }
         [Output]
         public ITaskItem[] Output
-        {
-            get; set;
-        }
+        { get; set; }
         public override bool Execute()
         {
             bool hasMissing = false;

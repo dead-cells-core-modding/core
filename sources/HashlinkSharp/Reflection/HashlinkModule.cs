@@ -18,84 +18,40 @@ namespace Hashlink.Reflection
 
         private readonly Dictionary<nint, HashlinkType> typePointerMapping = [];
 
-        public HashlinkType[] Types {
-            get;
-        }
+        public HashlinkType[] Types { get; }
 
         public HashlinkType[] PreferTypes => Types;
 
-        public IHashlinkFunc[] Functions {
-            get;
-        }
-        public int[] Ints {
-            get;
-        }
-        public double[] Floats {
-            get;
-        }
-        public string[] Strings {
-            get;
-        }
-        public HashlinkGlobal[] Globals {
-            get;
-        }
+        public IHashlinkFunc[] Functions { get; }
+        public int[] Ints { get; }
+        public double[] Floats { get; }
+        public string[] Strings { get; }
+        public HashlinkGlobal[] Globals { get; }
 
-        public HL_module* NativeModule {
-            get;
-        }
+        public HL_module* NativeModule { get; }
         public HL_code* NativeCode => NativeModule->code;
 
 
 
         public class KnownType( HashlinkModule module )
         {
-            public HashlinkType String {
-                get;
-            } = module.GetTypeByName("String");
-            public HashlinkType Void {
-                get;
-            } = module.GetTypeByName("void");
-            public HashlinkType I8 {
-                get;
-            } = module.GetTypeByName("ui8");
-            public HashlinkType I16 {
-                get;
-            } = module.GetTypeByName("ui16");
-            public HashlinkType I32 {
-                get;
-            } = module.GetTypeByName("i32");
-            public HashlinkType I64 {
-                get;
-            } = module.GetTypeByName("i64");
-            public HashlinkType F32 {
-                get;
-            } = module.GetTypeByName("f32");
-            public HashlinkType F64 {
-                get;
-            } = module.GetTypeByName("f64");
-            public HashlinkType Bool {
-                get;
-            } = module.GetTypeByName("bool");
-            public HashlinkType Bytes {
-                get;
-            } = module.GetTypeByName("bytes");
-            public HashlinkType Dynamic {
-                get;
-            } = module.GetTypeByName("dynamic");
-            public HashlinkType Array {
-                get;
-            } = module.GetTypeByName("array");
-            public HashlinkType Type {
-                get;
-            } = module.GetTypeByName("type");
-            public HashlinkType DynObj {
-                get;
-            } = module.GetTypeByName("dynobj");
+            public HashlinkType String { get; } = module.GetTypeByName("String");
+            public HashlinkType Void { get; } = module.GetTypeByName("void");
+            public HashlinkType I8 { get; } = module.GetTypeByName("ui8");
+            public HashlinkType I16 { get; } = module.GetTypeByName("ui16");
+            public HashlinkType I32 { get; } = module.GetTypeByName("i32");
+            public HashlinkType I64 { get; } = module.GetTypeByName("i64");
+            public HashlinkType F32 { get; } = module.GetTypeByName("f32");
+            public HashlinkType F64 { get; } = module.GetTypeByName("f64");
+            public HashlinkType Bool { get; } = module.GetTypeByName("bool");
+            public HashlinkType Bytes { get; } = module.GetTypeByName("bytes");
+            public HashlinkType Dynamic { get; } = module.GetTypeByName("dynamic");
+            public HashlinkType Array { get; } = module.GetTypeByName("array");
+            public HashlinkType Type { get; } = module.GetTypeByName("type");
+            public HashlinkType DynObj { get; } = module.GetTypeByName("dynobj");
         }
 
-        public KnownType KnownTypes {
-            get;
-        }
+        public KnownType KnownTypes { get; }
 
         public HashlinkModule( HL_module* module )
         {
@@ -152,7 +108,7 @@ namespace Hashlink.Reflection
 
         }
 
-       
+
 
         public IHashlinkFunc GetFunctionByFIndex( int findex )
         {
@@ -162,7 +118,7 @@ namespace Hashlink.Reflection
         }
         public bool TryGetTypeByName( string name, [NotNullWhen(true)] out HashlinkType? type )
         {
-            return typeNameMapping.TryGetValue( name, out type );
+            return typeNameMapping.TryGetValue(name, out type);
         }
         /// <summary>
         /// Tries to resolve a native <c>hl_type</c> pointer to its generated
@@ -170,7 +126,7 @@ namespace Hashlink.Reflection
         /// </summary>
         public bool TryGetTypeByPointer( nint ptr, [NotNullWhen(true)] out HashlinkType? type )
         {
-            return typePointerMapping.TryGetValue( ptr, out type );
+            return typePointerMapping.TryGetValue(ptr, out type);
         }
         public HashlinkType GetTypeByName( string name )
         {

@@ -26,7 +26,7 @@ namespace NonPublicNativeMembers
             {
                 return new WindowsNativeMembersManager();
             }
-            else if(RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
             {
                 return new LinuxNativeMembersManager();
             }
@@ -36,7 +36,7 @@ namespace NonPublicNativeMembers
         protected NativeMembersData data = new();
         private readonly Dictionary<string, NativeMembersData.ModuleInfo> activeModules = [];
 
-        protected string GetModuleNameFromPath(string path)
+        protected string GetModuleNameFromPath( string path )
         {
             var fn = Path.GetFileNameWithoutExtension(path);
             if (fn.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||

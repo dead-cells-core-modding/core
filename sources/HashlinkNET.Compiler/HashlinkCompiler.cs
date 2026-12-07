@@ -25,13 +25,9 @@ namespace HashlinkNET.Compiler
         AssemblyDefinition output,
         CompileConfig? config = null ) : BaseCompiler
     {
-        public CompileConfig Config {
-            get;
-        } = config ?? new();
+        public CompileConfig Config { get; } = config ?? new();
         public AssemblyDefinition Output => output;
-        public XDocument XmlDocument {
-            get;
-        } = new();
+        public XDocument XmlDocument { get; } = new();
         protected override void InstallSteps()
         {
             #region Pre Process

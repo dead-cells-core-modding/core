@@ -11,8 +11,6 @@ namespace HaxeProxy.Runtime.Internals
         /// <summary>
         /// Gets the Hashlink function index.
         /// </summary>
-        public int Index {
-            get;
-        } = findex;
+        public int Index { get; } = findex;
     }
 }

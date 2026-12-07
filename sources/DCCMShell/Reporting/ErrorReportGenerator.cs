@@ -62,7 +62,7 @@ You are an expert support assistant for Dead Cells Core Modding (DCCM) analyzing
             string? outputData,
             string? gameLogPath,
             string? crashDumpPath,
-            string? launcherLogPath)
+            string? launcherLogPath )
         {
             Console.Error.WriteLine(ERROR_REPORT_HEADER);
             Console.Error.WriteLine($"Please check the log file for more detailed information: {ERROR_REPORT_PATH}");

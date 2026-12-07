@@ -27,7 +27,7 @@ namespace ModCore.Hooks
         private MethodBase? processor;
         private ICoreDetour? detour;
 
-        public HashlinkFunctionPatcher(MethodBase original, int fidx) : base(original)
+        public HashlinkFunctionPatcher( MethodBase original, int fidx ) : base(original)
         {
             this.fidx = fidx;
 
@@ -105,7 +105,7 @@ namespace ModCore.Hooks
                     .GetMethod("Invoke")!);
 
             il.Emit(OpCodes.Ret);
-            
+
 
             return dmd;
         }

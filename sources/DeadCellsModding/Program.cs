@@ -16,10 +16,10 @@ namespace DeadCellsModding
             return Path.Combine(root, "coremod", "core", "host", "DCCMShell.dll");
         }
 
-        private static void LoadHostFail(uint result)
+        private static void LoadHostFail( uint result )
         {
             Console.WriteLine($"Failed to load coreclr. Error Code: 0x{result:x}");
-            
+
             if (result == 0x80008096)
             {
                 if (!Console.IsOutputRedirected && !Console.IsInputRedirected)

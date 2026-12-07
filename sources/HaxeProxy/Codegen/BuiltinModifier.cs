@@ -6,9 +6,7 @@ namespace HaxeProxy.Codegen
 {
     internal abstract class BuiltinModifier
     {
-        public string? TargetName {
-            get; set;
-        }
+        public string? TargetName { get; set; }
         public abstract void Modify( TypeDefinition type );
         public virtual bool CanModify( TypeDefinition type )
         {

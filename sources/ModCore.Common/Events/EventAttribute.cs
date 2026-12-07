@@ -43,9 +43,7 @@ namespace ModCore.Events
         /// <summary>
         /// Gets the event dispatch behavior.
         /// </summary>
-        public EventKind Kind {
-            get;
-        }
+        public EventKind Kind { get; }
         /// <summary>
         /// A value indicating whether the event is one-time.
         /// </summary>

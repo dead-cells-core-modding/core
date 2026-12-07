@@ -16,11 +16,7 @@ namespace HashlinkNET.Compiler.Pseudocode
         ILProcessor IL,
         FuncEmitGlobalData GlobalData )
     {
-        public ScopeDebugInformation?[] VariableDebugs {
-            get; set;
-        } = [];
-        public bool RequestValue {
-            get; set;
-        }
+        public ScopeDebugInformation?[] VariableDebugs { get; set; } = [];
+        public bool RequestValue { get; set; }
     }
 }

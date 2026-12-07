@@ -10,9 +10,7 @@ namespace Hashlink.Proxy.DynamicAccess
     public class HashlinkObjDynamicAccess( HashlinkObj obj ) : DynamicObject,
         IHashlinkPointer, IExtraData, IExtraDataItem
     {
-        public HashlinkObj HashlinkObject {
-            get;
-        } = obj;
+        public HashlinkObj HashlinkObject { get; } = obj;
         public HashlinkType Type => HashlinkObject.Type;
         public nint HashlinkPointer => ((IHashlinkPointer)HashlinkObject).HashlinkPointer;
 

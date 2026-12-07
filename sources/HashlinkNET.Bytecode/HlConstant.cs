@@ -9,9 +9,7 @@ public sealed class HlConstant
     /// <summary>
     ///     The index of the global variable in the HashLink binary.
     /// </summary>
-    public int GlobalIndex {
-        get; set;
-    }
+    public int GlobalIndex { get; set; }
 
     /* if global variable type is obj or struct:
      *     global = globals[globalIndex]
@@ -34,9 +32,7 @@ public sealed class HlConstant
     ///     The meaning of the value differs depending on the global variable
     ///     type.
     /// </summary>
-    public int[] Fields {
-        get; set;
-    }
+    public int[] Fields { get; set; }
 
     public HlConstant( int globalIndex, int[] fields )
     {

@@ -9,7 +9,7 @@ namespace HashlinkNET.Compiler.Pseudocode
     internal class FunctionCompiler(
         HlFunction function,
         FuncData func,
-        IDataContainer parent) : BaseCompiler
+        IDataContainer parent ) : BaseCompiler
     {
         protected override void InstallSteps()
         {

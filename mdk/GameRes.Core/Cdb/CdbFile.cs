@@ -18,14 +18,14 @@ namespace GameRes.Core.Cdb
         public static CdbFile ReadFrom(JObject root)
         {
             var cdb = new CdbFile();
-            foreach(var v in root["sheets"]!.AsJEnumerable())
+            foreach (var v in root["sheets"]!.AsJEnumerable())
             {
                 var sheet = CdbSheet.ReadFrom((JObject)v);
                 cdb.Sheets.Add(sheet);
             }
-            foreach(var v in root.Properties())
+            foreach (var v in root.Properties())
             {
-                if(v.Name == "sheets")
+                if (v.Name == "sheets")
                 {
                     continue;
                 }
@@ -38,7 +38,7 @@ namespace GameRes.Core.Cdb
         {
             var sheets = new JArray();
 
-            foreach(var v in Sheets)
+            foreach (var v in Sheets)
             {
                 var sheet = new JObject();
                 v.WriteTo(sheet);
@@ -47,7 +47,7 @@ namespace GameRes.Core.Cdb
 
             root["sheets"] = sheets;
 
-            foreach((var key, var val) in Metadata)
+            foreach ((var key, var val) in Metadata)
             {
                 root[key] = val;
             }

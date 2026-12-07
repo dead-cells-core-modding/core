@@ -10,12 +10,8 @@ namespace Hashlink.Reflection.Members.Object
             Function = (HashlinkFunction)module.GetFunctionByFIndex(ptr[1]);
         }
 
-        public HashlinkField Field {
-            get;
-        }
-        public HashlinkFunction Function {
-            get;
-        }
+        public HashlinkField Field { get; }
+        public HashlinkFunction Function { get; }
         public override string? Name => Field.Name;
         public override int HashedName => Field.HashedName;
 

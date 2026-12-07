@@ -11,9 +11,7 @@ namespace ModCore
         /// <summary>
         /// Gets the default context configuration.
         /// </summary>
-        public static ContextConfig Default {
-            get;
-        } = new()
+        public static ContextConfig Default { get; } = new()
         {
             hashlinkLibraries = [
                 "libhl",

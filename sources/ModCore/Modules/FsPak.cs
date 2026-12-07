@@ -38,15 +38,15 @@ namespace ModCore.Modules
             {
                 // Remove mod limit
                 HashlinkHooks.Instance.CreateHook("hxd.fmt.pak.FileSystem", "loadModPak",
-                    ( HashlinkClosure orig, dc.hxd.fmt.pak.FileSystem self,  dc.String file ) =>
+                    ( HashlinkClosure orig, dc.hxd.fmt.pak.FileSystem self, dc.String file ) =>
                     {
                         self.loadPak(file);
                     }, true);
             }
         }
 
-        private void Hook_FileSystem_addRec( dc.hxd.fmt.pak.Hook_FileSystem.orig_addRec orig, dc.hxd.fmt.pak.FileSystem self, 
-            dc.hxd.fmt.pak.PakEntry parent, dc.String path, dc.hxd.fmt.pak.File f, 
+        private void Hook_FileSystem_addRec( dc.hxd.fmt.pak.Hook_FileSystem.orig_addRec orig, dc.hxd.fmt.pak.FileSystem self,
+            dc.hxd.fmt.pak.PakEntry parent, dc.String path, dc.hxd.fmt.pak.File f,
             dc.sys.io.FileInput pak, int delta, bool modPak )
         {
             orig(self, parent, path, f, pak, delta, modPak);
@@ -73,7 +73,7 @@ namespace ModCore.Modules
             {
                 FileSystem = self;
             }
-            if(file.ToString() == "res.pak")
+            if (file.ToString() == "res.pak")
             {
                 file = FolderInfo.GameRoot.GetFilePath("res.pak").AsHaxeString();
             }

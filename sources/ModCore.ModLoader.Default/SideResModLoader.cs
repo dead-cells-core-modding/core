@@ -48,7 +48,7 @@ namespace ModCore.ModLoader.Default
             {
                 resPaks.Add(v);
             }
-            _  = new SideResMod(info);
+            _ = new SideResMod(info);
         }
 
         void IOnRegisterModsType.OnRegisterModsType( IOnRegisterModsType.AddModType add )

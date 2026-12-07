@@ -1,4 +1,4 @@
-﻿namespace ModCore.Events.Interfaces
+namespace ModCore.Events.Interfaces
 {
     /// <summary>
     /// An event is triggered when all plugins are initialized.

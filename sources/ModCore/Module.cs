@@ -50,9 +50,7 @@ namespace ModCore
         /// <summary>
         /// Get the module's logger
         /// </summary>
-        public ILogger Logger {
-            get; private set;
-        }
+        public ILogger Logger { get; private set; }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="Module"/> class and registers it as an event receiver.

@@ -30,7 +30,7 @@ namespace SteamLauncher.Workshop
             NoVerifySkipped
         }
 
-        public SteamWorkshopManager(string gameRoot)
+        public SteamWorkshopManager( string gameRoot )
         {
             _gameRoot = gameRoot;
         }
@@ -82,7 +82,7 @@ namespace SteamLauncher.Workshop
             {
                 if (await IsDCCMMod(v)) // Check DCCM mods only
                 {
-                    SteamUGC.DownloadItem(v, true); 
+                    SteamUGC.DownloadItem(v, true);
                 }
             }
 
@@ -140,7 +140,7 @@ namespace SteamLauncher.Workshop
         /// <summary>
         /// Initializes the Steam API — refactored goto retry loop into a while loop
         /// </summary>
-        private async Task InitSteamAPI(bool noVerify)
+        private async Task InitSteamAPI( bool noVerify )
         {
             bool firstAttempt = true;
 
@@ -178,7 +178,7 @@ namespace SteamLauncher.Workshop
                     initResult == ESteamAPIInitResult.k_ESteamAPIInitResult_VersionMismatch)
                 {
                     if ((err.StartsWith("No ", StringComparison.OrdinalIgnoreCase) && firstAttempt) ||
-                         initResult == ESteamAPIInitResult.k_ESteamAPIInitResult_VersionMismatch )
+                         initResult == ESteamAPIInitResult.k_ESteamAPIInitResult_VersionMismatch)
                     {
                         //Wrong Steam installation
                         //https://github.com/rlabrecque/Steamworks.NET/issues/775
@@ -205,7 +205,7 @@ namespace SteamLauncher.Workshop
         /// Executes the Steam Workshop workflow: download/update DCCM, Shell self-update check, ModCore version check
         /// </summary>
         /// <returns>Operation result status</returns>
-        public async Task<SteamWorkResult> SteamWork(bool noVerify)
+        public async Task<SteamWorkResult> SteamWork( bool noVerify )
         {
             Environment.SetEnvironmentVariable("SteamAPPId", "588650");
 
@@ -370,11 +370,11 @@ namespace SteamLauncher.Workshop
                     Logger.Information("Installing DCCM...");
                     needUpdateModCore = true;
                 }
-                
+
 
                 if (needUpdateModCore)
                 {
-                    static void CopyDir(DirectoryInfo src, DirectoryInfo dst)
+                    static void CopyDir( DirectoryInfo src, DirectoryInfo dst )
                     {
                         dst.Create();
 

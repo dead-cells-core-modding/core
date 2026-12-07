@@ -13,47 +13,35 @@ public sealed class HlCode
     /// <summary>
     ///     The binary file format version.
     /// </summary>
-    public int Version {
-        get; set;
-    }
+    public int Version { get; set; }
 
     /// <summary>
     ///     The declared total size of the binary file. Only present in
     ///     version 7 and later.
     /// </summary>
-    public int FileSize {
-        get; set;
-    }
+    public int FileSize { get; set; }
 
     /// <summary>
     ///     The build identifier used to validate hot-reloaded bytecode. Only
     ///     present in version 7 and later.
     /// </summary>
-    public byte[] BuildId {
-        get; set;
-    } = [];
+    public byte[] BuildId { get; set; } = [];
 
     /// <summary>
     ///     The index of the entrypoint function.
     /// </summary>
-    public int Entrypoint {
-        get; set;
-    }
+    public int Entrypoint { get; set; }
 
     /// <summary>
     ///     Whether this binary file contains debug information.
     /// </summary>
-    public bool HasDebug {
-        get; set;
-    }
+    public bool HasDebug { get; set; }
 
     /// <summary>
     ///     The unified function indexes, mapping both functions and natives to
     ///     a single set.
     /// </summary>
-    public int[] FunctionIndexes {
-        get; set;
-    } = [];
+    public int[] FunctionIndexes { get; set; } = [];
 
     /// <summary>
     ///     The integer constants in this binary file.
@@ -119,9 +107,7 @@ public sealed class HlCode
     ///     The unified constant indexes, mapping constant to
     ///     a single set.
     /// </summary>
-    public int[] ConstantIndexes {
-        get; set;
-    } = [];
+    public int[] ConstantIndexes { get; set; } = [];
     /// <summary>
     ///     The constants in this binary file.
     /// </summary>

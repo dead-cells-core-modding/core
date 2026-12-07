@@ -5,17 +5,9 @@ namespace HashlinkNET.Compiler.Data.Interfaces
 {
     interface IGlobalValue
     {
-        TypeDefinition? GlobalClassType {
-            get;
-        }
-        PropertyDefinition? GlobalClassProp {
-            get;
-        }
-        FieldDefinition? GlobalClassField {
-            get;
-        }
-        HlTypeWithObj? GlobalHlType {
-            get;
-        }
+        TypeDefinition? GlobalClassType { get; }
+        PropertyDefinition? GlobalClassProp { get; }
+        FieldDefinition? GlobalClassField { get; }
+        HlTypeWithObj? GlobalHlType { get; }
     }
 }

@@ -1,4 +1,4 @@
-﻿namespace HashlinkNET.Bytecode;
+namespace HashlinkNET.Bytecode;
 
 /// <summary>
 ///     A reference to a HashLink type, which acts as sort of a "promise".

@@ -11,9 +11,7 @@ namespace Hashlink.Proxy
         public bool IsNull => Pointer == 0;
 
         [field: FieldOffset(0)]
-        public nint Pointer {
-            get;
-        }
+        public nint Pointer { get; }
 
         public int GetMemSize()
         {

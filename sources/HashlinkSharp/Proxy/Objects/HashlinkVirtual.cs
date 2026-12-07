@@ -18,7 +18,7 @@ namespace Hashlink.Proxy.Objects
                     hl_obj_copy((HL_vdynamic*)HashlinkPointer)
                 )
             )!;
-            
+
         }
 
         public HashlinkObj? GetValue()

@@ -40,9 +40,7 @@ namespace HaxeProxy.Runtime
         /// <summary>
         /// Gets the wrapped Hashlink object.
         /// </summary>
-        public HashlinkObj HashlinkObj {
-            get;
-        }
+        public HashlinkObj HashlinkObj { get; }
 
         /// <summary>
         /// Gets the native pointer of the wrapped Hashlink object.
@@ -89,7 +87,7 @@ namespace HaxeProxy.Runtime
         /// </summary>
         /// <param name="t">The virtual proxy type to convert to.</param>
         /// <returns>A proxy of type <paramref name="t"/>.</returns>
-        public virtual HaxeVirtual ToVirtual(Type t)
+        public virtual HaxeVirtual ToVirtual( Type t )
         {
             var tid = HaxeProxyManager.type2typeId[t];
             var vt = HashlinkMarshal.Module.PreferTypes[tid];
@@ -105,7 +103,7 @@ namespace HaxeProxy.Runtime
         /// <returns>A proxy of type <typeparamref name="T"/>.</returns>
         public T ToVirtual<T>() where T : HaxeVirtual
         {
-            return (T) ToVirtual(typeof(T));
+            return (T)ToVirtual(typeof(T));
         }
 
         /// <summary>

@@ -10,15 +10,15 @@ namespace GameRes.Core.Atlas
     {
         public static void DecodeImages(ColorswapPalette palette, params ReadOnlySpan<ImageResult> images)
         {
-            foreach(var v in images)
+            foreach (var v in images)
             {
-                if(v.Comp != ColorComponents.RedGreenBlueAlpha)
+                if (v.Comp != ColorComponents.RedGreenBlueAlpha)
                 {
                     throw new InvalidOperationException($"Image must use RGBA color components, but was {v.Comp}.");
                 }
-                fixed(byte* data = v.Data)
+                fixed (byte* data = v.Data)
                 {
-                    for(int i = v.Width * v.Height - 1; i >= 0; --i)
+                    for (int i = v.Width * v.Height - 1; i >= 0; --i)
                     {
                         var col = Color32.Read(new(data + i * 4, 4), v.Comp);
                         if (col.A == 0)
@@ -33,16 +33,16 @@ namespace GameRes.Core.Atlas
         }
         public static void EncodeImages(ColorswapPalette palette, params ReadOnlySpan<ImageResult> images)
         {
-            foreach(var v in images)
+            foreach (var v in images)
             {
-                if(v.Comp != ColorComponents.RedGreenBlueAlpha)
+                if (v.Comp != ColorComponents.RedGreenBlueAlpha)
                 {
                     throw new InvalidOperationException($"Image must use RGBA color components, but was {v.Comp}.");
                 }
 
-                fixed(byte* data = v.Data)
+                fixed (byte* data = v.Data)
                 {
-                    for(int i = v.Width * v.Height - 1; i >= 0; --i)
+                    for (int i = v.Width * v.Height - 1; i >= 0; --i)
                     {
                         var col = Color32.Read(new(data + i * 4, 4), v.Comp);
                         if (col.A == 0)
@@ -58,18 +58,18 @@ namespace GameRes.Core.Atlas
         public static ColorswapPalette GeneratePalette(params ReadOnlySpan<ImageResult> images)
         {
             HashSet<Color32> colors = [];
-            foreach(var v in images)
+            foreach (var v in images)
             {
-                if(v.Comp != ColorComponents.RedGreenBlueAlpha)
+                if (v.Comp != ColorComponents.RedGreenBlueAlpha)
                 {
                     throw new InvalidOperationException($"Image must use RGBA color components, but was {v.Comp}.");
                 }
-                fixed(byte* data = v.Data)
+                fixed (byte* data = v.Data)
                 {
-                    for(int i = v.Width * v.Height - 1; i >= 0; --i)
+                    for (int i = v.Width * v.Height - 1; i >= 0; --i)
                     {
                         var col = Color32.Read(new(data + i * 4, 4), v.Comp);
-                        if(col.A == 0)
+                        if (col.A == 0)
                         {
                             continue;
                         }

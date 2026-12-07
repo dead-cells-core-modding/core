@@ -1,4 +1,4 @@
-﻿namespace ModCore.Plugins
+namespace ModCore.Plugins
 {
     /// <summary>
     /// Marking a plugin as valid

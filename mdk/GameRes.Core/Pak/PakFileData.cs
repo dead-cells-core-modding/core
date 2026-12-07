@@ -19,7 +19,7 @@ namespace GameRes.Core.Pak
             {
                 get
                 {
-                    if(cachedData != null)
+                    if (cachedData != null)
                     {
                         return cachedData.Value;
                     }

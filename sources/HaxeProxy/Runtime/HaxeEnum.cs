@@ -29,9 +29,7 @@ namespace HaxeProxy.Runtime
         /// <summary>
         /// Gets the enum constructor represented by this instance.
         /// </summary>
-        public abstract TIndex Index {
-            get;
-        }
+        public abstract TIndex Index { get; }
         /// <summary>
         /// Converts an enum value to its strongly typed proxy.
         /// </summary>
@@ -84,9 +82,7 @@ namespace HaxeProxy.Runtime
         /// <summary>
         /// Gets the raw index of the enum constructor.
         /// </summary>
-        public abstract int RawIndex {
-            get;
-        }
+        public abstract int RawIndex { get; }
 
         /// <summary>
         /// Determines whether two enum values are equal.

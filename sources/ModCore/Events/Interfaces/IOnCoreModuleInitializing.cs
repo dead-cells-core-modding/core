@@ -1,4 +1,4 @@
-﻿namespace ModCore.Events.Interfaces
+namespace ModCore.Events.Interfaces
 {
     [Event(true)]
     internal interface IOnCoreModuleInitializing

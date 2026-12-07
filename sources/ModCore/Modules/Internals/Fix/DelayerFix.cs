@@ -45,19 +45,19 @@ namespace ModCore.Modules.Internals.Fix
             items[i] = HashlinkObjPtr.Get(task.HashlinkPointer);
         }
 
-        private void Hook_Delayer_addMs( Hook_Delayer.orig_addMs orig, Delayer self, dc.String id, 
+        private void Hook_Delayer_addMs( Hook_Delayer.orig_addMs orig, Delayer self, dc.String id,
             HaxeProxy.Runtime.HlAction cb, double ms )
         {
             InsertTask(self, new(id, self.now + (ms / 1000) * self.fps, cb));
         }
 
-        private void Hook_Delayer_addS( Hook_Delayer.orig_addS orig, Delayer self, dc.String id, 
+        private void Hook_Delayer_addS( Hook_Delayer.orig_addS orig, Delayer self, dc.String id,
             HaxeProxy.Runtime.HlAction cb, double sec )
         {
             InsertTask(self, new(id, self.now + sec * self.fps, cb));
         }
 
-        private void Hook_Delayer_addF( Hook_Delayer.orig_addF orig, Delayer self, dc.String id, 
+        private void Hook_Delayer_addF( Hook_Delayer.orig_addF orig, Delayer self, dc.String id,
             HaxeProxy.Runtime.HlAction cb, double frames )
         {
             InsertTask(self, new(id, self.now + frames, cb));

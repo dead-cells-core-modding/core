@@ -4,14 +4,8 @@ namespace HashlinkNET.Compiler
 {
     public class CompileConfig
     {
-        public bool AllowParalle {
-            get; set;
-        }
-        public bool GeneratePseudocode {
-            get; set;
-        }
-        public HaxeDocument? HaxeDocument {
-            get; set;
-        }
+        public bool AllowParalle { get; set; }
+        public bool GeneratePseudocode { get; set; }
+        public HaxeDocument? HaxeDocument { get; set; }
     }
 }

@@ -15,9 +15,7 @@ namespace HaxeProxy.Runtime
         /// <summary>
         /// Gets or sets the wrapped value.
         /// </summary>
-        public T Value {
-            get; set;
-        }
+        public T Value { get; set; }
 
         nint IHashlinkPointer.HashlinkPointer {
             get {

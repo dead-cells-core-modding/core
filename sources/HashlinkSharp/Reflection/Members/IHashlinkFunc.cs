@@ -5,12 +5,8 @@ namespace Hashlink.Reflection.Members
 {
     public interface IHashlinkFunc
     {
-        int FunctionIndex {
-            get;
-        }
-        HashlinkFuncType FuncType {
-            get;
-        }
+        int FunctionIndex { get; }
+        HashlinkFuncType FuncType { get; }
 
         HashlinkClosure CreateClosure( nint entry = 0 );
         Delegate CreateDelegate( Type type );

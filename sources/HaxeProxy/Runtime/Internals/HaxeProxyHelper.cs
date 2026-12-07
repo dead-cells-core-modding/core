@@ -190,7 +190,7 @@ namespace HaxeProxy.Runtime.Internals
         /// <param name="cache">The field information cache.</param>
         /// <param name="valueCache">The cached field value.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void SetFieldById( HaxeProxyBase self, object? value, string name, 
+        public static void SetFieldById( HaxeProxyBase self, object? value, string name,
             ref ObjFieldInfoCache cache, ref object? valueCache )
         {
             Debug.Assert(self.GetType() != null);
@@ -394,7 +394,7 @@ namespace HaxeProxy.Runtime.Internals
                 cache.function = (HashlinkFunction)HashlinkMarshal.Module.GetFunctionByFIndex(findex);
             }
 
-            if(cache.function.IsDotnetCompiled)
+            if (cache.function.IsDotnetCompiled)
             {
                 Debug.Assert(HaxeProxyManager.function_is_hooked_mark != null);
                 Debug.Assert(HaxeProxyManager.function_is_first_break != null);
@@ -482,7 +482,7 @@ namespace HaxeProxy.Runtime.Internals
         /// <param name="val">The value to reference.</param>
         /// <returns>A reference wrapping <paramref name="val"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Ref<T> GetRef<T>(ref T val) where T : unmanaged
+        public static Ref<T> GetRef<T>( ref T val ) where T : unmanaged
         {
             return Ref<T>.From(ref val);
         }

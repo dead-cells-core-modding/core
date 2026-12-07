@@ -52,10 +52,7 @@ namespace Hashlink.Reflection.Members
             }
         }
 
-        public bool IsDotnetCompiled
-        {
-            get; internal set;
-        }
+        public bool IsDotnetCompiled { get; internal set; }
         public int FunctionIndex => func->findex;
         public nint EntryPointer => (nint)Module.NativeModule->functions_ptrs[
              FunctionIndex
@@ -63,7 +60,7 @@ namespace Hashlink.Reflection.Members
 
         private HashlinkClosure? dotnetWrapperClosure;
 
-        internal void UseDotnetCompiledVersion(MethodInfo m, FieldInfo f_next_call_origin_function )
+        internal void UseDotnetCompiledVersion( MethodInfo m, FieldInfo f_next_call_origin_function )
         {
             if (IsDotnetCompiled)
             {
@@ -113,9 +110,9 @@ namespace Hashlink.Reflection.Members
             }
 
             var ptr = HashlinkMarshal.GetDyn(m.CreateAnonymousDelegate(null, true));
-            dotnetWrapperClosure = (HashlinkClosure) HashlinkMarshal.ReadData(&ptr, HashlinkMarshal.Module.KnownTypes.Dynamic)!;
+            dotnetWrapperClosure = (HashlinkClosure)HashlinkMarshal.ReadData(&ptr, HashlinkMarshal.Module.KnownTypes.Dynamic)!;
 
-            EventSystem.BroadcastEvent<IOnActivateDotnetCompiledCode, IOnActivateDotnetCompiledCode.Data>(new(this, m, 
+            EventSystem.BroadcastEvent<IOnActivateDotnetCompiledCode, IOnActivateDotnetCompiledCode.Data>(new(this, m,
                 dotnetWrapperClosure.FunctionPtr));
         }
 

@@ -39,7 +39,7 @@ namespace ModCore
             GetMetadata("License") ?? "Unknown";
 
 
-        private static string? GetMetadata(string key) =>
+        private static string? GetMetadata( string key ) =>
             CoreAssembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                 .FirstOrDefault(x => x.Key == key)?.Value;
 

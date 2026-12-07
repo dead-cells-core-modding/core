@@ -40,7 +40,7 @@ namespace ModCore.Native
 
             public nint longjmp;
             public nint setjmp;
-            
+
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -56,9 +56,7 @@ namespace ModCore.Native
 
         public NativeThreadLocal* TlsData => (NativeThreadLocal*)GetTlsValue(Data->tls_slot_index);
 
-        public NativeAsmData* Data {
-            get;
-        } = (NativeAsmData*)NativeMemory.AlignedAlloc(
+        public NativeAsmData* Data { get; } = (NativeAsmData*)NativeMemory.AlignedAlloc(
             (nuint)sizeof(NativeAsmData), 16);
 
         protected readonly NativeThreadLocal* tls_template = (NativeThreadLocal*)NativeMemory.Alloc(

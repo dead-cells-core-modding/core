@@ -235,7 +235,7 @@ namespace TestRunner
             Assert.Equal(TypeKind.HOBJ, m.GetTypeByName("String").TypeKind);
         }
 
-       
+
 
         [Fact]
         public void Type_SizeOf_Primitives()
@@ -439,7 +439,7 @@ namespace TestRunner
             d.myNum = 123;
 
             Assert.Equal("hello dynamic", (string)d.myStr);
-            Assert.Equal(123, (int) d.myNum);
+            Assert.Equal(123, (int)d.myNum);
         }
 
         [Fact]

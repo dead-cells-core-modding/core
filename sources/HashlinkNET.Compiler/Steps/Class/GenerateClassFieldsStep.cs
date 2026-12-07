@@ -43,7 +43,7 @@ namespace HashlinkNET.Compiler.Steps.Class
                 {
                     td.EmitFieldGetterSetter(fd, container, f.Name);
                 }
-                
+
 
                 //fd.CustomAttributes.Add(new(rdata.jsonIgnoreCtor));
                 td.Properties.Add(fd);

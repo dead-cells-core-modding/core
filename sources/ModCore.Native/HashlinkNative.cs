@@ -228,7 +228,7 @@ namespace Hashlink
         [LibraryImport(LIBHL)]
         public static partial int hl_dyn_compare( HL_vdynamic* a, HL_vdynamic* b );
         [LibraryImport(LIBHL)]
-        public static partial byte hl_type_enum_eq(HL_enum* a, HL_enum* b );
+        public static partial byte hl_type_enum_eq( HL_enum* a, HL_enum* b );
         [LibraryImport(LIBHL)]
         public static partial int hl_gc_get_live_objects( HL_type* t, nint arr );
         [LibraryImport(LIBHL)]

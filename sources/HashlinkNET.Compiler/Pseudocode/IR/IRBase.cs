@@ -5,9 +5,7 @@ namespace HashlinkNET.Compiler.Pseudocode.IR
 {
     abstract class IRBase( params IRResult?[] values )
     {
-        public IRResult?[] Values {
-            get;
-        } = values;
+        public IRResult?[] Values { get; } = values;
 
         public virtual bool HasSideEffects => Values.Any(x => x?.HasSideEffects ?? false);
 

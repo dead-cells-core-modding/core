@@ -1,4 +1,4 @@
-﻿namespace HashlinkNET.Bytecode;
+namespace HashlinkNET.Bytecode;
 
 /// <summary>
 ///     The kind of opcode.

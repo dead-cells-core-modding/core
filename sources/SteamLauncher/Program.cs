@@ -11,7 +11,7 @@ namespace SteamLauncher
     {
         private static ILogger Logger => Log.Logger;
 
-        public static async Task<int> Main(string[] args)
+        public static async Task<int> Main( string[] args )
         {
             Environment.SetEnvironmentVariable("DCCM_START_BY_LAUNCHER", "true");
             try
@@ -139,7 +139,7 @@ namespace SteamLauncher
 
                 return result.ExitCode;
             }
-            catch (Exception ex) when(ex is UnauthorizedAccessException or IOException)
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
             {
                 if (Environment.GetEnvironmentVariable("DCCM_STARTUP_UAE") == "1" ||
                     Environment.IsPrivilegedProcess)
@@ -149,7 +149,7 @@ namespace SteamLauncher
                 Environment.SetEnvironmentVariable("DCCM_STARTUP_UAE", "1");
 
                 Logger.Fatal(ex, "Fatal error.");
-                
+
 
                 var proc = Process.Start(new ProcessStartInfo()
                 {

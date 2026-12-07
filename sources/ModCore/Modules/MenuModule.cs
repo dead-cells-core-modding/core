@@ -53,7 +53,7 @@ namespace ModCore.Modules
         private class CustomMenu : OptionsSection.S_Main
         {
             public required IModMenu MenuMod { get; init; }
-           
+
             public void BuildMenu( Options options )
             {
                 MenuMod.BuildMenu(options);

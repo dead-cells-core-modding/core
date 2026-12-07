@@ -1,4 +1,4 @@
-﻿namespace ModCore.Events.Interfaces.Game
+namespace ModCore.Events.Interfaces.Game
 {
     /// <summary>
     /// An event is triggered when the game is initialized.

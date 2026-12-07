@@ -10,12 +10,8 @@ namespace Hashlink.Reflection
             NativePointer = ptr;
         }
 
-        public void* NativePointer {
-            get;
-        }
-        public HashlinkMember? Member {
-            get; internal set;
-        }
+        public void* NativePointer { get; }
+        public HashlinkMember? Member { get; internal set; }
 
 
     }

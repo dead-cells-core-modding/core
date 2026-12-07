@@ -17,7 +17,7 @@ namespace HashlinkNET.Compiler.Steps.Preprocessor.Fun
         private record class AltClosureName( int ArgCount, bool HasReturnValue, long RefMark );
         private TypeDefinition GenerateDelegate( ModuleDefinition module,
             RuntimeImports rdata,
-            AltClosureName name)
+            AltClosureName name )
         {
             var hasRet = name.HasReturnValue;
             var refMark = name.RefMark;
@@ -25,7 +25,7 @@ namespace HashlinkNET.Compiler.Steps.Preprocessor.Fun
 
             var ts = module.TypeSystem;
             var type = new TypeDefinition("HaxeProxy.Runtime.Alt", !hasRet ?
-                $"AltHlAction_{refMark:X}`{argCount}": $"AltHlFunc_{refMark:X}`{argCount + 1}", TypeAttributes.Class | TypeAttributes.Public
+                $"AltHlAction_{refMark:X}`{argCount}" : $"AltHlFunc_{refMark:X}`{argCount + 1}", TypeAttributes.Class | TypeAttributes.Public
                 | TypeAttributes.Sealed)
             {
                 BaseType = rdata.delegateBaseType
@@ -162,7 +162,7 @@ namespace HashlinkNET.Compiler.Steps.Preprocessor.Fun
 
         private readonly ConcurrentDictionary<AltClosureName, TypeReference> baseAltClosure = [];
 
-        public override void Execute( IDataContainer container, HlCode code, GlobalData gdata, 
+        public override void Execute( IDataContainer container, HlCode code, GlobalData gdata,
             RuntimeImports rdata, HlType type )
         {
             if (type is not HlTypeWithFun tf)
@@ -181,7 +181,7 @@ namespace HashlinkNET.Compiler.Steps.Preprocessor.Fun
                 return gd;
             });
 
-            var mainType = (GenericInstanceType) container.GetTypeRef(type);
+            var mainType = (GenericInstanceType)container.GetTypeRef(type);
             var altType = new GenericInstanceType(b);
 
             foreach (var v in mainType.GenericArguments)
@@ -210,7 +210,7 @@ namespace HashlinkNET.Compiler.Steps.Preprocessor.Fun
 
             foreach ((var _, var td) in baseAltClosure)
             {
-                gdata.Module.Types.Add((TypeDefinition) td);    
+                gdata.Module.Types.Add((TypeDefinition)td);
             }
             base.PostProcessing(container);
         }

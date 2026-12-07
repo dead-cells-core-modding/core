@@ -1,4 +1,4 @@
-﻿namespace Hashlink.Proxy.Objects
+namespace Hashlink.Proxy.Objects
 {
     public interface IHashlinkFieldObject : IHashlinkPointer
     {

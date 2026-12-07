@@ -782,9 +782,7 @@ namespace HashlinkNET.Bytecode.OpCodeParser
          ]
          );
 
-        public static IList<HlOpCode> OpCodes {
-            get;
-        }
+        public static IList<HlOpCode> OpCodes { get; }
 
         static HlOpCodes()
         {

@@ -1,4 +1,4 @@
-﻿namespace ModCore.Events.Interfaces.VM
+namespace ModCore.Events.Interfaces.VM
 {
     /// <summary>
     /// An event triggered when the hashlink vm is ready

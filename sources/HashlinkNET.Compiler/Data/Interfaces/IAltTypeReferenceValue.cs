@@ -7,9 +7,6 @@ namespace HashlinkNET.Compiler.Data.Interfaces
 {
     internal interface IAltTypeReferenceValue
     {
-        public TypeReference? AltTypeReference
-        {
-            get;
-        }
+        public TypeReference? AltTypeReference { get; }
     }
 }

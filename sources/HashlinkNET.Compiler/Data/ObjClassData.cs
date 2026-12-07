@@ -18,71 +18,36 @@ namespace HashlinkNET.Compiler.Data
         ITypeIndex,
         ICast
     {
-        public ObjClassData? Super {
-            get; set;
-        }
-        public required TypeReference TypeRef {
-            get; set;
-        }
-        public required TypeDefinition TypeDef {
-            get; set;
-        }
-        public ConcurrentDictionary<TypeReference, bool> CastExplicitTypes {
-            get; set;
-        } = [];
-        public List<PropertyDefinition> Fields {
-            get;
-        } = [];
-        public Dictionary<int, FuncData> Protos {
-            get;
-        } = [];
+        public ObjClassData? Super { get; set; }
+        public required TypeReference TypeRef { get; set; }
+        public required TypeDefinition TypeDef { get; set; }
+        public ConcurrentDictionary<TypeReference, bool> CastExplicitTypes { get; set; } = [];
+        public List<PropertyDefinition> Fields { get; } = [];
+        public Dictionary<int, FuncData> Protos { get; } = [];
 
-        public MethodReference? Compare {
-            get; set;
-        }
+        public MethodReference? Compare { get; set; }
 
-        public new MethodReference? ToString {
-            get; set;
-        }
+        public new MethodReference? ToString { get; set; }
 
-        public MethodReference Construct {
-            get; set;
-        } = null!;
+        public MethodReference Construct { get; set; } = null!;
 
         /// <summary>
         /// Constructor overload that mirrors <c>__inst_construct__</c>,
         /// used when a <c>New</c> opcode is merged with its constructor call.
         /// </summary>
-        public MethodReference? ConstructArgs {
-            get; set;
-        }
+        public MethodReference? ConstructArgs { get; set; }
 
-        public TypeDefinition? GlobalClassType {
-            get; set;
-        }
+        public TypeDefinition? GlobalClassType { get; set; }
 
-        public PropertyDefinition? GlobalClassProp {
-            get; set;
-        }
+        public PropertyDefinition? GlobalClassProp { get; set; }
 
-        public FieldDefinition? GlobalClassField {
-            get; set;
-        }
+        public FieldDefinition? GlobalClassField { get; set; }
 
-        public HlFunction? InstanceCtor {
-            get; set;
-        }
-        public int TypeIndex {
-            get; set;
-        }
-        public HlTypeWithObj? GlobalHlType {
-            get; set;
-        }
+        public HlFunction? InstanceCtor { get; set; }
+        public int TypeIndex { get; set; }
+        public HlTypeWithObj? GlobalHlType { get; set; }
 
-        public MethodReference? Cast
-        {
-            get; set;
-        }
+        public MethodReference? Cast { get; set; }
 
         private PropertyDefinition? GetFieldImpl( ref int id )
         {

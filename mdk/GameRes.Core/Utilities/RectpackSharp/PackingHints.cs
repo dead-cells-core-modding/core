@@ -120,7 +120,8 @@ namespace GameRes.Core.Utilities.RectpackSharp
                     break;
                 default:
                     throw new ArgumentException(nameof(packingHint));
-            };
+            }
+            ;
 
             // We use the getKeyDelegate to set the sort keys for all the rectangles.
             for (int i = 0; i < rectangles.Length; i++)

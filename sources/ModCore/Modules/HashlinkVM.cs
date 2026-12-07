@@ -29,18 +29,14 @@ namespace ModCore.Modules
         /// <summary>
         /// Get the library handle of libhl
         /// </summary>
-        public nint LibhlHandle {
-            get; private set;
-        }
+        public nint LibhlHandle { get; private set; }
         /// <summary>
         /// Get the thread that first initializes DCCM (may not be the main thread)
         /// </summary>
         public Thread MainThread { get; private set; } = null!;
 
 
-        internal Native.Native.VMContext* Context {
-            get; private set;
-        }
+        internal Native.Native.VMContext* Context { get; private set; }
 
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]

@@ -9,8 +9,6 @@ namespace HashlinkNET.Compiler.Data
     /// </summary>
     internal class CtorData( MethodReference construct ) : IConstructable
     {
-        public MethodReference Construct {
-            get;
-        } = construct;
+        public MethodReference Construct { get; } = construct;
     }
 }

@@ -22,9 +22,7 @@ namespace ModCore
             FolderInfo.Plugins.FullPath,
             ];
         public static Config<CoreConfig> Config { get; } = new("modcore");
-        public static string Version {
-            get;
-        } = typeof(Core).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ??
+        public static string Version { get; } = typeof(Core).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ??
                 "Unknown";
         public static Thread MainThread { get; } = Thread.CurrentThread;
         public static void ThrowIfNotMainThread()

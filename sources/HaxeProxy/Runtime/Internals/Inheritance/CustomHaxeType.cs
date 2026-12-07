@@ -242,7 +242,7 @@ namespace HaxeProxy.Runtime.Internals.Inheritance
             }
         }
 
-        private readonly static HashlinkClosure noCtorClosure = HashlinkMarshal.ConvertHashlinkObject<HashlinkClosure>( 
+        private readonly static HashlinkClosure noCtorClosure = HashlinkMarshal.ConvertHashlinkObject<HashlinkClosure>(
             HashlinkObjPtr.Get(HashlinkMarshal.GetDyn((Delegate)Throw_No_Closure))
             )!;
 
@@ -252,9 +252,7 @@ namespace HaxeProxy.Runtime.Internals.Inheritance
         public class ReflectType( HashlinkModule module, HL_type* type ) :
             HashlinkObjectType(module, type)
         {
-            public required CustomHaxeType CustomType {
-                get; init;
-            }
+            public required CustomHaxeType CustomType { get; init; }
         }
         internal static readonly PinnedArrayList<FakeTypeData> fakeTypes = new();
         internal static readonly ConcurrentDictionary<nint, CustomHaxeType> customTypes = new();
@@ -277,9 +275,7 @@ namespace HaxeProxy.Runtime.Internals.Inheritance
         public ref FakeTypeData Data => ref Unsafe.AsRef<FakeTypeData>((void*)fakeTypeDataPtr);
 
         public HL_type* nativeType;
-        public HashlinkObjectType Type {
-            get; private set;
-        } = null!;
+        public HashlinkObjectType Type { get; private set; } = null!;
 
         private static void Throw_No_Closure()
         {
@@ -338,7 +334,7 @@ namespace HaxeProxy.Runtime.Internals.Inheritance
                 var defaultCtor = type.GetConstructor([]);
                 if (defaultCtor != null)
                 {
-                    var callCtor = new DynamicMethod("call_ctor+" + type.FullName, typeof(void), [ typeof(HaxeProxyBase) ]);
+                    var callCtor = new DynamicMethod("call_ctor+" + type.FullName, typeof(void), [typeof(HaxeProxyBase)]);
                     var il = callCtor.GetILGenerator();
                     il.Emit(OpCodes.Ldarg_0);
                     il.Emit(OpCodes.Call, callCtor);

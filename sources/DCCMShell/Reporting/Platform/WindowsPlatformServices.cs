@@ -143,7 +143,7 @@ namespace DCCMShell.Reporting.Platform
         /// <summary>
         /// Read GPU info from the Windows registry and append to StringBuilder
         /// </summary>
-        private static void AppendGpuFromRegistry(StringBuilder sb)
+        private static void AppendGpuFromRegistry( StringBuilder sb )
         {
             sb.AppendLine("Graphics:");
             try
@@ -159,10 +159,12 @@ namespace DCCMShell.Reporting.Platform
 
                     foreach (var subKeyName in subKeyNames)
                     {
-                        if (!int.TryParse(subKeyName, out _)) continue;
+                        if (!int.TryParse(subKeyName, out _))
+                            continue;
 
                         using var gpuKey = baseKey.OpenSubKey(subKeyName);
-                        if (gpuKey == null) continue;
+                        if (gpuKey == null)
+                            continue;
 
                         var driverDesc = gpuKey.GetValue("DriverDesc")?.ToString();
                         var driverVersion = gpuKey.GetValue("DriverVersion")?.ToString();
@@ -232,7 +234,7 @@ namespace DCCMShell.Reporting.Platform
             return string.Empty;
         }
 
-     
+
 
         /// <summary>
         /// Call wine_get_host_version to get the real host kernel info (sysname, release)
@@ -248,7 +250,7 @@ namespace DCCMShell.Reporting.Platform
                     {
                         byte* sysnamePtr = null;
                         byte* releasePtr = null;
-                        ((delegate* unmanaged<byte**, byte**, void>)func)(&sysnamePtr, &releasePtr);
+                        ((delegate* unmanaged< byte**, byte**, void >)func)(&sysnamePtr, &releasePtr);
                         return (
                             Marshal.PtrToStringUTF8((nint)sysnamePtr),
                             Marshal.PtrToStringUTF8((nint)releasePtr)

@@ -39,9 +39,7 @@ namespace ModCore.Events
         /// <summary>
         /// Gets an empty result.
         /// </summary>
-        public static EventResult<T> Null {
-            get;
-        } = new();
+        public static EventResult<T> Null { get; } = new();
 
     }
 }

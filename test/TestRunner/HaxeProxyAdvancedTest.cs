@@ -390,7 +390,7 @@ namespace TestRunner
             dd.add(5, 6);
             Assert.Equal(11, lastOp);
         }
-     
+
 
         // =========================================================================
         // Ref&lt;T&gt; Tests

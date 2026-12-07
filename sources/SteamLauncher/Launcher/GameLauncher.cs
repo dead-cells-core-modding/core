@@ -15,7 +15,7 @@ namespace SteamLauncher.Launcher
         private readonly string _gameRoot;
         private static ILogger Logger => Log.Logger;
 
-        public GameLauncher(string gameRoot)
+        public GameLauncher( string gameRoot )
         {
             _gameRoot = gameRoot;
         }
@@ -37,7 +37,7 @@ namespace SteamLauncher.Launcher
         /// <returns>Launch result</returns>
         public async Task<LaunchResult> LaunchGame(
             string deadCellsExePath,
-            int parentPid)
+            int parentPid )
         {
             if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DOTNET_ROOT")))
             {

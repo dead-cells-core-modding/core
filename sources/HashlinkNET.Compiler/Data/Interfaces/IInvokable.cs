@@ -4,8 +4,6 @@ namespace HashlinkNET.Compiler.Data.Interfaces
 {
     interface IInvokable
     {
-        public MethodReference Invoke {
-            get;
-        }
+        public MethodReference Invoke { get; }
     }
 }

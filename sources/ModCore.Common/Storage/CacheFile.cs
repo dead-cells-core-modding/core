@@ -24,18 +24,14 @@ namespace ModCore.Storage
         /// <summary>
         /// Cache file storage location
         /// </summary>
-        public string CachePath {
-            get;
-        }
+        public string CachePath { get; }
 
         /// <summary>
         /// A value indicating whether the cache is valid
         /// </summary>
         public bool IsValid => isValid;
 
-        private string MetadataPath {
-            get;
-        }
+        private string MetadataPath { get; }
 
         /// <summary>
         /// Initializes a cache file with the specified name.

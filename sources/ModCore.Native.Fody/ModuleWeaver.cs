@@ -33,7 +33,7 @@ namespace ModCore.Native.Fody
                 m.PInvokeInfo = null;
                 m.IsPInvokeImpl = false;
                 m.IsIL = true;
-                
+
 
                 var body = new MethodBody(m);
                 //m.ImplAttributes |= MethodImplAttributes.AggressiveInlining;
@@ -48,7 +48,7 @@ namespace ModCore.Native.Fody
 
                 var suppressGCTransitionAttr = m.CustomAttributes.FirstOrDefault(x => x.AttributeType.FullName ==
                 "System.Runtime.InteropServices.SuppressGCTransitionAttribute");
-                
+
                 if (suppressGCTransitionAttr != null)
                 {
                     callInfo.ReturnType = callInfo.ReturnType.MakeOptionalModifierType(
@@ -63,7 +63,7 @@ namespace ModCore.Native.Fody
                     ReturnType = callInfo.ReturnType,
                     CallingConvention = callInfo.CallingConvention
                 };
-                
+
 
                 foreach (var p in m.Parameters)
                 {

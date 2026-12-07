@@ -8,7 +8,7 @@ namespace TestRunner
 {
     internal class DCCMTestFramework : XunitTestFramework
     {
-       
+
         public DCCMTestFramework()
         {
             if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DCCM_TEST_RERUN")))

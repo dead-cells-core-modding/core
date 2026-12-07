@@ -11,12 +11,8 @@ namespace Hashlink.Marshaling
 {
     public static unsafe class HashlinkMarshal
     {
-        public static HlCode? Code {
-            get; private set;
-        } = null!;
-        public static HashlinkModule Module {
-            get; private set;
-        } = null!;
+        public static HlCode? Code { get; private set; } = null!;
+        public static HashlinkModule Module { get; private set; } = null!;
         internal static void Initialize( HL_module* module, HlCode? code )
         {
             Module = new(module);
@@ -95,9 +91,7 @@ namespace Hashlink.Marshaling
 
         public static IHashlinkMarshaler DefaultMarshaler { get; set; } = DefaultHashlinkMarshaler.Instance;
 
-        public static Dictionary<TypeKind, Type> PrimitiveTypes {
-            get;
-        } = new()
+        public static Dictionary<TypeKind, Type> PrimitiveTypes { get; } = new()
         {
             [TypeKind.HI32] = typeof(int),
             [TypeKind.HI64] = typeof(long),

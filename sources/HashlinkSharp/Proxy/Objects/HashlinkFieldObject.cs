@@ -106,7 +106,7 @@ namespace Hashlink.Proxy.Objects
             var idStr = indexes[0].ToString()!;
             if (int.TryParse(idStr, out var id))
             {
-                var getDyn = (HashlinkClosure?) GetFieldValue("getDyn");
+                var getDyn = (HashlinkClosure?)GetFieldValue("getDyn");
                 Debug.Assert(getDyn != null);
 
                 result = getDyn.CreateDelegate<Func<int, object>>()(id);

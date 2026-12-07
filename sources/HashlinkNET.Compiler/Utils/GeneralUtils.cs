@@ -69,7 +69,7 @@ namespace HashlinkNET.Compiler.Utils
         {
             var map = rdata.fieldCache.GetOrAdd(type,
                 static _ => new(StringComparer.Ordinal));
-            return map.GetOrAdd(name, static (n, state) =>
+            return map.GetOrAdd(name, static ( n, state ) =>
             {
                 var (t, attrs, ft) = state;
                 lock (t)
@@ -228,7 +228,7 @@ namespace HashlinkNET.Compiler.Utils
 
         public static void EmitCallHlFunc( this TypeDefinition type, ILProcessor il,
             IDataContainer container,
-            HlFunction func, Action<ILProcessor, int> emitArg)
+            HlFunction func, Action<ILProcessor, int> emitArg )
         {
             var rdata = container.GetGlobalData<RuntimeImports>();
             var ft = ((HlTypeWithFun)func.Type.Value).FunctionDescription;

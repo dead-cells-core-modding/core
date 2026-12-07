@@ -30,10 +30,7 @@ namespace ModCore.Native
             ) : NativeLibrary.Load("libhl")
             ), name);
 
-        public static Native Current
-        {
-            get; private set;
-        } = CreateNative();
+        public static Native Current { get; private set; } = CreateNative();
 
         [LibraryImport("modcorenative")]
         public static partial void modcorenative_unregister_hl_thread( HL_thread_info* t );
@@ -382,7 +379,7 @@ namespace ModCore.Native
 
         private static nint orig_hl_gc_alloc_gen;
         [UnmanagedCallersOnly]
-        protected static nint Hook_hl_gc_alloc_gen(HL_type* t, int size, int flags )
+        protected static nint Hook_hl_gc_alloc_gen( HL_type* t, int size, int flags )
         {
             size += 8;
             totalAllocMemory += size;

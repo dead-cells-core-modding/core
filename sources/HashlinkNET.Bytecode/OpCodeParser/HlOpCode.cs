@@ -36,15 +36,9 @@ namespace HashlinkNET.Bytecode.OpCodeParser
             ExtraParamPointer = 1 << 20,
             StoreResult = 1 << 21,
         }
-        public HlOpcodeKind OpCode {
-            get;
-        } = kind;
-        public PayloadKind[] Payloads {
-            get;
-        } = payloads;
-        public PayloadKind? VariablePayload {
-            get;
-        } = variablePayload;
+        public HlOpcodeKind OpCode { get; } = kind;
+        public PayloadKind[] Payloads { get; } = payloads;
+        public PayloadKind? VariablePayload { get; } = variablePayload;
 
         public override int GetHashCode()
         {

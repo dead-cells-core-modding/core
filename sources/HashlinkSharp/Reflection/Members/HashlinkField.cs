@@ -7,9 +7,7 @@ namespace Hashlink.Reflection.Members
     public unsafe abstract class HashlinkField( HashlinkModule module, void* ptr ) : HashlinkMember(module, ptr),
         IHashlinkMemberGenerator
     {
-        public abstract HashlinkType FieldType {
-            get;
-        }
+        public abstract HashlinkType FieldType { get; }
         public object? GetValue( HashlinkObj obj )
         {
             return ((IHashlinkFieldObject)obj).GetFieldValue(HashedName);

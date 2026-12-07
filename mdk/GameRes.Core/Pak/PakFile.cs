@@ -23,7 +23,7 @@ namespace GameRes.Core.Pak
         {
             public DirectoryEntry? GetDirectory(string path, [DoesNotReturnIf(true)] bool createWhenMissing = false)
             {
-                if(string.IsNullOrEmpty(path))
+                if (string.IsNullOrEmpty(path))
                 {
                     return this;
                 }
@@ -34,7 +34,7 @@ namespace GameRes.Core.Pak
                     var entry = (DirectoryEntry?)cur.Entries.FirstOrDefault(x => x.Name == v);
                     if (entry == null)
                     {
-                        if(!createWhenMissing)
+                        if (!createWhenMissing)
                         {
                             return null;
                         }
@@ -48,11 +48,11 @@ namespace GameRes.Core.Pak
                 }
                 return cur;
             }
-            
+
             public Entry? GetEntry(string name)
             {
                 var entry = Entries.FirstOrDefault(x => x.Name == name);
-                if(entry != null)
+                if (entry != null)
                 {
                     return entry;
                 }
@@ -91,7 +91,7 @@ namespace GameRes.Core.Pak
 
         public FileEntry? GetFile(string path)
         {
-            return (FileEntry?) Root.GetEntry(path);
+            return (FileEntry?)Root.GetEntry(path);
         }
 
         public DirectoryEntry? GetDirectory(string path)
@@ -107,7 +107,7 @@ namespace GameRes.Core.Pak
             writer.Write(0);
             writer.Write(0);
 
-            if(!Stamp.IsEmpty)
+            if (!Stamp.IsEmpty)
             {
                 writer.Write(Stamp.Span[..64]); //Ensure the size of stamp
             }
@@ -122,23 +122,23 @@ namespace GameRes.Core.Pak
                 {
                     writer.Write(entry.Name.ToCharArray());
                 }
-                if(entry is DirectoryEntry dir)
+                if (entry is DirectoryEntry dir)
                 {
                     writer.Write((byte)1);
                     writer.Write(dir.Entries.Count);
-                    foreach(var v in dir.Entries)
+                    foreach (var v in dir.Entries)
                     {
                         WriteEntry(v);
                     }
                 }
-                else if(entry is FileEntry file)
+                else if (entry is FileEntry file)
                 {
                     Debug.Assert(!file.Name.Contains('/') && !file.Name.Contains('\\'));
                     writer.Write((byte)0);
                     writer.Write(dataOffset);
                     writer.Write(file.Data.Data.Length);
 
-                    if(file.Checksum == null)
+                    if (file.Checksum == null)
                     {
                         file.CalcChecksum();
                     }
@@ -165,7 +165,7 @@ namespace GameRes.Core.Pak
             writer.Write(dataOffset);
             writer.BaseStream.Position = curPos;
 
-            foreach(var v in dataSequence)
+            foreach (var v in dataSequence)
             {
                 writer.Write(v.Span);
             }
@@ -189,18 +189,18 @@ namespace GameRes.Core.Pak
             inputStream = input;
 
             Memory<byte> fileMemoryCopy = new();
-            if(allowUseMemporyMappedFile && input is FileStream fs)
+            if (allowUseMemporyMappedFile && input is FileStream fs)
             {
                 mappedFile = MemoryMappedFile.CreateFromFile(fs, null, 0, MemoryMappedFileAccess.Read,
                     HandleInheritability.None, leaveOpen);
 
                 input = mappedFile.CreateViewStream(fs.Position, fs.Length - fs.Position, MemoryMappedFileAccess.Read);
             }
-            if(input is MemoryMappedViewStream mmvs)
+            if (input is MemoryMappedViewStream mmvs)
             {
                 byte* ptr = null;
                 mmvs.SafeMemoryMappedViewHandle.AcquirePointer(ref ptr);
-                memoryManager = new(ptr + mmvs.Position, (int)(mmvs.Length - mmvs.Position), new { pak = this,  mmvs,  input });
+                memoryManager = new(ptr + mmvs.Position, (int)(mmvs.Length - mmvs.Position), new { pak = this, mmvs, input });
                 fileMemoryCopy = memoryManager.Memory;
             }
 
@@ -212,7 +212,7 @@ namespace GameRes.Core.Pak
             var basePos = reader.BaseStream.Position;
             var pak = this;
 
-            if(!
+            if (!
                 "PAK"u8.SequenceEqual(reader.ReadBytes(3))
                 )
             {
@@ -223,7 +223,7 @@ namespace GameRes.Core.Pak
             var headerSize = reader.ReadInt32();
             var dataSize = reader.ReadInt32();
 
-            if(version == 1) //Read Stamp
+            if (version == 1) //Read Stamp
             {
                 pak.Stamp = reader.ReadBytes(64);
             }
@@ -280,7 +280,7 @@ namespace GameRes.Core.Pak
                 }
             }
 
-            pak.Root = (DirectoryEntry) ReadEntry();
+            pak.Root = (DirectoryEntry)ReadEntry();
         }
 
         public void Dispose()
@@ -291,7 +291,7 @@ namespace GameRes.Core.Pak
                 inputStream?.Dispose();
             }
             mappedFile?.Dispose();
-            
+
         }
     }
 }

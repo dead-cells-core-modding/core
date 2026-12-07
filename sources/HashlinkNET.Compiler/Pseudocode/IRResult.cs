@@ -7,9 +7,7 @@ namespace HashlinkNET.Compiler.Pseudocode
     class IRResult
     {
         public bool IsNone => IR is null;
-        public IRBase? IR {
-            get; set;
-        }
+        public IRBase? IR { get; set; }
 
         public bool HasSideEffects => IR?.HasSideEffects ?? false;
 

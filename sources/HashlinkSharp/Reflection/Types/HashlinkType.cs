@@ -9,9 +9,7 @@ namespace Hashlink.Reflection.Types
         IHashlinkMemberGenerator
     {
         private string? cachedName;
-        public HL_type* NativeType {
-            get;
-        } = type;
+        public HL_type* NativeType { get; } = type;
 
         private static HashlinkObjectType ParseObjType( HashlinkModule module, HL_type* type )
         {
@@ -52,9 +50,6 @@ namespace Hashlink.Reflection.Types
         public TypeKind TypeKind => NativeType->kind;
         public virtual int SizeOf => hl_type_size(NativeType);
 
-        public int TypeIndex {
-            get;
-            internal set;
-        } = -1;
+        public int TypeIndex { get; internal set; } = -1;
     }
 }

@@ -1,4 +1,4 @@
-﻿namespace ModCore.Events.Interfaces.VM
+namespace ModCore.Events.Interfaces.VM
 {
     /// <summary>
     /// An event raised while game code is being loaded.
