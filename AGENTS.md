@@ -66,7 +66,7 @@ Modules implement event interfaces (e.g., `IOnGameInit`, `IOnFrameUpdate`, `IOnB
 | **ModCore** | Core modding framework — initialization, module system, event bus, mod loading, hooks, plugins, storage, menus, serialization |
 | **ModCore.Common** | Shared utilities — `EventSystem`, collections, storage abstractions, native helpers (namespace `ModCore`) |
 | **ModCore.Assets** | Asset bundling (requires MDK installed) |
-| **ModCore.Native** | Native interop — P/Invoke, TCC JIT compiler, assembly code gen, memory mgmt, platform abstraction |
+| **ModCore.Native** | Native interop — P/Invoke, TinyCC-backed assembly/trampoline codegen (`AsmAssembler`), memory mgmt, platform abstraction |
 | **ModCore.Native.Fody** | Fody IL weaver — compile-time native call stub generation |
 | **ModCore.ModLoader.Default** | Default mod/plugin loader — reads `modinfo.json`, constructs `ModBase` instances |
 | **DCCMShell** | Bridge DLL called by the launcher; sets up env and invokes `Startup.StartGame()` |
@@ -76,7 +76,7 @@ Modules implement event interfaces (e.g., `IOnGameInit`, `IOnFrameUpdate`, `IOnB
 | **GOGStartShell** | GOG-specific launcher |
 | **HashlinkSharp** | Hashlink VM bridge — wraps native HL API in C# (threads, marshaling, reflection) |
 | **HashlinkNET.Bytecode** | HL bytecode reader — parses `.hlb` into C# object model |
-| **HashlinkNET.Compiler** | HL bytecode → .NET assembly compiler (pseudocode IR emission) |
+| **HashlinkNET.Compiler** | HL bytecode → .NET proxy assembly compiler (emits `GameProxy`; optional pseudocode debug output) |
 | **HaxeProxy** | Runtime proxy generation — C# proxies for Haxe types |
 | **HaxeDocs** | Haxe documentation parser |
 | **NonPublicNativeMembers** | Native member scanner — reads PDB/ELF for non-public function signatures |
@@ -705,6 +705,6 @@ This project uses OpenCode with custom commands defined in `.opencode/commands/`
 
 12. **Document breaking changes in release notes** — API changes affecting mod authors must be noted.
 
-13. **HashlinkNET.\* generates pseudocode DLLs** — `HashlinkNET.Bytecode` and `HashlinkNET.Compiler` translate game HL bytecode into .NET assemblies; keep this context when changing codegen or proxies.
+13. **HashlinkNET.Compiler builds the `GameProxy` assembly** — `HashlinkNET.Bytecode` parses game HL bytecode and `HashlinkNET.Compiler` emits the C# proxy assembly consumed through `HaxeProxy`; pseudocode output is only an optional debug artifact (`GeneratePseudocodeAssembly`). Keep this context when changing codegen or proxies.
 
-14. **Single JIT execution path** — The VM runs game bytecode through Hashlink's JIT. Native hooks, marshaling, and proxies target this path.
+14. **Single JIT execution path** — The VM runs game bytecode only through Hashlink's JIT; there is no separate HLC/pseudocode execution path. TinyCC is used solely by `AsmAssembler` to build native trampolines, and HashlinkNET pseudocode output is debug-only. Native hooks, marshaling, and proxies target this path.

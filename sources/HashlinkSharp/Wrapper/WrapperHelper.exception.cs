@@ -77,13 +77,7 @@ namespace Hashlink.Wrapper
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
         public struct AsmHelperData
         {
-            public static readonly byte[] call_code_x64 = [
-                0x48, 0xB8, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, //mov rax, 0xffffffffffffffff
-                0x50, //push rax
-                0x48, 0xB8, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, //mov rax, 0xffffffffffffffff
-                0xFF, 0xE0 //jmp rax
-             ];
-            public fixed byte shellcode[24];
+            public fixed byte shellcode[Native.CsToHlCallStubSize];
             public void* buffer;
             public nint target;
             public void* stack_area;
@@ -197,10 +191,9 @@ namespace Hashlink.Wrapper
                 var shellcode = asmhelper_shellcode_pool.Alloc()->value.shellcode;
                 prepare_exception_handle_data = (AsmHelperData*)Unsafe.AsPointer(ref asmhelper_data_pool.Add(new()));
 
-                AsmHelperData.call_code_x64.CopyTo(new Span<byte>(shellcode, 23));
-
-                *(long*)&shellcode[2] = (long)&prepare_exception_handle_data->buffer;
-                *(long*)&shellcode[13] = Native.Current.asm_cs_hl_store_context;
+                nint bufferPtr = (nint)(&prepare_exception_handle_data->buffer);
+                Native.Current.EmitCsToHlCallStub(
+                    new Span<byte>(shellcode, Native.CsToHlCallStubSize), bufferPtr);
 
                 prepare_exception_handle_data_shellcode = (nint) shellcode;
             }

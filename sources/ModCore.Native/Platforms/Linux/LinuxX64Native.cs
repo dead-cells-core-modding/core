@@ -684,5 +684,35 @@ namespace ModCore.Native
         {
             c.int3();
         }
+
+        // ── ASM: raw callback stubs ─────────────────────────────────────
+        //
+        //  These are the same x64 encodings used by the Windows backend; the
+        //  only difference is that the stubs reference Linux-generated asm
+        //  trampolines.  An arm64 backend would provide its own emitters.
+
+        public override void EmitHlToCsCallbackStub( Span<byte> destination, nint storeReturnPtr )
+        {
+            // mov rax, imm64   ; call rax
+            destination[0] = 0x48;
+            destination[1] = 0xB8;
+            destination[10] = 0xFF;
+            destination[11] = 0xD0;
+            Unsafe.WriteUnaligned(ref destination[2], (long)storeReturnPtr);
+        }
+
+        public override void EmitCsToHlCallStub( Span<byte> destination, nint bufferPtr )
+        {
+            // mov rax, imm64   ; push rax   ; mov rax, imm64   ; jmp rax
+            destination[0] = 0x48;
+            destination[1] = 0xB8;
+            destination[10] = 0x50;
+            destination[11] = 0x48;
+            destination[12] = 0xB8;
+            destination[21] = 0xFF;
+            destination[22] = 0xE0;
+            Unsafe.WriteUnaligned(ref destination[2], (long)bufferPtr);
+            Unsafe.WriteUnaligned(ref destination[13], (long)asm_cs_hl_store_context);
+        }
     }
 }

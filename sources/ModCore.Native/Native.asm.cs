@@ -130,6 +130,37 @@ namespace ModCore.Native
         public nint asm_hook_break_on_trap_Entry;
         public nint asm_custom_longjump;
 
+        /// <summary>
+        /// Size, in bytes, of the architecture-specific stub emitted by
+        /// <see cref="EmitHlToCsCallbackStub"/>. The current value matches the
+        /// x64 backends.
+        /// </summary>
+        public const int HlToCsCallbackStubSize = 12;
+
+        /// <summary>
+        /// Size, in bytes, of the architecture-specific stub emitted by
+        /// <see cref="EmitCsToHlCallStub"/>. The current value matches the
+        /// x64 backends.
+        /// </summary>
+        public const int CsToHlCallStubSize = 23;
+
+        /// <summary>
+        /// Emits an architecture-specific stub that installs a
+        /// Hashlink-to-managed return pointer via <paramref name="storeReturnPtr"/>
+        /// and then transfers control to the target stored immediately after the stub.
+        /// </summary>
+        /// <param name="destination">The buffer that receives the stub.</param>
+        /// <param name="storeReturnPtr">The address of <see cref="asm_hl2cs_store_return_ptr"/>.</param>
+        public abstract void EmitHlToCsCallbackStub( Span<byte> destination, nint storeReturnPtr );
+
+        /// <summary>
+        /// Emits an architecture-specific stub that loads <paramref name="bufferPtr"/>
+        /// and jumps into the <see cref="asm_cs_hl_store_context"/> trampoline.
+        /// </summary>
+        /// <param name="destination">The buffer that receives the stub.</param>
+        /// <param name="bufferPtr">The address of the context buffer to push.</param>
+        public abstract void EmitCsToHlCallStub( Span<byte> destination, nint bufferPtr );
+
         protected void Assert( AsmAssembler c )
         {
             var suc = c.CreateLabel();

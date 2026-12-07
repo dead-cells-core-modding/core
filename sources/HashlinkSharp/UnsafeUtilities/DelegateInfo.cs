@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.InteropServices;
@@ -22,6 +23,7 @@ namespace Hashlink.UnsafeUtilities
 
         public DelegateInfo( object self, MethodInfo method )
         {
+            Debug.Assert(method.GetCustomAttribute<UnmanagedCallersOnlyAttribute>() == null);
             this.self = self;
             this.method = method;
             if (method is DynamicMethod dm)
@@ -41,6 +43,9 @@ namespace Hashlink.UnsafeUtilities
                 target.Target != null)
             {
                 self = target.Target;
+
+                Debug.Assert(target.Method.GetCustomAttribute<UnmanagedCallersOnlyAttribute>() == null);
+
                 invokePtr = target.Method is DynamicMethod dm ? dm.GetDynamicMethodHandle().GetFunctionPointer() :
                     target.Method.MethodHandle.GetFunctionPointer();
             }

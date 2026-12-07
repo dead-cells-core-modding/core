@@ -10,11 +10,7 @@ namespace Hashlink.Wrapper.Callbacks
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
         private struct PreCode
         {
-            public static readonly byte[] call_code_x64 = [
-                0x48, 0xB8, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, //mov rax, 0xffffffffffffffff
-                0xFF, 0xD0 //call rax
-             ];
-            public fixed byte shellcode[12];
+            public fixed byte shellcode[Native.HlToCsCallbackStubSize];
             public nint realTarget;
         }
         private static readonly ExecutableMemoryManager<PreCode> memoryManager = new();
@@ -49,8 +45,9 @@ namespace Hashlink.Wrapper.Callbacks
                     callback = callbackMI.CreateAnonymousDelegate(info, true);
 
                     precode = memoryManager.Alloc();
-                    PreCode.call_code_x64.CopyTo(new Span<byte>(precode->value.shellcode, 12));
-                    *(long*)&precode->value.shellcode[2] = Native.Current.asm_hl2cs_store_return_ptr;
+                    Native.Current.EmitHlToCsCallbackStub(
+                        new Span<byte>(precode->value.shellcode, Native.HlToCsCallbackStubSize),
+                        Native.Current.asm_hl2cs_store_return_ptr);
 
                     realTarget = Marshal.GetFunctionPointerForDelegate(callback);
                     precode->value.realTarget = realTarget;

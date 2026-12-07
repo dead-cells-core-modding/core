@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Hashlink.UnsafeUtilities
 {
@@ -304,6 +305,8 @@ namespace Hashlink.UnsafeUtilities
                 }
 
             }
+
+            Debug.Assert(m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>() == null);
 
             ilg.Emit(OpCodes.Ldarg_0);
             ilg.Emit(OpCodes.Ldfld, DelegateInfo.FI_invokePtr);
