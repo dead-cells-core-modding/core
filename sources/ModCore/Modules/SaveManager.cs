@@ -53,7 +53,16 @@ namespace ModCore.Modules
             if (dc.tool.File.Class.exists(path))
             {
                 var bytes = dc.tool.File.Class.getBytes(path);
-                currentSave = JObject.Parse(System.Text.Encoding.UTF8.GetString(bytes.AsSpan()));
+                var str = System.Text.Encoding.UTF8.GetString(bytes.AsSpan());
+                try
+                {
+                    currentSave = JObject.Parse(str);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, "Unhandled exception when load save: {str}", str);
+                    currentSave = [];
+                }
             }
             else
             {

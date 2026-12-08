@@ -114,7 +114,13 @@ namespace DCCMShell.Reporting
                 new ErrorReportGenerator().GenerateReport(exitCode,
                     false, errText,
                     null, Environment.GetEnvironmentVariable("DCCM_ERROR_LATEST_LOG"),
-                    null, null
+                    null, null,
+                    new()
+                    {
+                        [Environment.UserDomainName] = "<USER DOMAIN NAME>",
+                        [Environment.UserName] = "<USER NAME>",
+                        [Environment.MachineName] = "<MACHINE NAME>"
+                    }
                     );
             }
         }

@@ -53,14 +53,6 @@ namespace ModCore.Modules.Internals
 
         private static readonly delegate* unmanaged[Cdecl]< int > ptr_NativeReturnFalse = &NativeReturnFalse;
         private static readonly delegate* unmanaged[Cdecl]< int > ptr_NativeReturnTrue = &NativeReturnTrue;
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void NativeNotImplemented()
-        {
-            new NotImplementedException("This native function stub is not implemented.").HashlinkThrow();
-        }
-        private static readonly delegate* unmanaged[Cdecl]< void > ptr_NativeNotImplemented = &NativeNotImplemented;
-
-
 
         void IOnCoreModuleInitializing.OnCoreModuleInitializing()
         {

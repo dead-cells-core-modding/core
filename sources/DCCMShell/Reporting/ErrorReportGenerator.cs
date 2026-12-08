@@ -62,7 +62,8 @@ You are an expert support assistant for Dead Cells Core Modding (DCCM) analyzing
             string? outputData,
             string? gameLogPath,
             string? crashDumpPath,
-            string? launcherLogPath )
+            string? launcherLogPath,
+            Dictionary<string, string?> secrets)
         {
             Console.Error.WriteLine(ERROR_REPORT_HEADER);
             Console.Error.WriteLine($"Please check the log file for more detailed information: {ERROR_REPORT_PATH}");
@@ -156,6 +157,11 @@ You are an expert support assistant for Dead Cells Core Modding (DCCM) analyzing
             var errTextStr = errText.ToString();
 
             err.AppendLine(errTextStr);
+
+            foreach((var key, var val) in secrets)
+            {
+                err.Replace(key, val ?? "<secret ***>");
+            }
 
             File.WriteAllText(ERROR_REPORT_PATH, err.ToString());
 

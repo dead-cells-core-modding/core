@@ -8,16 +8,16 @@ using System.Text;
 
 namespace ModCore.Modules
 {
-    [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload)]
+    [CoreModule(CoreModuleAttribute.CoreModuleKind.Normal)]
     internal class ModLoader : CoreModule<ModLoader>,
-        IOnCoreModuleInitializing
+        IOnAdvancedModuleInitializing
     {
         private readonly CacheFile lastLoadedExtraMods = new("last_load_extra_mods_paths");
         public const string MODINFO_NAME = "modinfo.json";
         public override int Priority => ModulePriorities.ModLoader;
         public readonly Dictionary<string, ModInfo> modInfos = [];
 
-        void IOnCoreModuleInitializing.OnCoreModuleInitializing()
+        void IOnAdvancedModuleInitializing.OnAdvancedModuleInitializing()
         {
             Logger.Information("Registering mods type");
             Dictionary<string, Type> modsType = [];
@@ -96,7 +96,6 @@ namespace ModCore.Modules
                     }
                     info.ModRoot = new("ModRoot_" + name, dir);
                     info.ModDataRoot = new("ModDataRoot_" + name, "{CORE_DATA}/" + name);
-                    EventSystem.BroadcastEvent<IOnCollectedModInfo, ModInfo>(info);
                     modInfos.Add(name, info);
                 }
                 catch (Exception ex)
@@ -105,8 +104,16 @@ namespace ModCore.Modules
                 }
             }
 
+            EventSystem.BroadcastEvent<IOnPostprocessModInfos, Dictionary<string, ModInfo>>(modInfos);
+
+            Logger.Information("Mods information collection completed");
+
+            Logger.Information("Loading mods");
+
             foreach ((var name, var info) in modInfos)
             {
+
+                Logger.Information("Loading mod: {name} - ", name, info.Version);
                 foreach (var v in info.Dependencies)
                 {
                     if (!modInfos.ContainsKey(v))
@@ -114,9 +121,10 @@ namespace ModCore.Modules
                         Logger.Warning("Missing dependency({mod}): {dep}", name, v);
                     }
                 }
+
+                EventSystem.BroadcastEvent<IOnCollectedModInfo, ModInfo>(info);
             }
 
-            Logger.Information("Mods information collection completed");
         }
     }
 }

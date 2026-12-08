@@ -26,7 +26,9 @@ namespace ModCore.Modules.Internals
                 pluginsPathStr = Encoding.UTF8.GetString(modsPathStrBytes);
             }
 
-            if (!string.IsNullOrWhiteSpace(pluginsPathStr))
+            if (!string.IsNullOrWhiteSpace(pluginsPathStr) &&
+                bool.TryParse(Environment.GetEnvironmentVariable("DCCM_ALLOW_EXTRA_PLUGINS_PATHS"), out var allowExtraPlugins) &&
+                allowExtraPlugins)
             {
                 plugins.AddRange(
                     pluginsPathStr.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(Path.GetFullPath)
