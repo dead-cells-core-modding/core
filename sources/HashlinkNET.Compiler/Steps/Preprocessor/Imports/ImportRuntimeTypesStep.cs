@@ -196,6 +196,7 @@ namespace HashlinkNET.Compiler.Steps.Preprocessor.Imports
             rdata.attrInitialValue = ImportAttribute<HashlinkInitialvalueAttribute>();
             rdata.attrAlt = ImportAttribute<HashlinkAltAttribute>();
             rdata.attrShouldUseNative = ImportAttribute<HashlinkShouldUseNativeAttribute>();
+            rdata.attrPseudocode = ImportAttribute<HashlinkPseudocodeAttribute>();
             rdata.jsonIgnoreCtor = ImportAttribute<JsonIgnoreAttribute>();
 
             rdata.funcTypes = new TypeReference[FUNC_MAX_ARGS_COUNT];

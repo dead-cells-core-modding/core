@@ -19,6 +19,9 @@ namespace HashlinkNET.Compiler.Steps.Func
                     container);
             compiler.Compile();
 
+            fd.Definition.CustomAttributes.Add(
+                new(container.GetGlobalData<RuntimeImports>().attrPseudocode));
+
             // Trigger a background, non-blocking collection periodically instead
             // of a stop-the-world GC.Collect from a parallel worker.
             if (Interlocked.Increment(ref processedCount) % GcInterval == 0)

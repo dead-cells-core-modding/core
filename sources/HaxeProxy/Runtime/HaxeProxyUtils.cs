@@ -44,11 +44,6 @@ namespace HaxeProxy.Runtime
         /// <exception cref="InvalidOperationException">The method cannot be switched to the C# implementation.</exception>
         public static void UseCSharpVersionCode( MethodInfo m, bool throwOnCompiled )
         {
-            if (!HaxeProxyManager.generatedPseudocode)
-            {
-                throw new InvalidOperationException("C# method implementations require generated pseudocode, which is not available.");
-            }
-
             if (m.GetCustomAttribute<HashlinkShouldUseNativeAttribute>(false) != null)
             {
                 throw new InvalidOperationException($"Method '{m.DeclaringType?.FullName}.{m.Name}' is marked to always use the native implementation.");
@@ -57,6 +52,11 @@ namespace HaxeProxy.Runtime
             if (m.GetCustomAttribute<HashlinkFIndexAttribute>(false) is not HashlinkFIndexAttribute fidx)
             {
                 throw new InvalidOperationException($"Method '{m.DeclaringType?.FullName}.{m.Name}' is missing the HashlinkFIndex attribute.");
+            }
+
+            if (m.GetCustomAttribute<HashlinkPseudocodeAttribute>(false) is null)
+            {
+                throw new InvalidOperationException($"Method '{m.DeclaringType?.FullName}.{m.Name}' does not have a generated pseudocode body.");
             }
 
             var ifunc = HashlinkMarshal.Module.GetFunctionByFIndex(fidx.Index);

@@ -109,7 +109,7 @@ namespace ModCore.Modules.Internals
 
             Logger.Information("Initializing Haxe Proxy");
 
-            HaxeProxyManager.Initialize(proxyAssembly, Core.Config.Value.GeneratePseudocodeAssembly);
+            HaxeProxyManager.Initialize(proxyAssembly);
 
             Logger.Information("Loading advanced modules");
 

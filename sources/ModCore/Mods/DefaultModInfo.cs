@@ -25,5 +25,12 @@ namespace ModCore.Mods
         /// </summary>
         [JsonIgnore]
         public List<Assembly> LoadedAssemblies { get; } = [];
+
+        /// <summary>
+        /// The functions for which pseudocode should be generated. Each entry is
+        /// either <c>namespace.class.methodName</c> or <c>#functionIndex</c>.
+        /// </summary>
+        [JsonProperty("pseudocode")]
+        public List<string> PseudocodeFunctions { get; set; } = [];
     }
 }

@@ -41,6 +41,7 @@ namespace HashlinkNET.Compiler.Data
         public MethodReference attrIgnoreAccessCheck;
         public MethodReference attrAlt;
         public MethodReference attrShouldUseNative;
+        public MethodReference attrPseudocode;
         public MethodReference jsonIgnoreCtor;
 
         public MethodReference delegateDynInvokeMethod;

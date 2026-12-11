@@ -46,7 +46,6 @@ namespace HaxeProxy.Runtime.Internals
         public static readonly Dictionary<Type, int> type2typeId = [];
         public static Type[] bindingTypes = [];
         public static Assembly? proxyAssembly;
-        public static bool generatedPseudocode;
 
         public static bool[]? function_is_hooked_mark;
         public static bool[]? function_is_first_break;
@@ -54,11 +53,9 @@ namespace HaxeProxy.Runtime.Internals
         public static int next_call_origin_function;
 
         private static ImmutableDictionary<int, Type> subTypes = ImmutableDictionary<int, Type>.Empty;
-        public static void Initialize( Assembly proxyAssembly, bool generatedPseudocode )
+        public static void Initialize( Assembly proxyAssembly)
         {
             HaxeProxyManager.proxyAssembly = proxyAssembly;
-
-            HaxeProxyManager.generatedPseudocode = generatedPseudocode;
 
             bindingTypes = new Type[HashlinkMarshal.Module.PreferTypes.Length];
             var types = proxyAssembly.GetCustomAttributes<HaxeProxyBindingAttribute>();

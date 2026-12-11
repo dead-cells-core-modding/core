@@ -2,7 +2,11 @@ using Hashlink.Events.Interfaces;
 using Hashlink.Marshaling;
 using Hashlink.Reflection.Members;
 using HaxeProxy.Events;
+using HaxeProxy.Runtime;
+using HaxeProxy.Runtime.Internals;
+using ModCore.Events.Interfaces;
 using ModCore.Hooks;
+using System.Reflection;
 
 namespace ModCore.Modules
 {
@@ -13,7 +17,8 @@ namespace ModCore.Modules
     public unsafe class HashlinkHooks : CoreModule<HashlinkHooks>,
         IOnAddHashlinkHook,
         IOnRemoveHashlinkHook,
-        IOnActivateDotnetCompiledCode
+        IOnActivateDotnetCompiledCode,
+        IOnCoreModuleInitializing
     {
         private readonly Dictionary<nint, HashlinkHookManager> managers = [];
         private readonly List<HookHandle> hooks = [];
@@ -104,6 +109,25 @@ namespace ModCore.Modules
         {
             var manager = GetManager(data.Function);
             manager.SetupOrigin(data.Target);
+        }
+
+        void IOnCoreModuleInitializing.OnCoreModuleInitializing()
+        {
+            MonoMod.RuntimeDetour.DetourManager.ILHookApplied += DetourManager_ILHookApplied;
+        }
+
+        private void DetourManager_ILHookApplied( MonoMod.RuntimeDetour.ILHookInfo obj )
+        {
+            if(obj.Method.Method is not MethodInfo mi)
+            {
+                return;
+            }
+            if(obj.Method.Method.GetCustomAttribute<HashlinkFIndexAttribute>() is null)
+            {
+                return;
+            }
+
+            HaxeProxyUtils.UseCSharpVersionCode(mi, false);
         }
     }
 }
