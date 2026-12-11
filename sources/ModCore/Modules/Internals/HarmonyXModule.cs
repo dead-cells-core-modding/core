@@ -21,6 +21,12 @@ namespace ModCore.Modules.Internals
 
         private void PatchManager_ResolvePatcher( object? sender, PatchManager.PatcherResolverEventArgs e )
         {
+            if (e.Original.GetCustomAttribute<HashlinkPseudocodeAttribute>() != null)
+            {
+                e.MethodPatcher = new PseudocodeMethodPatcher(e.Original);
+                return;
+            }
+
             var fidxAttr = e.Original.GetCustomAttribute<HashlinkFIndexAttribute>();
             if (fidxAttr != null)
             {
