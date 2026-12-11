@@ -702,3 +702,5 @@ This project uses OpenCode with custom commands defined in `.opencode/commands/`
 13. **HashlinkNET.Compiler builds the `GameProxy` assembly** — `HashlinkNET.Bytecode` parses game HL bytecode and `HashlinkNET.Compiler` emits the C# proxy assembly consumed through `HaxeProxy`; pseudocode output is only an optional debug artifact (`GeneratePseudocodeAssembly`). Keep this context when changing codegen or proxies.
 
 14. **Single JIT execution path** — The VM runs game bytecode only through Hashlink's JIT; there is no separate HLC/pseudocode execution path. TinyCC is used solely by `AsmAssembler` to build native trampolines, and HashlinkNET pseudocode output is debug-only. Native hooks, marshaling, and proxies target this path.
+
+15. **Never clone dependencies into the project tree** — Dependency source clones must go to a temp directory outside the workspace (for example the OpenCode temp dir), never into the repo. Do not add clone directories, clone manifests, ignore rules, or AGENTS notes for them.

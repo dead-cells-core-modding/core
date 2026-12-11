@@ -8,31 +8,19 @@ using System.Reflection;
 namespace ModCore.Hooks
 {
     /// <summary>
-    /// Harmony patcher for methods whose body was generated from Hashlink
-    /// pseudocode. The generated body starts with a fixed self-call guard that
-    /// ends with an early <c>calli ...; ret;</c>. Harmony prefixes and postfixes
-    /// must be injected into the code that follows that guard.
+    /// Harmony patcher for pseudocode-generated methods. Prefixes and postfixes
+    /// are applied after the leading self-call guard (<c>calli</c> then <c>ret</c>).
     /// </summary>
-    internal class PseudocodeMethodPatcher : MethodPatcher
+    internal class PseudocodeMethodPatcher( MethodBase original ) : MethodPatcher(original)
     {
         private static readonly FieldInfo? ilHookStateField =
             typeof(ILHook).GetField("state", BindingFlags.Instance | BindingFlags.NonPublic);
 
         private ILHook? ilHook;
 
-        public PseudocodeMethodPatcher( MethodBase original ) : base(original)
-        {
-        }
+        public override DynamicMethodDefinition? PrepareOriginal() => null;
 
-        public override DynamicMethodDefinition? PrepareOriginal()
-        {
-            return null;
-        }
-
-        public override DynamicMethodDefinition CopyOriginal()
-        {
-            return new DynamicMethodDefinition(Original);
-        }
+        public override DynamicMethodDefinition CopyOriginal() => new(Original);
 
         public override MethodBase DetourTo( MethodBase replacement )
         {
@@ -42,90 +30,66 @@ namespace ModCore.Hooks
             return GetEndOfChain(ilHook) ?? Original;
         }
 
+        private void Manipulate( ILContext ctx )
+        {
+            var guard = TryExtractHeadGuard(ctx.Body);
+            HarmonyManipulator.Manipulate(Original, ctx);
+            if (guard != null)
+            {
+                RestoreHeadGuard(ctx.Body, guard);
+            }
+
+            if (!TryFindHeadGuard(ctx.Body.Instructions, out _))
+            {
+                throw new BadImageFormatException(
+                    $"Method '{Original.DeclaringType?.FullName}.{Original.Name}' lost its required calli/ret head guard.");
+            }
+        }
+
         private static MethodBase? GetEndOfChain( ILHook hook )
         {
             var state = ilHookStateField?.GetValue(hook);
-            if (state == null)
-            {
-                return null;
-            }
-
-            var endOfChainField = state.GetType().GetField("EndOfChain",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            return endOfChainField?.GetValue(state) as MethodBase;
+            return state?.GetType()
+                .GetField("EndOfChain", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?
+                .GetValue(state) as MethodBase;
         }
 
-        private void Manipulate( ILContext ctx )
+        private static int IndexOf( IList<Instruction> instructions, Code code, int start = 0 )
         {
-            var body = ctx.Body;
-            var guard = TryExtractHeadGuard(body);
-            if (guard == null)
+            for (var i = start; i < instructions.Count; i++)
             {
-                HarmonyManipulator.Manipulate(Original, ctx);
-                return;
+                if (instructions[i].OpCode.Code == code)
+                {
+                    return i;
+                }
             }
-
-            HarmonyManipulator.Manipulate(Original, ctx);
-            RestoreHeadGuard(body, guard);
+            return -1;
         }
 
-        /// <summary>
-        /// Removes the generated self-call guard from the head of the body.
-        /// Returns <see langword="null"/> when the body does not match the
-        /// expected shape so callers can fall back to default Harmony behavior.
-        /// </summary>
+        private static bool TryFindHeadGuard( IList<Instruction> instructions, out int retIndex )
+        {
+            var calliIndex = IndexOf(instructions, Code.Calli);
+            retIndex = calliIndex < 0 ? -1 : IndexOf(instructions, Code.Ret, calliIndex + 1);
+            return retIndex >= 0 && retIndex + 1 < instructions.Count;
+        }
+
         private static List<Instruction>? TryExtractHeadGuard( Mono.Cecil.Cil.MethodBody body )
         {
             var instructions = body.Instructions;
-            if (instructions.Count == 0)
+            if (!TryFindHeadGuard(instructions, out var retIndex))
             {
                 return null;
             }
 
-            var calliIndex = -1;
-            for (var i = 0; i < instructions.Count; i++)
-            {
-                if (instructions[i].OpCode.Code == Code.Calli)
-                {
-                    calliIndex = i;
-                    break;
-                }
-            }
-            if (calliIndex < 0)
+            var guard = instructions.Take(retIndex + 1).ToList();
+            var guardSet = guard.ToHashSet();
+            if (body.ExceptionHandlers.Any(x =>
+                guardSet.Contains(x.TryStart) ||
+                guardSet.Contains(x.TryEnd) ||
+                guardSet.Contains(x.HandlerStart) ||
+                guardSet.Contains(x.HandlerEnd)))
             {
                 return null;
-            }
-
-            var retIndex = -1;
-            for (var i = calliIndex + 1; i < instructions.Count; i++)
-            {
-                if (instructions[i].OpCode.Code == Code.Ret)
-                {
-                    retIndex = i;
-                    break;
-                }
-            }
-            if (retIndex < 0 || retIndex + 1 >= instructions.Count)
-            {
-                return null;
-            }
-
-            var guard = new List<Instruction>(retIndex + 1);
-            for (var i = 0; i <= retIndex; i++)
-            {
-                guard.Add(instructions[i]);
-            }
-
-            var guardSet = new HashSet<Instruction>(guard);
-            foreach (var handler in body.ExceptionHandlers)
-            {
-                if (guardSet.Contains(handler.TryStart) ||
-                    guardSet.Contains(handler.TryEnd) ||
-                    guardSet.Contains(handler.HandlerStart) ||
-                    guardSet.Contains(handler.HandlerEnd))
-                {
-                    return null;
-                }
             }
 
             foreach (var instruction in guard)
@@ -135,16 +99,10 @@ namespace ModCore.Hooks
             return guard;
         }
 
-        /// <summary>
-        /// Re-inserts the guard at the start of the patched body. The guard's
-        /// fall-through branch is retargeted to the patched body so prefixes and
-        /// postfixes are applied only after the guard has passed.
-        /// </summary>
         private static void RestoreHeadGuard( Mono.Cecil.Cil.MethodBody body, List<Instruction> guard )
         {
             var instructions = body.Instructions;
-            var patchedStart = instructions.Count > 0 ? instructions[0] : null;
-
+            var patchedStart = instructions.FirstOrDefault();
             for (var i = 0; i < guard.Count; i++)
             {
                 instructions.Insert(i, guard[i]);
@@ -155,12 +113,12 @@ namespace ModCore.Hooks
                 return;
             }
 
-            var guardSet = new HashSet<Instruction>(guard);
+            var guardSet = guard.ToHashSet();
             foreach (var instruction in guard)
             {
                 switch (instruction.Operand)
                 {
-                    case ILLabel label when label.Target != null && !guardSet.Contains(label.Target):
+                    case ILLabel { Target: { } target } label when !guardSet.Contains(target):
                         label.Target = patchedStart;
                         break;
                     case Instruction target when !guardSet.Contains(target):

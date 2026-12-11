@@ -2,10 +2,7 @@ using HarmonyLib.Public.Patching;
 using HaxeProxy.Runtime.Internals;
 using ModCore.Events.Interfaces;
 using ModCore.Hooks;
-using System;
-using System.Collections.Generic;
 using System.Reflection;
-using System.Text;
 
 namespace ModCore.Modules.Internals
 {

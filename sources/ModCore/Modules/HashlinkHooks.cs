@@ -118,11 +118,8 @@ namespace ModCore.Modules
 
         private void DetourManager_ILHookApplied( MonoMod.RuntimeDetour.ILHookInfo obj )
         {
-            if(obj.Method.Method is not MethodInfo mi)
-            {
-                return;
-            }
-            if(obj.Method.Method.GetCustomAttribute<HashlinkFIndexAttribute>() is null)
+            if (obj.Method.Method is not MethodInfo mi ||
+                mi.GetCustomAttribute<HashlinkFIndexAttribute>() is null)
             {
                 return;
             }

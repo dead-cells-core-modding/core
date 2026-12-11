@@ -4,9 +4,7 @@ using HarmonyLib.Public.Patching;
 using ModCore.Hooks;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Reflection.Emit;
-using System.Text;
 
 namespace TestRunner
 {
