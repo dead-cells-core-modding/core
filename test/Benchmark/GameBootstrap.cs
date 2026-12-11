@@ -76,16 +76,13 @@ namespace DCCMBenchmark
             var coreRoot = Path.Combine(gamePath, "coremod");
             var benchmarkRoot = Path.Combine(coreRoot, "benchmark");
             var modsRoot = Path.Combine(benchmarkRoot, "mods");
-            var pluginsRoot = Path.Combine(benchmarkRoot, "plugins");
             Directory.CreateDirectory(modsRoot);
-            Directory.CreateDirectory(pluginsRoot);
 
             Environment.SetEnvironmentVariable("DCCM_OverridePath_CORE_ROOT", coreRoot);
             Environment.SetEnvironmentVariable("DCCM_OverridePath_CORE_CONFIG", Path.Combine(benchmarkRoot, "config"));
             Environment.SetEnvironmentVariable("DCCM_OverridePath_CORE_LOGS", Path.Combine(benchmarkRoot, "logs"));
             // Isolate measurements from whichever mods the user has installed.
             Environment.SetEnvironmentVariable("DCCM_OverridePath_CORE_MODS", modsRoot);
-            Environment.SetEnvironmentVariable("DCCM_OverridePath_CORE_PLUGINS", pluginsRoot);
             Environment.SetEnvironmentVariable("DCCM_EXTRA_MODS_PATHS", "");
             Environment.SetEnvironmentVariable("DCCM_DISABLE_REPORTER", "1");
 

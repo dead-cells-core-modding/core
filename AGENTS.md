@@ -49,8 +49,6 @@ Workshop sync/self-update and then launches `DeadCellsModding`.
 
 2. **User Mods** (`ModBase`) — Third-party mods loaded from `coremod/mods/` by `ModLoader`. Discovered via `modinfo.json` metadata. Implement lifecycle event interfaces.
 
-Plugins are loaded separately via `PluginLoader` — classes with `[Plugin]` attribute in discovered DLLs.
-
 ### Event System (Interface-Based Pub/Sub)
 
 Modules implement event interfaces (e.g., `IOnGameInit`, `IOnFrameUpdate`, `IOnBeforeGameInit`). The `EventSystem` (in `ModCore.Common`) broadcasts by interface type and discovers all receivers. Registration is automatic in the `Module` constructor via `EventSystem.AddReceiver(this)`.
@@ -63,12 +61,11 @@ Modules implement event interfaces (e.g., `IOnGameInit`, `IOnFrameUpdate`, `IOnB
 
 | Project | Role |
 |---|---|
-| **ModCore** | Core modding framework — initialization, module system, event bus, mod loading, hooks, plugins, storage, menus, serialization |
+| **ModCore** | Core modding framework — initialization, module system, event bus, mod loading, hooks, storage, menus, serialization |
 | **ModCore.Common** | Shared utilities — `EventSystem`, collections, storage abstractions, native helpers (namespace `ModCore`) |
 | **ModCore.Assets** | Asset bundling (requires MDK installed) |
 | **ModCore.Native** | Native interop — P/Invoke, TinyCC-backed assembly/trampoline codegen (`AsmAssembler`), memory mgmt, platform abstraction |
 | **ModCore.Native.Fody** | Fody IL weaver — compile-time native call stub generation |
-| **ModCore.ModLoader.Default** | Default mod/plugin loader — reads `modinfo.json`, constructs `ModBase` instances |
 | **DCCMShell** | Bridge DLL called by the launcher; sets up env and invokes `Startup.StartGame()` |
 | **DeadCellsModding** | NativeAOT launcher EXE — uses `nethost` to load .NET runtime and DCCMShell |
 | **SteamLauncher** | Steam Workshop sync, self-update, and game launch logic used by `SteamStartShell` |
@@ -90,11 +87,10 @@ Modules implement event interfaces (e.g., `IOnGameInit`, `IOnFrameUpdate`, `IOnB
 | `Events/Interfaces/Mods/` | Mod discovery/registration events |
 | `Events/Interfaces/VM/` | Hashlink VM and native resolution events |
 | `Modules/` | Core modules (`Game`, `GameStartup`, `ModLoader`, `HashlinkHooks`, `HashlinkVM`, `CDBManager`, `SaveManager`, `StorageManager`, `MenuModule`, `FsPak`, `GetText`, `NativeHooks`) |
-| `Modules/Internals/` | Internal modules (`PluginLoader`, `NativeModuleResolver`, `HaxeProxyGenerator`, `HxbitModule`, `HarmonyXModule`, `SFXModule`, `LegacySFX`, `AtlasRefresher`) |
+| `Modules/Internals/` | Internal modules (`Mods`, `NativeModuleResolver`, `HaxeProxyGenerator`, `HxbitModule`, `HarmonyXModule`, `SFXModule`, `LegacySFX`, `AtlasRefresher`) |
 | `Hooks/` | `HashlinkHookManager`, `HashlinkFunctionPatcher`, `HookOrigClosure` — dynamic IL adapters for game hooks |
 | `Menu/` | `IModMenu` / `IModMenuProvider` interfaces |
 | `Mods/` | `ModBase` (user mod base class), `ModInfo` (JSON metadata) |
-| `Plugins/` | `PluginBase` + `[Plugin]` attribute |
 | `Storage/` | `Config<T>` (JSON config), `SaveData<T>` (per-save data), `IHxbitSerializable` |
 | `Serialization/` | Hxbit serialization (game save format) |
 | `Utilities/` | String/Array/Bytes/Color/Enum/Process utilities |
@@ -180,7 +176,7 @@ Select targets with repeated `--target=<Name>` (for example `./build.ps1 --targe
 |---|---|
 | `BuildNative` | CMake build of native runtime (modcorenative, hljit, libhl) + TinyCC headers + Goldberg copy + Mesa d3d12 copy + native member scanning via DCCMTool |
 | `GenerateGameProxy` | Runs DCCMTool to generate per-boot proxies from `hlboots/*.dat` and merges `GameProxy.dll` |
-| `BuildCore` | Builds DCCMShell + ModCore.ModLoader.Default; publishes SteamStartShell/GOGStartShell (Windows) and DeadCellsModding |
+| `BuildCore` | Builds DCCMShell; publishes SteamStartShell/GOGStartShell (Windows) and DeadCellsModding |
 | `BuildMDK` | Builds `mdk/mdk.slnx` and publishes/copies to `bin/core/mdk/` |
 | `BuildAssets` | Builds ModCore.Assets (requires MDK installed first) |
 | `BuildAll` | Default target — BuildNative → BuildCore → BuildMDK → BuildAssets |
@@ -310,8 +306,6 @@ internal class MyModule : CoreModule<MyModule>, IOnGameInit
 |---|---|
 | `IOnCoreModuleInitializing` | After preload modules load, before normal modules |
 | `IOnAdvancedModuleInitializing` | During advanced module initialization |
-| `IOnPluginInitializing` | During plugin initialization |
-| `IOnPluginInitialized` | After all plugins initialized |
 | `IOnBeforeGameInit` | Before game Haxe entry point executes |
 | `IOnGameInit` | When game window is created |
 | `IOnGameEndInit` | When game fully initialized |
@@ -470,7 +464,7 @@ For mod projects consuming this framework:
 
 ```xml
 <ModName>MyMod</ModName>
-<ModType>mod|library|plugin</ModType>
+<ModType>mod|library</ModType>
 <ModMain>MyMod.MainClass</ModMain>
 <AutoInstallMod>true</AutoInstallMod>        <!-- auto-copy to mods/ -->
 <GenerateDiffCDB>true</GenerateDiffCDB>      <!-- modify game data (requires GameVersion) -->

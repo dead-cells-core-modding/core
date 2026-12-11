@@ -71,10 +71,6 @@ namespace ModCore.Storage
         /// A value indicating the location of mod
         /// </summary>
         public static FolderInfo Mods { get; } = new("CORE_MODS", "{CORE_ROOT}/mods");
-        /// <summary>
-        /// A value indicating the location of plugin
-        /// </summary>
-        public static FolderInfo Plugins { get; } = new("CORE_PLUGINS", "{CORE_ROOT}/plugins");
 
         /// <summary>
         /// Get the full path of a file in the folder (the file does not necessarily exist)

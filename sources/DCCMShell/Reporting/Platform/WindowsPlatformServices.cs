@@ -168,7 +168,6 @@ namespace DCCMShell.Reporting.Platform
 
                         var driverDesc = gpuKey.GetValue("DriverDesc")?.ToString();
                         var driverVersion = gpuKey.GetValue("DriverVersion")?.ToString();
-                        var hwInfo = gpuKey.GetValue("HardwareInformation") as byte[];
 
                         if (!string.IsNullOrEmpty(driverDesc))
                         {
@@ -180,7 +179,7 @@ namespace DCCMShell.Reporting.Platform
                                 sb.Append("  Driver Version: ");
                                 sb.AppendLine(driverVersion);
                             }
-                            if (hwInfo != null && hwInfo.Length >= 8)
+                            if (gpuKey.GetValue("HardwareInformation") is byte[] hwInfo && hwInfo.Length >= 8)
                             {
                                 var vramBytes = BitConverter.ToInt64(hwInfo, 0);
                                 if (vramBytes > 0)

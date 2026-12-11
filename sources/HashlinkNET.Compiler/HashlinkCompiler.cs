@@ -107,10 +107,10 @@ namespace HashlinkNET.Compiler
             AddStep<GenerateAltFuncDef>();
 
             #region Pseudocode
+            AddStep<ScanGlobalValuesStep>();
+            AddStep<CollectUnnamedFuncStep>();
             if (Config.GeneratePseudocode)
             {
-                AddStep<ScanGlobalValuesStep>();
-                AddStep<CollectUnnamedFuncStep>();
                 AddStep<GeneratePseudocodeStep>();
             }
 

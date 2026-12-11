@@ -44,18 +44,25 @@ namespace ModCore.Modules.Internals
             }
 
             var code = HlCode.FromBytes(data);
+            var hlboot = data.ToArray();
+
+            EventSystem.BroadcastEvent<IOnInjectingGameProxyMetadata, IOnInjectingGameProxyMetadata.Data>(
+                new(code, hlboot, proxyCache));
 
             if (!proxyCache.IsValid)
             {
                 Logger.Information("Generating Haxe Proxy Assembly");
 
+                var config = new CompileConfig
+                {
+                    AllowParalle = true,
+                    GeneratePseudocode = Core.Config.Value.GeneratePseudocodeAssembly,
+                };
+                EventSystem.BroadcastEvent<IOnConfiguringGameProxyCompiler, IOnConfiguringGameProxyCompiler.Data>(
+                    new(code, hlboot, config));
+
                 var asm = AssemblyDefinition.CreateAssembly(new("GameProxy", new()), "GameProxy", ModuleKind.Dll);
-                var compiler = new HashlinkCompiler(
-                    code, asm, new()
-                    {
-                        AllowParalle = true,
-                        GeneratePseudocode = Core.Config.Value.GeneratePseudocodeAssembly,
-                    });
+                var compiler = new HashlinkCompiler(code, asm, config);
                 compiler.Compile();
                 asm.Write(proxyCache.CachePath);
 

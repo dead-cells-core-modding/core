@@ -165,10 +165,21 @@ You are an expert support assistant for Dead Cells Core Modding (DCCM) analyzing
 
             File.WriteAllText(ERROR_REPORT_PATH, err.ToString());
 
-            Process.Start(new ProcessStartInfo(ERROR_REPORT_PATH)
+            try
             {
-                UseShellExecute = true
-            });
+                Process.Start(new ProcessStartInfo(ERROR_REPORT_PATH)
+                {
+                    UseShellExecute = true
+                });
+            }catch(Exception ex)
+            {
+                Console.WriteLine(ex.ToString());
+                
+                Process.Start(new ProcessStartInfo("notepad.exe", $"\"{ERROR_REPORT_PATH}\"")
+                {
+                    UseShellExecute = false
+                });
+            }
         }
     }
 }

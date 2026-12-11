@@ -3,24 +3,17 @@ using HaxeProxy.Runtime;
 using ModCore.Events.Interfaces.Game;
 using ModCore.Events.Interfaces.Mods;
 using ModCore.Mods;
-using ModCore.Modules;
-using ModCore.Plugins;
 using ModCore.Utilities;
 
-namespace ModCore.ModLoader.Default
+namespace ModCore.Modules.Internals.Mods
 {
-    [Plugin]
-    internal class SideResModLoader : PluginBase,
+    [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload)]
+    internal class SideResModLoader : CoreModule<SideResModLoader>,
         IOnRegisterModsType,
         IOnCollectedModInfo,
         IOnBeforeGameInit
     {
         private readonly List<string> resPaks = [];
-
-        protected override void Initialize()
-        {
-
-        }
 
         void IOnBeforeGameInit.OnBeforeGameInit()
         {

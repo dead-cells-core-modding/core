@@ -6,9 +6,9 @@ using ModCore.Storage;
 using Newtonsoft.Json.Linq;
 using System.Text;
 
-namespace ModCore.Modules
+namespace ModCore.Modules.Internals.Mods
 {
-    [CoreModule(CoreModuleAttribute.CoreModuleKind.Normal)]
+    [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload)]
     internal class ModLoader : CoreModule<ModLoader>,
         IOnAdvancedModuleInitializing
     {

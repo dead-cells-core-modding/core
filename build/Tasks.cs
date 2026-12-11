@@ -213,11 +213,6 @@ public sealed class BuildCoreTask : FrostingTask<BuildContext>
             Configuration = context.BuildConfiguration
         });
 
-        context.DotNetBuild(context.SourceRoot.Combine("ModCore.ModLoader.Default").FullPath, new DotNetBuildSettings
-        {
-            Configuration = context.BuildConfiguration
-        });
-
         if (context.CurrentOSPlatform == "win")
         {
             context.DotNetPublish(context.SourceRoot.Combine("SteamStartShell").FullPath, new DotNetPublishSettings

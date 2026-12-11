@@ -1,6 +1,7 @@
 using HashlinkNET.Bytecode;
 using HashlinkNET.Compiler.Data;
 using HashlinkNET.Compiler.Pseudocode;
+using Mono.Cecil;
 using MonoMod.Utils;
 
 namespace HashlinkNET.Compiler.Steps.Func
@@ -29,11 +30,24 @@ namespace HashlinkNET.Compiler.Steps.Func
         protected override IReadOnlyList<HlFunction> GetItems( IDataContainer container )
         {
             var functions = container.GetGlobalData<GlobalData>().Code.Functions;
+            var filter = container.GetGlobalData<CompileConfig>().PseudocodeFilter;
+
+            HlFunction[] selected;
+            if (filter == null)
+            {
+                selected = functions.ToArray();
+            }
+            else
+            {
+                selected = functions
+                    .Where(f => filter(container.GetData<MethodDefinition>(f), f))
+                    .ToArray();
+            }
+
             // Schedule the largest functions first (longest-processing-time
             // first) so the few huge functions do not form a serial tail.
-            var sorted = functions.ToArray();
-            Array.Sort(sorted, static ( a, b ) => b.Opcodes.Length.CompareTo(a.Opcodes.Length));
-            return sorted;
+            Array.Sort(selected, static ( a, b ) => b.Opcodes.Length.CompareTo(a.Opcodes.Length));
+            return selected;
         }
     }
 }

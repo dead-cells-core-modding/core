@@ -75,7 +75,9 @@ namespace HashlinkNET.Compiler.Steps.Func
                 // pseudocode steps. Without them (reference/proxy mode) the
                 // definition has no module, so referencing it would produce
                 // invalid metadata.
-                if (gdata.Config.GeneratePseudocode)
+                var config = gdata.Config;
+                if (config.GeneratePseudocode &&
+                    (config.PseudocodeFilter?.Invoke(md, item) ?? true))
                 {
                     CreateStaticWrapper(container, gdata, rdata, md, func, item.FunctionIndex);
                 }

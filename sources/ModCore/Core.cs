@@ -19,7 +19,6 @@ namespace ModCore
         private static bool init = false;
         public static readonly List<string> dllSearchPath = [
             Path.GetDirectoryName(typeof(Core).Assembly.Location)!,
-            FolderInfo.Plugins.FullPath,
             ];
         public static Config<CoreConfig> Config { get; } = new("modcore");
         public static string Version { get; } = typeof(Core).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ??

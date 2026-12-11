@@ -1,13 +1,12 @@
 using ModCore.Events.Interfaces.Game;
 using ModCore.Events.Interfaces.Mods;
 using ModCore.Mods;
-using ModCore.Plugins;
 using System.Reflection;
 
-namespace ModCore.ModLoader.Default
+namespace ModCore.Modules.Internals.Mods
 {
-    [Plugin()]
-    internal class DefaultModLoader : Module<DefaultModLoader>,
+    [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload)]
+    internal class DefaultModLoader : CoreModule<DefaultModLoader>,
         IOnRegisterModsType,
         IOnCollectedModInfo,
         IOnBeforeGameInit

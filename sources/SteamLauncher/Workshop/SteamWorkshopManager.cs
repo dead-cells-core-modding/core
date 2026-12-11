@@ -65,7 +65,7 @@ namespace SteamLauncher.Workshop
 
 
         /// <summary>
-        /// Categorizes Steam UGC subscriptions into mods and plugins, and sets corresponding environment variables
+        /// Collects Steam UGC mod subscriptions and sets the mod path environment variable.
         /// </summary>
         public async Task FindMods()
         {
@@ -108,7 +108,6 @@ namespace SteamLauncher.Workshop
             }
 
             List<string> mods = [];
-            List<string> plugins = [];
 
             foreach (var v in items)
             {
@@ -125,15 +124,11 @@ namespace SteamLauncher.Workshop
 
                     if (info["type"]?.ToString() == "plugin")
                     {
-                        plugins.Add(modPath);
+                        continue;
                     }
-                    else
-                    {
-                        mods.Add(modPath);
-                    }
+                    mods.Add(modPath);
                 }
             }
-            Environment.SetEnvironmentVariable("DCCM_EXTRA_PLUGINS_PATHS", string.Join(';', plugins));
             Environment.SetEnvironmentVariable("DCCM_EXTRA_MODS_PATHS", string.Join(';', mods));
         }
 
