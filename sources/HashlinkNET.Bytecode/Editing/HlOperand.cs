@@ -25,6 +25,7 @@ public sealed class HlOperand
     ///         <item><see cref="HlOperandKind.Register"/>, <see cref="HlOperandKind.Immediate"/>: an <see cref="int"/>.</item>
     ///         <item><see cref="HlOperandKind.Type"/>: an <see cref="HlType"/>.</item>
     ///         <item><see cref="HlOperandKind.Field"/>: an <see cref="HlObjField"/>.</item>
+    ///         <item><see cref="HlOperandKind.Proto"/>: an <see cref="HlObjProto"/>.</item>
     ///         <item><see cref="HlOperandKind.Function"/>: an <see cref="HlFunction"/>.</item>
     ///         <item><see cref="HlOperandKind.Global"/>: an <see cref="int"/> global index.</item>
     ///         <item><see cref="HlOperandKind.IntConstant"/>: an <see cref="int"/>.</item>
@@ -62,7 +63,7 @@ public sealed class HlOperand
     /// <summary>Creates a function operand.</summary>
     public static HlOperand Function( HlFunction function ) => new(HlOperandKind.Function, function);
     /// <summary>Creates a prototype (method) operand.</summary>
-    public static HlOperand Proto( int index ) => new(HlOperandKind.Proto, index, index);
+    public static HlOperand Proto( HlObjProto proto ) => new(HlOperandKind.Proto, proto, proto.PIndex);
     /// <summary>Creates a global operand.</summary>
     public static HlOperand Global( int index ) => new(HlOperandKind.Global, index, index);
     /// <summary>Creates an integer-constant operand.</summary>

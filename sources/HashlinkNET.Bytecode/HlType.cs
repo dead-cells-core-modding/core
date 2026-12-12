@@ -100,6 +100,11 @@ public class HlTypeFun
         Arguments = arguments;
         ReturnType = returnType;
     }
+
+    /// <summary>
+    ///     The <see cref="HlTypeWithFun"/> that owns this description, if known.
+    /// </summary>
+    public HlTypeWithFun? Owner { get; internal set; }
 }
 
 /// <summary>
@@ -127,6 +132,7 @@ public sealed class HlTypeWithFun : HlType
     public HlTypeWithFun( HlTypeKind kind, HlTypeFun functionDescription ) : base(kind)
     {
         FunctionDescription = functionDescription;
+        functionDescription.Owner = this;
     }
 }
 
@@ -136,6 +142,12 @@ public class HlObjField
 
     public HlTypeRef Type { get; set; }
     public int Index { get; set; }
+
+    /// <summary>
+    ///     The object type that declares this field, if known.
+    /// </summary>
+    public HlTypeObj? Obj { get; internal set; }
+
     public HlObjField( string name, HlTypeRef type, int index )
     {
         Name = name;
@@ -151,6 +163,11 @@ public class HlObjProto
     public int FIndex { get; set; }
 
     public int PIndex { get; set; }
+
+    /// <summary>
+    ///     The object type that declares this prototype, if known.
+    /// </summary>
+    public HlTypeObj? Obj { get; internal set; }
 
     public HlObjProto( string name, int fIndex, int pIndex )
     {
@@ -191,6 +208,11 @@ public class HlTypeObj
 
     public int GlobalValue { get; set; }
 
+    /// <summary>
+    ///     The <see cref="HlTypeWithObj"/> that owns this object description, if known.
+    /// </summary>
+    public HlTypeWithObj? Owner { get; internal set; }
+
     public HlTypeObj( string name, HlTypeRef? super, HlObjField[] fields,
         HlObjProto[] protos,
         BindingData[] bindings, int globalValue )
@@ -201,6 +223,101 @@ public class HlTypeObj
         Protos = protos;
         Bindings = bindings;
         GlobalValue = globalValue;
+    }
+
+    /// <summary>
+    ///     Gets the total number of fields, including inherited fields.
+    /// </summary>
+    public int TotalFieldCount {
+        get {
+            var count = Fields.Length;
+            if (Super?.Value is HlTypeWithObj super)
+            {
+                count += super.Obj.TotalFieldCount;
+            }
+            return count;
+        }
+    }
+
+    /// <summary>
+    ///     Finds a field by its flattened index (base fields first), matching
+    ///     <c>hl_obj_field_fetch</c>.
+    /// </summary>
+    /// <param name="fieldIndex">The flattened field index.</param>
+    /// <returns>The field, or <see langword="null"/> when the index is out of range.</returns>
+    public HlObjField? FindField( int fieldIndex )
+    {
+        if (fieldIndex < 0)
+        {
+            return null;
+        }
+
+        var super = Super?.Value as HlTypeWithObj;
+        var baseCount = super?.Obj.TotalFieldCount ?? 0;
+        if (fieldIndex < baseCount)
+        {
+            return super?.Obj.FindField(fieldIndex);
+        }
+
+        var index = fieldIndex - baseCount;
+        return index < Fields.Length ? Fields[index] : null;
+    }
+
+    /// <summary>
+    ///     Finds the flattened index of a field, searching inherited fields too.
+    /// </summary>
+    /// <param name="field">The field to find.</param>
+    /// <returns>The flattened field index, or <c>-1</c> when the field is not found.</returns>
+    public int FindFieldIndex( HlObjField field )
+    {
+        var super = Super?.Value as HlTypeWithObj;
+        var baseCount = super?.Obj.TotalFieldCount ?? 0;
+
+        for (var i = 0; i < Fields.Length; i++)
+        {
+            if (ReferenceEquals(Fields[i], field))
+            {
+                return baseCount + i;
+            }
+        }
+
+        return super?.Obj.FindFieldIndex(field) ?? -1;
+    }
+
+    /// <summary>
+    ///     Finds a prototype by its <c>pindex</c>, searching inherited prototypes too.
+    /// </summary>
+    /// <param name="pIndex">The prototype index.</param>
+    /// <returns>The prototype, or <see langword="null"/> when not found.</returns>
+    public HlObjProto? FindProto( int pIndex )
+    {
+        foreach (var proto in Protos)
+        {
+            if (proto.PIndex == pIndex)
+            {
+                return proto;
+            }
+        }
+
+        return Super?.Value is HlTypeWithObj super ? super.Obj.FindProto(pIndex) : null;
+    }
+
+    /// <summary>
+    ///     Finds a prototype by name, searching inherited prototypes too.
+    /// </summary>
+    /// <param name="name">The prototype name.</param>
+    /// <returns>The prototype, or <see langword="null"/> when not found.</returns>
+    public HlObjProto? FindProto( string name )
+    {
+        foreach (var proto in Protos)
+        {
+            if (proto.Name == name)
+            {
+                return proto;
+            }
+        }
+
+        return Super?.Value is HlTypeWithObj super ? super.Obj.FindProto(name) : null;
     }
 }
 
@@ -234,6 +351,7 @@ public sealed class HlTypeWithObj : HlType, IHlNamedType
     public HlTypeWithObj( HlTypeKind kind, HlTypeObj obj ) : base(kind)
     {
         Obj = obj;
+        obj.Owner = this;
     }
 }
 
@@ -275,6 +393,11 @@ public class HlTypeEnum
         Constructs = constructs;
         GlobalValue = globalValue;
     }
+
+    /// <summary>
+    ///     The <see cref="HlTypeWithEnum"/> that owns this enum description, if known.
+    /// </summary>
+    public HlTypeWithEnum? Owner { get; internal set; }
 }
 
 public sealed class HlTypeWithEnum : HlType, IHlNamedType
@@ -286,6 +409,7 @@ public sealed class HlTypeWithEnum : HlType, IHlNamedType
     public HlTypeWithEnum( HlTypeKind kind, HlTypeEnum @enum ) : base(kind)
     {
         Enum = @enum;
+        @enum.Owner = this;
     }
 }
 
@@ -297,6 +421,11 @@ public class HlTypeVirtual
     {
         Fields = fields;
     }
+
+    /// <summary>
+    ///     The <see cref="HlTypeWithVirtual"/> that owns this virtual description, if known.
+    /// </summary>
+    public HlTypeWithVirtual? Owner { get; internal set; }
 }
 
 public sealed class HlTypeWithVirtual : HlType
@@ -335,6 +464,7 @@ public sealed class HlTypeWithVirtual : HlType
     public HlTypeWithVirtual( HlTypeKind kind, HlTypeVirtual @virtual ) : base(kind)
     {
         Virtual = @virtual;
+        @virtual.Owner = this;
     }
 }
 

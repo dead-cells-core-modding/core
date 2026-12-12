@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Text;
 
 namespace HashlinkNET.Bytecode.Editing.LowLevel;
 
@@ -14,6 +13,7 @@ public sealed class HlRawFunctionPatcher
     private readonly HlTypeRef[] argumentRegisters;
     private readonly List<HlTypeRef> variables;
     private readonly List<HlRawInstruction> instructions;
+    private readonly HlConstantPoolCache constantPool;
 
     /// <summary>
     ///     Initializes a new patcher for the specified function.
@@ -42,6 +42,7 @@ public sealed class HlRawFunctionPatcher
         argumentRegisters = function.LocalVariables[..ArgumentCount];
         variables = [.. function.LocalVariables[ArgumentCount..]];
         instructions = ParseOpcodes(function.Opcodes);
+        constantPool = HlConstantPoolCache.For(Code);
     }
 
     /// <summary>
@@ -99,16 +100,7 @@ public sealed class HlRawFunctionPatcher
     /// </summary>
     /// <param name="value">The constant value.</param>
     /// <returns>The constant index.</returns>
-    public int AddInt( int value )
-    {
-        var index = Code.Ints.IndexOf(value);
-        if (index < 0)
-        {
-            index = Code.Ints.Count;
-            Code.Ints.Add(value);
-        }
-        return index;
-    }
+    public int AddInt( int value ) => constantPool.AddInt(value);
 
     /// <summary>
     ///     Adds a floating-point constant to the constant table (deduplicated) and
@@ -116,16 +108,7 @@ public sealed class HlRawFunctionPatcher
     /// </summary>
     /// <param name="value">The constant value.</param>
     /// <returns>The constant index.</returns>
-    public int AddFloat( double value )
-    {
-        var index = Code.Floats.IndexOf(value);
-        if (index < 0)
-        {
-            index = Code.Floats.Count;
-            Code.Floats.Add(value);
-        }
-        return index;
-    }
+    public int AddFloat( double value ) => constantPool.AddFloat(value);
 
     /// <summary>
     ///     Adds a string constant to the constant table (deduplicated) and returns
@@ -133,34 +116,7 @@ public sealed class HlRawFunctionPatcher
     /// </summary>
     /// <param name="value">The constant value.</param>
     /// <returns>The constant index.</returns>
-    public int AddString( string value )
-    {
-        var index = Code.Strings.IndexOf(value);
-        if (index < 0)
-        {
-            index = Code.Strings.Count;
-            Code.Strings.Add(value);
-            Code.StringLengths.Add(Encoding.UTF8.GetByteCount(value));
-        }
-        return index;
-    }
-
-    /// <summary>
-    ///     Adds a type to the type table (deduplicated) and returns its index.
-    /// </summary>
-    /// <param name="type">The type to add.</param>
-    /// <returns>The type index.</returns>
-    public int AddType( HlType type )
-    {
-        var index = Code.Types.IndexOf(type);
-        if (index < 0)
-        {
-            index = Code.Types.Count;
-            type.TypeIndex = index;
-            Code.Types.Add(type);
-        }
-        return index;
-    }
+    public int AddString( string value ) => constantPool.AddString(value);
 
     /// <summary>
     ///     Writes the edited body back into the function, recomputing branch

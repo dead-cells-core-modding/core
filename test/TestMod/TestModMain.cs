@@ -52,6 +52,13 @@ namespace TestMod
             var func = code.GetFunctionById(fidx.Index)
                 ?? throw new InvalidOperationException($"Hashlink function {fidx.Index} was not found.");
 
+            // Exercise the high-level patch API by round-tripping every function
+            // (create the patcher and apply it with no edits).
+            foreach (var function in code.Functions)
+            {
+                new HlFunctionPatcher(function).Apply();
+            }
+
             // Clear the body and replace it with:
             //   register0 = ModifiedSpecialValue;
             //   return register0;

@@ -93,7 +93,14 @@ public sealed class HlFunctionPatcher
     /// <summary>
     ///     Gets the editable instruction list of the function.
     /// </summary>
-    public IList<HlInstruction> Instructions => instructions;
+    public List<HlInstruction> Instructions => instructions;
+
+    /// <summary>
+    ///     Creates a cursor over the instruction list.
+    /// </summary>
+    /// <param name="index">The initial cursor index (-1 means before the first instruction).</param>
+    /// <returns>A new cursor.</returns>
+    public HlCursor CreateCursor( int index = -1 ) => new(instructions, index);
 
     /// <summary>
     ///     Adds an integer constant to the constant table (deduplicated) and returns
@@ -120,13 +127,6 @@ public sealed class HlFunctionPatcher
     public int AddString( string value ) => raw.AddString(value);
 
     /// <summary>
-    ///     Adds a type to the type table (deduplicated) and returns its index.
-    /// </summary>
-    /// <param name="type">The type to add.</param>
-    /// <returns>The type index.</returns>
-    public int AddType( HlType type ) => raw.AddType(type);
-
-    /// <summary>
     ///     Writes the edited instructions back into the function through the
     ///     low-level patcher, recomputing constant indices and branch offsets.
     /// </summary>
@@ -151,13 +151,7 @@ public sealed class HlFunctionPatcher
         {
             var instruction = instructions[i];
             var rawInstruction = (HlRawInstruction)rawInstructions[i];
-            var payloads = GetPayloads(instruction.Kind, instruction.Operands.Count);
-
-            rawInstruction.Operands.Clear();
-            for (var j = 0; j < instruction.Operands.Count; j++)
-            {
-                rawInstruction.Operands.Add(ToRawOperand(instruction, instruction.Operands[j], payloads, j, map));
-            }
+            WriteRawOperands(instruction, rawInstruction, map);
         }
 
         raw.Apply();
@@ -184,20 +178,118 @@ public sealed class HlFunctionPatcher
         {
             var rawInstruction = rawInstructions[i];
             var instruction = result[i];
-            var payloads = GetPayloads(rawInstruction.Kind, rawInstruction.OperandCount);
-
-            for (var j = 0; j < rawInstruction.OperandCount; j++)
-            {
-                instruction.Operands.Add(FromRawOperand(rawInstruction, rawInstruction.Operands[j], payloads, j, map));
-            }
-
+            ReadRawOperands(rawInstruction, instruction, map);
             instruction.Offset = i;
         }
 
         return result;
     }
 
-    private static HlOpCode.PayloadKind[] GetPayloads( HlOpcodeKind kind, int count )
+    /// <summary>
+    ///     Reads the raw operands of an instruction into its high-level operands,
+    ///     hiding the implicit count operand of variable-arity opcodes.
+    /// </summary>
+    private void ReadRawOperands(
+        HlRawInstruction rawInstruction,
+        HlInstruction instruction,
+        Dictionary<HlRawInstruction, HlInstruction> map )
+    {
+        var variable = TryGetVariableInfo(rawInstruction.Kind, out _, out var countIndex);
+        var rawPayloads = GetRawPayloads(rawInstruction.Kind, rawInstruction.OperandCount);
+
+        for (var r = 0; r < rawInstruction.OperandCount; r++)
+        {
+            if (variable && r == countIndex)
+            {
+                continue;
+            }
+
+            instruction.Operands.Add(FromRawOperand(rawInstruction, rawInstruction.Operands[r], rawPayloads, r, map));
+        }
+    }
+
+    /// <summary>
+    ///     Writes the high-level operands of an instruction into a raw instruction,
+    ///     reinserting the implicit count operand of variable-arity opcodes.
+    /// </summary>
+    private void WriteRawOperands(
+        HlInstruction instruction,
+        HlRawInstruction rawInstruction,
+        Dictionary<HlInstruction, HlRawInstruction> map )
+    {
+        var variable = TryGetVariableInfo(instruction.Kind, out var payloadCount, out var countIndex);
+        var highCount = instruction.Operands.Count;
+
+        if (!variable)
+        {
+            var fixedPayloads = GetRawPayloads(instruction.Kind, highCount);
+            rawInstruction.Operands.Clear();
+            for (var j = 0; j < highCount; j++)
+            {
+                rawInstruction.Operands.Add(ToRawOperand(instruction, instruction.Operands[j], fixedPayloads, j, map));
+            }
+            return;
+        }
+
+        var variableCount = highCount - (payloadCount - 1);
+        if (variableCount < 0)
+        {
+            throw new InvalidOperationException(
+                $"Opcode '{instruction.Kind}' expects at least {payloadCount - 1} operands but got {highCount}.");
+        }
+
+        var totalRaw = payloadCount + variableCount;
+        var rawPayloads = GetRawPayloads(instruction.Kind, totalRaw);
+
+        var highPayloads = new HlOpCode.PayloadKind[highCount];
+        for (var h = 0; h < highCount; h++)
+        {
+            highPayloads[h] = rawPayloads[h < countIndex ? h : h + 1];
+        }
+
+        // CallMethod counts the implicit type-provider register as an extra
+        // argument, so its count is one larger than the variable operand count.
+        var countValue = variableCount + (instruction.Kind == HlOpcodeKind.CallMethod ? 1 : 0);
+
+        rawInstruction.Operands.Clear();
+        var high = 0;
+        for (var r = 0; r < totalRaw; r++)
+        {
+            if (r == countIndex)
+            {
+                rawInstruction.Operands.Add(countValue);
+                continue;
+            }
+
+            rawInstruction.Operands.Add(ToRawOperand(instruction, instruction.Operands[high], highPayloads, high, map));
+            high++;
+        }
+    }
+
+    private static bool TryGetVariableInfo( HlOpcodeKind kind, out int payloadCount, out int countIndex )
+    {
+        var meta = HlOpCodes.OpCodes[(int)kind];
+        payloadCount = meta.Payloads.Length;
+        countIndex = -1;
+
+        if (meta.VariablePayload is null)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < meta.Payloads.Length; i++)
+        {
+            if (((int)meta.Payloads[i] & PayloadBaseMask) == PayloadVariableCount)
+            {
+                countIndex = i;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static HlOpCode.PayloadKind[] GetRawPayloads( HlOpcodeKind kind, int count )
     {
         var meta = HlOpCodes.OpCodes[(int)kind];
         var payloads = new HlOpCode.PayloadKind[count];
@@ -273,7 +365,9 @@ public sealed class HlFunctionPatcher
             HlOperandKind.Offset => new HlOperand(kind, null, raw),
             HlOperandKind.BytesConstant => HlOperand.BytesConstant(raw),
             HlOperandKind.EnumField => HlOperand.EnumField(raw),
-            HlOperandKind.Proto => HlOperand.Proto(raw),
+            HlOperandKind.Proto => ResolveProto(instruction, payloads, index, raw) is { } proto
+                ? HlOperand.Proto(proto)
+                : new HlOperand(kind, null, raw),
             HlOperandKind.VariableCount => HlOperand.VariableCount(raw),
             HlOperandKind.Immediate => HlOperand.Immediate(raw),
             _ => new HlOperand(kind, raw, raw),
@@ -290,7 +384,17 @@ public sealed class HlFunctionPatcher
         switch (operand.Kind)
         {
             case HlOperandKind.Type:
-                return operand.Value is HlType type ? raw.AddType(type) : operand.RawIndex;
+                if (operand.Value is HlType type)
+                {
+                    var typeIndex = type.TypeIndex;
+                    if ((uint)typeIndex >= (uint)Code.Types.Count || !ReferenceEquals(Code.Types[typeIndex], type))
+                    {
+                        throw new InvalidOperationException(
+                            $"Type '{type.GetShortName()}' does not belong to the function's bytecode file.");
+                    }
+                    return typeIndex;
+                }
+                return operand.RawIndex;
 
             case HlOperandKind.Function:
                 return operand.Value is HlFunction function ? function.FunctionIndex : operand.RawIndex;
@@ -302,6 +406,9 @@ public sealed class HlFunctionPatcher
 
             case HlOperandKind.Global:
                 return operand.Value is int globalIndex ? globalIndex : operand.RawIndex;
+
+            case HlOperandKind.Proto:
+                return operand.Value is HlObjProto proto ? proto.PIndex : operand.RawIndex;
 
             case HlOperandKind.IntConstant:
                 return operand.Value is int intValue ? raw.AddInt(intValue) : operand.RawIndex;
@@ -326,7 +433,6 @@ public sealed class HlFunctionPatcher
             case HlOperandKind.Immediate:
             case HlOperandKind.EnumField:
             case HlOperandKind.VariableCount:
-            case HlOperandKind.Proto:
             case HlOperandKind.BytesConstant:
             case HlOperandKind.None:
                 return operand.Value is int value ? value : operand.RawIndex;
@@ -371,6 +477,12 @@ public sealed class HlFunctionPatcher
     {
         var type = GetProviderTypeFromRaw(instruction, payloads, index);
         return type is null ? null : FindField(type, fieldIndex);
+    }
+
+    private HlObjProto? ResolveProto( HlRawInstruction instruction, HlOpCode.PayloadKind[] payloads, int index, int protoIndex )
+    {
+        var type = GetProviderTypeFromRaw(instruction, payloads, index);
+        return type is null ? null : FindProto(type, protoIndex);
     }
 
     private int GetFieldIndex( HlInstruction instruction, HlOpCode.PayloadKind[] payloads, int index, HlObjField field )
@@ -426,6 +538,11 @@ public sealed class HlFunctionPatcher
         return null;
     }
 
+    private static HlObjProto? FindProto( HlType type, int protoIndex )
+    {
+        return type is HlTypeWithObj obj ? obj.Obj.FindProto(protoIndex) : null;
+    }
+
     private static HlObjField? FindField( HlType type, int fieldIndex )
     {
         if (fieldIndex < 0)
@@ -440,32 +557,7 @@ public sealed class HlFunctionPatcher
                 : null;
         }
 
-        // Flatten the inheritance chain (base fields first), matching
-        // hl_obj_field_fetch.
-        var chain = new List<HlTypeWithObj>();
-        HlType? current = type;
-        while (current is HlTypeWithObj obj)
-        {
-            chain.Add(obj);
-            if (obj.Obj.Super is null)
-            {
-                break;
-            }
-            current = obj.Obj.Super.Value;
-        }
-
-        var offset = 0;
-        for (var i = chain.Count - 1; i >= 0; i--)
-        {
-            var fields = chain[i].Obj.Fields;
-            if (fieldIndex < offset + fields.Length)
-            {
-                return fields[fieldIndex - offset];
-            }
-            offset += fields.Length;
-        }
-
-        return null;
+        return type is HlTypeWithObj obj ? obj.Obj.FindField(fieldIndex) : null;
     }
 
     private static int FindFieldIndex( HlType type, HlObjField field )
@@ -482,32 +574,6 @@ public sealed class HlFunctionPatcher
             return -1;
         }
 
-        var chain = new List<HlTypeWithObj>();
-        HlType? current = type;
-        while (current is HlTypeWithObj obj)
-        {
-            chain.Add(obj);
-            if (obj.Obj.Super is null)
-            {
-                break;
-            }
-            current = obj.Obj.Super.Value;
-        }
-
-        var offset = 0;
-        for (var i = chain.Count - 1; i >= 0; i--)
-        {
-            var fields = chain[i].Obj.Fields;
-            for (var j = 0; j < fields.Length; j++)
-            {
-                if (ReferenceEquals(fields[j], field))
-                {
-                    return offset + j;
-                }
-            }
-            offset += fields.Length;
-        }
-
-        return -1;
+        return type is HlTypeWithObj obj ? obj.Obj.FindFieldIndex(field) : -1;
     }
 }

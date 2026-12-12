@@ -183,7 +183,10 @@ public unsafe ref struct HlBinaryReader
                             name: fieldName,
                             type: code.GetHlTypeRef(ReadIndex()),
                             i
-                        );
+                        )
+                        {
+                            Obj = obj
+                        };
                     }
 
                     for (var i = 0; i < nProtos; i++)
@@ -194,7 +197,10 @@ public unsafe ref struct HlBinaryReader
                             name: protoName,
                             fIndex: ReadUIndex(),
                             pIndex: ReadIndex()
-                        );
+                        )
+                        {
+                            Obj = obj
+                        };
 
                     }
 

@@ -185,6 +185,42 @@ public sealed class HlCode
     }
 
     /// <summary>
+    ///     Finds a named type from this binary file.
+    /// </summary>
+    /// <param name="name">The full name of the type.</param>
+    /// <returns>The type, or <see langword="null"/> when not found.</returns>
+    public HlType? FindType( string name )
+    {
+        foreach (var type in Types)
+        {
+            if (type is IHlNamedType named && named.Name == name)
+            {
+                return type;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    ///     Finds a prototype (method) by name across all object types.
+    /// </summary>
+    /// <param name="name">The prototype name.</param>
+    /// <returns>The prototype, or <see langword="null"/> when not found.</returns>
+    public HlObjProto? FindProto( string name )
+    {
+        foreach (var type in Types)
+        {
+            if (type is HlTypeWithObj obj && obj.Obj.FindProto(name) is { } proto)
+            {
+                return proto;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     ///     Serializes this bytecode file into a newly allocated byte array.
     /// </summary>
     /// <returns>The serialized <c>HLB</c> data.</returns>
