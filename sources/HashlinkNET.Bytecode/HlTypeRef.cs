@@ -13,6 +13,16 @@ public sealed class HlTypeRef
     /// </summary>
     public HlType Value => code.GetHlType(typeId);
 
+    /// <summary>
+    ///     The bytecode file this reference belongs to.
+    /// </summary>
+    public HlCode Code => code;
+
+    /// <summary>
+    ///     The index of the referenced type.
+    /// </summary>
+    public int TypeIndex => typeId;
+
     public HlTypeRef( int typeId, HlCode code )
     {
         this.typeId = typeId;

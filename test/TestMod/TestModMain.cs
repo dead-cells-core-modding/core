@@ -1,4 +1,5 @@
 ﻿using HashlinkNET.Bytecode;
+using HashlinkNET.Bytecode.Editing;
 using HaxeProxy.Runtime;
 using HaxeProxy.Runtime.Internals;
 using ModCore.Events.Interfaces.VM;
@@ -51,38 +52,17 @@ namespace TestMod
             var func = code.GetFunctionById(fidx.Index)
                 ?? throw new InvalidOperationException($"Hashlink function {fidx.Index} was not found.");
 
-            var intIndex = code.Ints.IndexOf(ModifiedSpecialValue);
-            if (intIndex < 0)
-            {
-                intIndex = code.Ints.Count;
-                code.Ints.Add(ModifiedSpecialValue);
-            }
-
             // Clear the body and replace it with:
-            //   register0 = ints[intIndex];
+            //   register0 = ModifiedSpecialValue;
             //   return register0;
-            func.Opcodes =
-            [
-                new HlOpcode(HlOpcodeKind.Int, 0, intIndex),
-                new HlOpcode(HlOpcodeKind.Ret, 0),
-            ];
-
-            // The debug info and assignments are sized to the original opcode
-            // count, so they must be regenerated to match the new body or the
-            // re-serialized stream would be misaligned.
-            if (code.HasDebug)
-            {
-                var file = func.Debug is { Length: > 0 } debug
-                    ? debug[0].FileName
-                    : code.DebugFiles.FirstOrDefault();
-                var line = func.Debug is { Length: > 0 } debug2 ? debug2[0].Line : 0;
-                func.Debug =
-                [
-                    new HlFunDebug(file, line),
-                    new HlFunDebug(file, line),
-                ];
-                func.Assigns = [];
-            }
+            var patch = new HlFunctionPatcher(func);
+            patch.Instructions.Clear();
+            patch.Instructions.Add(new HlInstruction(
+                HlOpcodeKind.Int,
+                HlOperand.Register(0),
+                HlOperand.IntConstant(ModifiedSpecialValue)));
+            patch.Instructions.Add(new HlInstruction(HlOpcodeKind.Ret, HlOperand.Register(0)));
+            patch.Apply();
 
             ModifiedPseudocodeMethod = method;
             ModifiedFunctionIndex = fidx.Index;

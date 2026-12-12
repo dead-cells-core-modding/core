@@ -13,9 +13,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="HashlinkNET.Bytecode">
+    <ProjectReference Include="..\..\sources\HashlinkNET.Bytecode\HashlinkNET.Bytecode.csproj">
       <Private>false</Private>
-    </Reference>
+    </ProjectReference>
   </ItemGroup>
 
 </Project>
