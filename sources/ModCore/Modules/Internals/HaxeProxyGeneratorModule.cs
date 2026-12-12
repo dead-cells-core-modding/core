@@ -97,6 +97,8 @@ namespace ModCore.Modules.Internals
             {
                 EventSystem.BroadcastEvent<IOnModifyingHlCode, HlCode>(code);
                 data = code.ToBytes();
+
+                File.WriteAllBytes(FolderInfo.Cache.GetFilePath("hlboot.patched.dat"), data);
             }
 
             GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
