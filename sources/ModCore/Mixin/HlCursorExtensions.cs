@@ -14,8 +14,8 @@ namespace ModCore.Mixin
         ///     The call is emitted as a dynamic closure invocation: a <c>dyn</c> global
         ///     is added to hold the closure, a <c>dyn</c> register loads it, and
         ///     <c>CallClosure</c> invokes it with the (dynamically converted) arguments.
-        ///     Non-dynamic return values are converted with the matching opcode. The
-        ///     closure is written into the global when advanced modules initialize.
+        ///     Non-dynamic return values are unboxed from the result with <c>SafeCast</c>.
+        ///     The closure is written into the global when advanced modules initialize.
         ///     </para>
         /// </summary>
         /// <param name="cursor">The cursor at which to insert the call.</param>
@@ -117,7 +117,7 @@ namespace ModCore.Mixin
             if (convert)
             {
                 cursor.Emit(
-                    GetConversionOpcode(outputType!),
+                    HlOpcodeKind.SafeCast,
                     HlOperand.Register(outputRegister),
                     HlOperand.Register(callDestination));
             }
@@ -169,16 +169,6 @@ namespace ModCore.Mixin
 
             throw new ArgumentOutOfRangeException(
                 nameof(register), register, "The register does not exist on the function.");
-        }
-
-        private static HlOpcodeKind GetConversionOpcode( HlType type )
-        {
-            return type.Kind switch
-            {
-                HlTypeKind.I32 or HlTypeKind.UI8 or HlTypeKind.UI16 or HlTypeKind.Bool => HlOpcodeKind.ToInt,
-                HlTypeKind.F32 or HlTypeKind.F64 => HlOpcodeKind.ToSFloat,
-                _ => HlOpcodeKind.SafeCast,
-            };
         }
     }
 }

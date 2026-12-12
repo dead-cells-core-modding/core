@@ -3,6 +3,7 @@ using HashlinkNET.Bytecode.Editing;
 using HaxeProxy.Runtime;
 using HaxeProxy.Runtime.Internals;
 using ModCore.Events.Interfaces.VM;
+using ModCore.Mixin;
 using ModCore.Mods;
 using System.Reflection;
 
@@ -27,6 +28,11 @@ namespace TestMod
         /// </summary>
         public static int ModifiedFunctionIndex { get; private set; }
 
+        /// <summary>
+        /// Incremented by the injector called from the rewritten function.
+        /// </summary>
+        public static int InjectCount;
+
         public override void Initialize()
         {
             Ref<int> a = Ref<int>.In(32);
@@ -37,20 +43,15 @@ namespace TestMod
         {
             // GameProxy is already loaded at this point, so the HashlinkFIndex of
             // the fixed target method can be read from its generated type.
-            var asm = AppDomain.CurrentDomain.GetAssemblies()
-                .FirstOrDefault(a => a.GetName().Name == "GameProxy");
-            var method = asm?.GetType("dc.pow._CollectorSpin")
-                ?.GetMethod("s_getTierDamage",
-                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+            var method = typeof(dc.pow._CollectorSpin).GetMethod(
+                nameof(dc.pow._CollectorSpin.s_getTierDamage),
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
 
             if (method?.GetCustomAttribute<HashlinkFIndexAttribute>() is not { } fidx)
             {
                 throw new InvalidOperationException(
                     "The fixed test function 'dc.pow._CollectorSpin.s_getTierDamage' was not found in GameProxy.");
             }
-
-            var func = code.GetFunctionById(fidx.Index)
-                ?? throw new InvalidOperationException($"Hashlink function {fidx.Index} was not found.");
 
             // Exercise the high-level patch API by round-tripping every function
             // (create the patcher and apply it with no edits).
@@ -59,20 +60,30 @@ namespace TestMod
                 new HlFunctionPatcher(function).Apply();
             }
 
-            // Clear the body and replace it with:
-            //   register0 = ModifiedSpecialValue;
-            //   return register0;
-            var patch = new HlFunctionPatcher(func);
-            patch.Instructions.Clear();
-            patch.Instructions.Add(new HlInstruction(
-                HlOpcodeKind.Int,
-                HlOperand.Register(0),
-                HlOperand.IntConstant(ModifiedSpecialValue)));
-            patch.Instructions.Add(new HlInstruction(HlOpcodeKind.Ret, HlOperand.Register(0)));
-            patch.Apply();
+            // Overwrite the target through the mixin API: the body is replaced with
+            // a call to the overwrite method (emitted as a dynamic closure call).
+            HlMixin.Apply(code, typeof(OverwriteMixin));
+
+            // Inject a call at the head of the (already overwritten) target to
+            // exercise the injector path.
+            HlMixin.Apply(code, typeof(InjectMixin));
 
             ModifiedPseudocodeMethod = method;
             ModifiedFunctionIndex = fidx.Index;
+        }
+
+        [HlMixin(typeof(dc.pow._CollectorSpin))]
+        private static class OverwriteMixin
+        {
+            [HlOverwrite(nameof(dc.pow._CollectorSpin.s_getTierDamage))]
+            public static int GetTierDamage() => ModifiedSpecialValue;
+        }
+
+        [HlMixin(typeof(dc.pow._CollectorSpin))]
+        private static class InjectMixin
+        {
+            [HlInject(nameof(dc.pow._CollectorSpin.s_getTierDamage), At = HlInjectionPoint.Head)]
+            public static void OnGetTierDamage() => InjectCount++;
         }
     }
 }

@@ -35,6 +35,7 @@ namespace TestRunner
             var del = function.CreateDelegate<Func<int>>();
 
             Assert.Equal(TestModMain.ModifiedSpecialValue, del());
+            Assert.True(TestModMain.InjectCount >= 1);
         }
     }
 }
