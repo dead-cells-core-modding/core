@@ -110,7 +110,7 @@ namespace TestRunner
             var original = typeof(Bounds).GetMethod(nameof(Bounds.load));
             var patcher = original.GetMethodPatcher();
 
-            Assert.True(patcher is PseudocodeMethodPatcher);
+            Assert.True(patcher is HashlinkFunctionPatcher);
 
             var b1 = new Bounds();
 
@@ -142,7 +142,7 @@ namespace TestRunner
             var original = typeof(Bounds).GetMethod(nameof(Bounds.load));
             var patcher = original.GetMethodPatcher();
 
-            Assert.True(patcher is PseudocodeMethodPatcher);
+            Assert.True(patcher is HashlinkFunctionPatcher);
 
             var b1 = new Bounds();
             b1.load(new());
@@ -153,7 +153,7 @@ namespace TestRunner
 
             b1.load(new());
 
-            Assert.Equal(54250, b1.xMin);
+            Assert.Equal(666, b1.xMin);
             Assert.Equal(749, b1.yMin);
             Assert.Equal(123, b1.yMax);
 
@@ -203,7 +203,7 @@ namespace TestRunner
             try
             {
                 var original = typeof(Bounds).GetMethod(nameof(Bounds.load));
-                Assert.True(original.GetMethodPatcher() is PseudocodeMethodPatcher);
+                Assert.True(original.GetMethodPatcher() is HashlinkFunctionPatcher);
 
                 var b1 = new Bounds();
                 b1.load(new());
