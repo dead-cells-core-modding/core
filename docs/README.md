@@ -22,6 +22,7 @@ talks to the Hashlink VM, and how to extend events, hooks, and bytecode patches.
 | 8 | [08-native-interop.md](08-native-interop.md) | Native bridge, TinyCC/AsmAssembler, cross-boundary exceptions |
 | 9 | [09-mod-loading-and-storage.md](09-mod-loading-and-storage.md) | Mod loading, Config, SaveData, Hxbit |
 | 10 | [10-lifecycle-reference.md](10-lifecycle-reference.md) | Lifecycle timeline and event reference |
+| 11 | [11-framework-comparison.md](11-framework-comparison.md) | Comparison with other HashLink modding frameworks (hlmod, HLX) |
 
 ## Glossary
 
