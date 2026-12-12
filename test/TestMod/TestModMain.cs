@@ -1,5 +1,6 @@
 ﻿using HashlinkNET.Bytecode;
 using HashlinkNET.Bytecode.Editing;
+using HashlinkNET.Bytecode.Editing.LowLevel;
 using HaxeProxy.Runtime;
 using HaxeProxy.Runtime.Internals;
 using ModCore.Events.Interfaces.VM;
@@ -43,6 +44,16 @@ namespace TestMod
         /// </summary>
         public static bool LocalCaptured;
 
+        /// <summary>
+        /// Set when the cursor-based patch ran and was auto-applied.
+        /// </summary>
+        public static bool CursorPatchApplied;
+
+        /// <summary>
+        /// Set when the low-level patch ran and was auto-applied.
+        /// </summary>
+        public static bool RawPatchApplied;
+
         public override void Initialize()
         {
             Ref<int> a = Ref<int>.In(32);
@@ -83,6 +94,9 @@ namespace TestMod
             // Inject at RETURN: rewrite the return value and capture a local.
             HlMixin.Apply(code, typeof(ReturnMixin));
 
+            // Take a raw editor over the function; the patcher is auto-applied.
+            HlMixin.Apply(code, typeof(PatchMixin));
+
             ModifiedPseudocodeMethod = method;
             ModifiedFunctionIndex = fidx.Index;
         }
@@ -116,6 +130,16 @@ namespace TestMod
 
             [HlInject(nameof(dc.pow._CollectorSpin.s_getTierDamage), At = HlInjectionPoint.Return)]
             public static void CaptureLocal( [HlRegister(0)] int local ) => LocalCaptured = true;
+        }
+
+        [HlMixin(typeof(dc.pow._CollectorSpin))]
+        private static class PatchMixin
+        {
+            [HlPatch(nameof(dc.pow._CollectorSpin.s_getTierDamage))]
+            public static void PatchCursor( HlCursor cursor ) => CursorPatchApplied = true;
+
+            [HlPatch(nameof(dc.pow._CollectorSpin.s_getTierDamage))]
+            public static void PatchRaw( HlRawFunctionPatcher patcher ) => RawPatchApplied = true;
         }
     }
 }

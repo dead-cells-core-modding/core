@@ -38,6 +38,8 @@ namespace TestRunner
             Assert.True(TestModMain.InjectCount >= 1);
             Assert.True(TestModMain.CallInjectCount >= 1);
             Assert.True(TestModMain.LocalCaptured);
+            Assert.True(TestModMain.CursorPatchApplied);
+            Assert.True(TestModMain.RawPatchApplied);
         }
     }
 }

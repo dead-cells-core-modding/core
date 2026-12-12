@@ -1,5 +1,6 @@
 using HashlinkNET.Bytecode;
 using HashlinkNET.Bytecode.Editing;
+using HashlinkNET.Bytecode.Editing.LowLevel;
 using HaxeProxy.Runtime.Internals;
 using System.Diagnostics;
 using System.Linq.Expressions;
@@ -10,7 +11,8 @@ namespace ModCore.Mixin
     /// <summary>
     ///     Applies Minecraft-style mixins to HashLink bytecode. A mixin is a
     ///     <see cref="Type"/> whose static methods are annotated with
-    ///     <see cref="HlInjectAttribute"/> or <see cref="HlOverwriteAttribute"/>.
+    ///     <see cref="HlInjectAttribute"/>, <see cref="HlOverwriteAttribute"/> or
+    ///     <see cref="HlPatchAttribute"/>.
     ///     Targets are resolved from the loaded <c>GameProxy</c> assembly through
     ///     <see cref="HashlinkFIndexAttribute"/>, so this must run after
     ///     <c>GameProxy</c> has been loaded (for example during
@@ -27,8 +29,8 @@ namespace ModCore.Mixin
             BindingFlags.Static | BindingFlags.Instance;
 
         /// <summary>
-        ///     Applies every injector and overwrite declared on <paramref name="mixinType"/>
-        ///     to <paramref name="code"/>.
+        ///     Applies every injector, overwrite and patch declared on
+        ///     <paramref name="mixinType"/> to <paramref name="code"/>.
         /// </summary>
         /// <param name="code">The bytecode to patch.</param>
         /// <param name="mixinType">The mixin type.</param>
@@ -48,15 +50,17 @@ namespace ModCore.Mixin
             {
                 var inject = method.GetCustomAttribute<HlInjectAttribute>(false);
                 var overwrite = method.GetCustomAttribute<HlOverwriteAttribute>(false);
-                if (inject is null && overwrite is null)
+                var patch = method.GetCustomAttribute<HlPatchAttribute>(false);
+                if (inject is null && overwrite is null && patch is null)
                 {
                     continue;
                 }
 
-                if (inject is not null && overwrite is not null)
+                var attributeCount = (inject is null ? 0 : 1) + (overwrite is null ? 0 : 1) + (patch is null ? 0 : 1);
+                if (attributeCount > 1)
                 {
                     throw new InvalidOperationException(
-                        $"Mixin method '{mixinType.Name}.{method.Name}' cannot be both an injector and an overwrite.");
+                        $"Mixin method '{mixinType.Name}.{method.Name}' has conflicting mixin attributes.");
                 }
 
                 if (!method.IsStatic)
@@ -65,21 +69,28 @@ namespace ModCore.Mixin
                         $"Mixin method '{mixinType.Name}.{method.Name}' must be static.");
                 }
 
-                var targetClrType = overwrite?.Target ?? inject?.Target ?? mixin?.Target;
-                var targetTypeName = overwrite?.TargetType ?? inject?.TargetType ?? mixin?.TargetType;
-                var targetMethodName = overwrite?.TargetMethod ?? inject?.TargetMethod ?? method.Name;
-                var fIndex = overwrite?.FIndex ?? inject?.FIndex ?? -1;
+                var targetClrType = overwrite?.Target ?? inject?.Target ?? patch?.Target ?? mixin?.Target;
+                var targetTypeName = overwrite?.TargetType ?? inject?.TargetType ?? patch?.TargetType ?? mixin?.TargetType;
+                var targetMethodName = overwrite?.TargetMethod ?? inject?.TargetMethod ?? patch?.TargetMethod ?? method.Name;
+                var fIndex = overwrite?.FIndex ?? inject?.FIndex ?? patch?.FIndex ?? -1;
 
                 var function = ResolveFunction(code, gameProxy, targetClrType, targetTypeName, targetMethodName, fIndex);
-                var callback = CreateCallback(method);
 
-                if (overwrite is not null)
+                if (patch is not null)
                 {
-                    ApplyOverwrite(function, method, callback);
+                    ApplyPatch(function, method);
                 }
                 else
                 {
-                    ApplyInject(function, method, callback, inject!);
+                    var callback = CreateCallback(method);
+                    if (overwrite is not null)
+                    {
+                        ApplyOverwrite(function, method, callback);
+                    }
+                    else
+                    {
+                        ApplyInject(function, method, callback, inject!);
+                    }
                 }
             }
         }
@@ -166,6 +177,49 @@ namespace ModCore.Mixin
 
             types[^1] = method.ReturnType;
             return method.CreateDelegate(Expression.GetDelegateType(types));
+        }
+
+        private static void ApplyPatch( HlFunction function, MethodInfo mixinMethod )
+        {
+            if (mixinMethod.ReturnType != typeof(void))
+            {
+                throw new InvalidOperationException(
+                    $"Patch method '{mixinMethod.Name}' must return void.");
+            }
+
+            var parameters = mixinMethod.GetParameters();
+            if (parameters.Length != 1)
+            {
+                throw new InvalidOperationException(
+                    $"Patch method '{mixinMethod.Name}' must take exactly one editor parameter.");
+            }
+
+            var parameterType = parameters[0].ParameterType;
+
+            if (parameterType == typeof(HlCursor))
+            {
+                var patcher = new HlFunctionPatcher(function);
+                mixinMethod.Invoke(null, [patcher.CreateCursor()]);
+                patcher.Apply();
+            }
+            else if (parameterType == typeof(HlFunctionPatcher))
+            {
+                var patcher = new HlFunctionPatcher(function);
+                mixinMethod.Invoke(null, [patcher]);
+                patcher.Apply();
+            }
+            else if (parameterType == typeof(HlRawFunctionPatcher))
+            {
+                var patcher = new HlRawFunctionPatcher(function);
+                mixinMethod.Invoke(null, [patcher]);
+                patcher.Apply();
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"Patch method '{mixinMethod.Name}' parameter must be HlCursor, " +
+                    "HlFunctionPatcher or HlRawFunctionPatcher.");
+            }
         }
 
         private static void ApplyOverwrite( HlFunction function, MethodInfo mixinMethod, Delegate callback )
