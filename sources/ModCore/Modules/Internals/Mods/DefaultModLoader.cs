@@ -11,11 +11,13 @@ namespace ModCore.Modules.Internals.Mods
     internal class DefaultModLoader : CoreModule<DefaultModLoader>,
         IOnRegisterModsType,
         IOnCollectedModInfo,
+        IOnGameProxyLoaded,
         IOnBeforeGameInit,
         IOnInjectingGameProxyMetadata,
         IOnConfiguringGameProxyCompiler
     {
         private readonly List<DefaultModInfo> mods = [];
+        private readonly List<ModBase> modInstances = [];
         private HashSet<string>? pseudocodeSet = [];
 
         void IOnCollectedModInfo.OnCollectedModInfo( ModInfo info )
@@ -40,26 +42,28 @@ namespace ModCore.Modules.Internals.Mods
             }
         }
 
-        void IOnBeforeGameInit.OnBeforeGameInit()
+        void IOnGameProxyLoaded.OnGameProxyLoaded()
         {
-
-            foreach (var v in mods)
+            // GameProxy is now loaded, so mods whose types reference it can be
+            // constructed. Doing it here registers their event receivers before
+            // IOnModifyingHlCode is raised. Initialize() still waits for
+            // IOnBeforeGameInit, when the Hashlink VM is ready.
+            foreach (var dinfo in mods)
             {
                 try
                 {
-                    if (v.LoadedAssemblies.Count == 0)
+                    if (dinfo.LoadedAssemblies.Count == 0)
                     {
                         continue;
                     }
-                    Logger.Information("Loading mod: {name} {version}", v.Name, v.Version);
-                    var mt = v.MainModType;
+                    var mt = dinfo.MainModType;
                     if (string.IsNullOrEmpty(mt))
                     {
-                        Logger.Information("Loaded as library");
+                        Logger.Information("Loaded as library: {name}", dinfo.Name);
                         continue;
                     }
                     Type? type = null;
-                    foreach (var a in v.LoadedAssemblies)
+                    foreach (var a in dinfo.LoadedAssemblies)
                     {
                         type = a.GetType(mt, false, true);
                         if (type != null)
@@ -75,8 +79,23 @@ namespace ModCore.Modules.Internals.Mods
                     {
                         throw new InvalidOperationException("Main type does not inherit from ModBase");
                     }
-                    Logger.Information("Constructing mod instance");
-                    var mod = (ModBase)Activator.CreateInstance(type, v)!;
+                    Logger.Information("Constructing mod instance: {name}", dinfo.Name);
+                    modInstances.Add((ModBase)Activator.CreateInstance(type, dinfo)!);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, "Unable to load mod");
+                }
+            }
+        }
+
+        void IOnBeforeGameInit.OnBeforeGameInit()
+        {
+            foreach (var mod in modInstances)
+            {
+                try
+                {
+                    Logger.Information("Loading mod: {name} {version}", mod.Info.Name, mod.Info.Version);
                     mod.Initialize();
                     Logger.Information("Loading mod completed");
                 }

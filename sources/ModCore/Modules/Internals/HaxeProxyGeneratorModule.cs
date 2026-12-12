@@ -86,6 +86,11 @@ namespace ModCore.Modules.Internals
 
             Logger.Information("Loading Haxe Proxy Assembly from {path}", proxyAssembly.Location);
 
+            // The proxy is now loaded, so mods can be constructed (their types
+            // may depend on GameProxy) and register their receivers before the
+            // bytecode is read into the VM.
+            EventSystem.BroadcastEvent<IOnGameProxyLoaded>();
+
             // Allow mods to patch the parsed bytecode after the GameProxy has
             // been generated, so the proxy keeps matching the original shape.
             if (EventSystem.FindReceivers<IOnModifyingHlCode>().Any())

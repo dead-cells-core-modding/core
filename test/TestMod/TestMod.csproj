@@ -12,4 +12,10 @@
     <PackageReference Include="DeadCellsCoreModding.MDK" Version="1.0.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="HashlinkNET.Bytecode">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
 </Project>

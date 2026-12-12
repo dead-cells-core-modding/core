@@ -10,14 +10,14 @@ namespace ModCore.Modules.Internals.Mods
 {
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload)]
     internal class ModLoader : CoreModule<ModLoader>,
-        IOnAdvancedModuleInitializing
+        IOnCoreModuleInitializing
     {
         private readonly CacheFile lastLoadedExtraMods = new("last_load_extra_mods_paths");
         public const string MODINFO_NAME = "modinfo.json";
         public override int Priority => ModulePriorities.ModLoader;
         public readonly Dictionary<string, ModInfo> modInfos = [];
 
-        void IOnAdvancedModuleInitializing.OnAdvancedModuleInitializing()
+        void IOnCoreModuleInitializing.OnCoreModuleInitializing()
         {
             Logger.Information("Registering mods type");
             Dictionary<string, Type> modsType = [];
