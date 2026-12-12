@@ -53,5 +53,20 @@ namespace ModCore.Mixin
         ///     Gets or sets the position at which the injector is called.
         /// </summary>
         public HlInjectionPoint At { get; set; } = HlInjectionPoint.Head;
+
+        /// <summary>
+        ///     Gets or sets an optional call/field name filter for
+        ///     <see cref="HlInjectionPoint.BeforeCall"/>, <see cref="HlInjectionPoint.AfterCall"/>,
+        ///     <see cref="HlInjectionPoint.BeforeField"/> and <see cref="HlInjectionPoint.AfterField"/>.
+        ///     When <see langword="null"/>, every matching instruction is used.
+        /// </summary>
+        public string? SiteTarget { get; set; }
+
+        /// <summary>
+        ///     Gets or sets the zero-based index of the injection site to use when
+        ///     <see cref="At"/> matches multiple instructions. A negative value selects
+        ///     every match.
+        /// </summary>
+        public int Ordinal { get; set; } = -1;
     }
 }

@@ -33,6 +33,16 @@ namespace TestMod
         /// </summary>
         public static int InjectCount;
 
+        /// <summary>
+        /// Incremented by the call-site injector.
+        /// </summary>
+        public static int CallInjectCount;
+
+        /// <summary>
+        /// Set when the injector captured a local register.
+        /// </summary>
+        public static bool LocalCaptured;
+
         public override void Initialize()
         {
             Ref<int> a = Ref<int>.In(32);
@@ -64,9 +74,14 @@ namespace TestMod
             // a call to the overwrite method (emitted as a dynamic closure call).
             HlMixin.Apply(code, typeof(OverwriteMixin));
 
-            // Inject a call at the head of the (already overwritten) target to
-            // exercise the injector path.
+            // Inject before every call site of the rewritten body.
+            HlMixin.Apply(code, typeof(CallSiteMixin));
+
+            // Inject a call at the head of the (already overwritten) target.
             HlMixin.Apply(code, typeof(InjectMixin));
+
+            // Inject at RETURN: rewrite the return value and capture a local.
+            HlMixin.Apply(code, typeof(ReturnMixin));
 
             ModifiedPseudocodeMethod = method;
             ModifiedFunctionIndex = fidx.Index;
@@ -80,10 +95,27 @@ namespace TestMod
         }
 
         [HlMixin(typeof(dc.pow._CollectorSpin))]
+        private static class CallSiteMixin
+        {
+            [HlInject(nameof(dc.pow._CollectorSpin.s_getTierDamage), At = HlInjectionPoint.BeforeCall)]
+            public static void BeforeCall() => CallInjectCount++;
+        }
+
+        [HlMixin(typeof(dc.pow._CollectorSpin))]
         private static class InjectMixin
         {
             [HlInject(nameof(dc.pow._CollectorSpin.s_getTierDamage), At = HlInjectionPoint.Head)]
             public static void OnGetTierDamage() => InjectCount++;
+        }
+
+        [HlMixin(typeof(dc.pow._CollectorSpin))]
+        private static class ReturnMixin
+        {
+            [HlInject(nameof(dc.pow._CollectorSpin.s_getTierDamage), At = HlInjectionPoint.Return)]
+            public static int ModifyReturn( [HlReturn] int value ) => value + 1;
+
+            [HlInject(nameof(dc.pow._CollectorSpin.s_getTierDamage), At = HlInjectionPoint.Return)]
+            public static void CaptureLocal( [HlRegister(0)] int local ) => LocalCaptured = true;
         }
     }
 }

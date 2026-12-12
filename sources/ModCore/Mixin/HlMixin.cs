@@ -79,7 +79,7 @@ namespace ModCore.Mixin
                 }
                 else
                 {
-                    ApplyInject(function, method, callback, inject!.At);
+                    ApplyInject(function, method, callback, inject!);
                 }
             }
         }
@@ -189,7 +189,7 @@ namespace ModCore.Mixin
                     $"{(targetReturnsValue ? "a value" : "void")} to match the target method.");
             }
 
-            var arguments = BuildArguments(patcher, parameterCount);
+            var arguments = BuildArguments(patcher, mixinMethod, -1);
             patcher.Instructions.Clear();
             var cursor = patcher.CreateCursor();
 
@@ -202,76 +202,268 @@ namespace ModCore.Mixin
             }
 
             cursor.EmitCall(callback, arguments, output);
-            patcher.Instructions.Add(output is null
-                ? new HlInstruction(HlOpcodeKind.Ret)
-                : new HlInstruction(HlOpcodeKind.Ret, output));
+
+            // Ret always carries a register operand in HL bytecode; void methods ignore it.
+            patcher.Instructions.Add(new HlInstruction(HlOpcodeKind.Ret, output ?? HlOperand.Register(0)));
 
             patcher.Apply();
         }
+
+        private readonly record struct InjectionSite( int InsertIndex, int InstructionIndex );
 
         private static void ApplyInject(
             HlFunction function,
             MethodInfo mixinMethod,
             Delegate callback,
-            HlInjectionPoint at )
+            HlInjectAttribute inject )
         {
-            if (mixinMethod.ReturnType != typeof(void))
+            var at = inject.At;
+            var modifiesReturn = at is HlInjectionPoint.Return or HlInjectionPoint.Tail
+                && mixinMethod.ReturnType != typeof(void);
+
+            if (mixinMethod.ReturnType != typeof(void) && !modifiesReturn)
             {
                 throw new InvalidOperationException(
-                    $"Inject method '{mixinMethod.Name}' must return void.");
+                    $"Inject method '{mixinMethod.Name}' may only return a value when injecting at Return or Tail.");
             }
 
             var patcher = new HlFunctionPatcher(function);
-            var arguments = BuildArguments(patcher, mixinMethod.GetParameters().Length);
+            var sites = FindInjectionSites(patcher.Instructions, inject);
 
-            switch (at)
+            if (sites.Count == 0)
             {
-                case HlInjectionPoint.Head:
-                    patcher.CreateCursor(-1).EmitCall(callback, arguments);
-                    break;
-
-                case HlInjectionPoint.Tail:
+                if (at is HlInjectionPoint.Head or HlInjectionPoint.Tail or HlInjectionPoint.Return)
                 {
-                    var index = FindLastReturnIndex(patcher.Instructions);
-                    patcher.CreateCursor(index - 1).EmitCall(callback, arguments);
-                    break;
+                    throw new InvalidOperationException(
+                        $"No injection site was found for mixin method '{mixinMethod.Name}'.");
                 }
 
-                case HlInjectionPoint.Return:
+                return;
+            }
+
+            // Insert from the end so earlier insertion positions stay valid.
+            for (var i = sites.Count - 1; i >= 0; i--)
+            {
+                var site = sites[i];
+                var returnRegister = -1;
+                HlOperand? returnOperand = null;
+
+                if (at is HlInjectionPoint.Return or HlInjectionPoint.Tail)
                 {
-                    var indices = FindReturnIndices(patcher.Instructions);
-                    for (var i = indices.Count - 1; i >= 0; i--)
+                    var ret = patcher.Instructions[site.InstructionIndex];
+                    if (ret.Kind != HlOpcodeKind.Ret || ret.Operands.Count == 0 ||
+                        ret.Operands[0].Kind != HlOperandKind.Register || ret.Operands[0].Value is not int register)
                     {
-                        patcher.CreateCursor(indices[i] - 1).EmitCall(callback, arguments);
+                        throw new InvalidOperationException(
+                            $"Unable to determine the return register for mixin method '{mixinMethod.Name}'.");
                     }
-                    break;
+
+                    returnRegister = register;
+                    if (modifiesReturn)
+                    {
+                        returnOperand = ret.Operands[0];
+                    }
                 }
 
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(at), at, "Unknown injection point.");
+                var arguments = BuildArguments(patcher, mixinMethod, returnRegister);
+                var cursor = patcher.CreateCursor(site.InsertIndex - 1);
+                cursor.EmitCall(callback, arguments, returnOperand);
             }
 
             patcher.Apply();
         }
 
-        private static HlOperand[] BuildArguments( HlFunctionPatcher patcher, int parameterCount )
+        private static List<InjectionSite> FindInjectionSites(
+            IList<HlInstruction> instructions,
+            HlInjectAttribute inject )
         {
-            if (parameterCount == 0)
+            switch (inject.At)
             {
-                return [];
+                case HlInjectionPoint.Head:
+                    return [new(0, -1)];
+
+                case HlInjectionPoint.Tail:
+                {
+                    var index = FindLastReturnIndex(instructions);
+                    return [new(index, index)];
+                }
+
+                case HlInjectionPoint.Return:
+                {
+                    var indices = FindReturnIndices(instructions);
+                    var sites = new List<InjectionSite>(indices.Count);
+                    foreach (var index in indices)
+                    {
+                        sites.Add(new(index, index));
+                    }
+
+                    return sites;
+                }
+
+                default:
+                {
+                    var sites = new List<InjectionSite>();
+                    for (var i = 0; i < instructions.Count; i++)
+                    {
+                        if (!MatchesInjectionSite(instructions[i], inject.At, inject.SiteTarget))
+                        {
+                            continue;
+                        }
+
+                        var insert = IsAfterInjectionPoint(inject.At) ? i + 1 : i;
+                        sites.Add(new(insert, i));
+                    }
+
+                    if (inject.Ordinal >= 0)
+                    {
+                        return (uint)inject.Ordinal < (uint)sites.Count
+                            ? [sites[inject.Ordinal]]
+                            : [];
+                    }
+
+                    return sites;
+                }
+            }
+        }
+
+        private static bool IsAfterInjectionPoint( HlInjectionPoint at )
+        {
+            return at is HlInjectionPoint.AfterCall or HlInjectionPoint.AfterField or HlInjectionPoint.AfterNew;
+        }
+
+        private static bool MatchesInjectionSite( HlInstruction instruction, HlInjectionPoint at, string? siteTarget )
+        {
+            var kind = instruction.Kind;
+            var matchesKind = at switch
+            {
+                HlInjectionPoint.BeforeCall or HlInjectionPoint.AfterCall =>
+                    kind is HlOpcodeKind.Call0 or HlOpcodeKind.Call1 or HlOpcodeKind.Call2
+                        or HlOpcodeKind.Call3 or HlOpcodeKind.Call4 or HlOpcodeKind.CallN
+                        or HlOpcodeKind.CallMethod or HlOpcodeKind.CallThis or HlOpcodeKind.CallClosure,
+
+                HlInjectionPoint.BeforeField or HlInjectionPoint.AfterField =>
+                    kind is HlOpcodeKind.Field or HlOpcodeKind.SetField,
+
+                HlInjectionPoint.BeforeNew or HlInjectionPoint.AfterNew =>
+                    kind == HlOpcodeKind.New,
+
+                _ => false,
+            };
+
+            return matchesKind && MatchesSiteTarget(instruction, siteTarget);
+        }
+
+        private static bool MatchesSiteTarget( HlInstruction instruction, string? siteTarget )
+        {
+            if (siteTarget is null)
+            {
+                return true;
             }
 
-            if (parameterCount != patcher.ArgumentCount)
+            foreach (var operand in instruction.Operands)
             {
-                throw new InvalidOperationException(
-                    $"Mixin method has {parameterCount} parameters but the target method expects " +
-                    $"{patcher.ArgumentCount}.");
+                switch (operand.Kind)
+                {
+                    case HlOperandKind.Proto when operand.Value is HlObjProto proto:
+                        if (proto.Name == siteTarget)
+                        {
+                            return true;
+                        }
+                        break;
+
+                    case HlOperandKind.Function when operand.Value is HlFunction function:
+                        if (function.Name == siteTarget)
+                        {
+                            return true;
+                        }
+                        break;
+
+                    case HlOperandKind.Field when operand.Value is HlObjField field:
+                        if (field.Name == siteTarget)
+                        {
+                            return true;
+                        }
+                        break;
+                }
             }
 
-            var arguments = new HlOperand[parameterCount];
-            for (var i = 0; i < parameterCount; i++)
+            return false;
+        }
+
+        private static HlOperand[] BuildArguments(
+            HlFunctionPatcher patcher,
+            MethodInfo mixinMethod,
+            int returnRegister )
+        {
+            var parameters = mixinMethod.GetParameters();
+            var usesBindings = false;
+            foreach (var parameter in parameters)
             {
-                arguments[i] = HlOperand.Register(i);
+                if (parameter.GetCustomAttribute<HlRegisterAttribute>() is not null ||
+                    parameter.GetCustomAttribute<HlReturnAttribute>() is not null)
+                {
+                    usesBindings = true;
+                    break;
+                }
+            }
+
+            if (!usesBindings)
+            {
+                if (parameters.Length == 0)
+                {
+                    return [];
+                }
+
+                if (parameters.Length != patcher.ArgumentCount)
+                {
+                    throw new InvalidOperationException(
+                        $"Mixin method '{mixinMethod.Name}' has {parameters.Length} parameters but the target " +
+                        $"method expects {patcher.ArgumentCount}.");
+                }
+
+                var legacy = new HlOperand[parameters.Length];
+                for (var i = 0; i < legacy.Length; i++)
+                {
+                    legacy[i] = HlOperand.Register(i);
+                }
+
+                return legacy;
+            }
+
+            var arguments = new HlOperand[parameters.Length];
+            for (var i = 0; i < parameters.Length; i++)
+            {
+                var parameter = parameters[i];
+                var registerAttribute = parameter.GetCustomAttribute<HlRegisterAttribute>();
+                var returnAttribute = parameter.GetCustomAttribute<HlReturnAttribute>();
+
+                if (registerAttribute is not null && returnAttribute is not null)
+                {
+                    throw new InvalidOperationException(
+                        $"Parameter '{parameter.Name}' cannot be both [HlRegister] and [HlReturn].");
+                }
+
+                if (registerAttribute is not null)
+                {
+                    arguments[i] = HlOperand.Register(registerAttribute.Index);
+                }
+                else if (returnAttribute is not null)
+                {
+                    if (returnRegister < 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"Parameter '{parameter.Name}' uses [HlReturn] but no return value is available " +
+                            "at this injection point.");
+                    }
+
+                    arguments[i] = HlOperand.Register(returnRegister);
+                }
+                else
+                {
+                    throw new InvalidOperationException(
+                        $"Parameter '{parameter.Name}' must be annotated with [HlRegister] or [HlReturn] " +
+                        "when any parameter is annotated.");
+                }
             }
 
             return arguments;
