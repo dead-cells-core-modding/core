@@ -50,6 +50,11 @@ public sealed class HlCursor
     public IList<HlInstruction> Instructions => instructions;
 
     /// <summary>
+    ///     Gets the patcher this cursor belongs to, if it was created from one.
+    /// </summary>
+    public HlFunctionPatcher? Owner { get; internal set; }
+
+    /// <summary>
     ///     Gets the number of instructions.
     /// </summary>
     public int Count => instructions.Count;

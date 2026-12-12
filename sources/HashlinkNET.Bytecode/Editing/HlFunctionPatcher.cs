@@ -100,7 +100,10 @@ public sealed class HlFunctionPatcher
     /// </summary>
     /// <param name="index">The initial cursor index (-1 means before the first instruction).</param>
     /// <returns>A new cursor.</returns>
-    public HlCursor CreateCursor( int index = -1 ) => new(instructions, index);
+    public HlCursor CreateCursor( int index = -1 ) => new(instructions, index)
+    {
+        Owner = this
+    };
 
     /// <summary>
     ///     Adds an integer constant to the constant table (deduplicated) and returns
