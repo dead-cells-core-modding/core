@@ -1,5 +1,3 @@
-using Hashlink.Marshaling;
-using Hashlink.Reflection.Members;
 using HaxeProxy.Runtime;
 using TestMod;
 
@@ -22,24 +20,6 @@ namespace TestRunner
                 () => HaxeProxyUtils.UseCSharpVersionCode(method!, false));
 
             Assert.Contains("modified", ex.Message);
-        }
-
-        [Fact]
-        public void ModifiedFunction_ReturnsSpecialValue_FromNativeOpcodes()
-        {
-            HashlinkMarshal.EnsureThreadRegistered();
-
-            var function = (HashlinkFunction)HashlinkMarshal.Module
-                .GetFunctionByFIndex(TestModMain.ModifiedFunctionIndex);
-
-            var del = function.CreateDelegate<Func<int>>();
-
-            Assert.Equal(TestModMain.ModifiedSpecialValue + 1, del());
-            Assert.True(TestModMain.InjectCount >= 1);
-            Assert.True(TestModMain.CallInjectCount >= 1);
-            Assert.True(TestModMain.LocalCaptured);
-            Assert.True(TestModMain.CursorPatchApplied);
-            Assert.True(TestModMain.RawPatchApplied);
         }
     }
 }

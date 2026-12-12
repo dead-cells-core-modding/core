@@ -42,9 +42,35 @@ namespace ModCore.Mixin
             ArgumentNullException.ThrowIfNull(code);
             ArgumentNullException.ThrowIfNull(mixinType);
 
+            ApplyCore(code, mixinType, null);
+        }
+
+        /// <summary>
+        ///     Applies every injector, overwrite and patch declared on
+        ///     <paramref name="mixinType"/> to <paramref name="function"/>, ignoring the
+        ///     target declared by the attributes. Useful for functions that are not
+        ///     exposed through <c>GameProxy</c>, such as generated test functions.
+        /// </summary>
+        /// <param name="function">The function to patch.</param>
+        /// <param name="mixinType">The mixin type.</param>
+        /// <exception cref="InvalidOperationException">
+        ///     A mixin method has an invalid signature.
+        /// </exception>
+        public static void Apply( HlFunction function, Type mixinType )
+        {
+            ArgumentNullException.ThrowIfNull(function);
+            ArgumentNullException.ThrowIfNull(mixinType);
+
+            ApplyCore(function.Type.Code, mixinType, function);
+        }
+
+        private static void ApplyCore( HlCode code, Type mixinType, HlFunction? forcedFunction )
+        {
             var mixin = mixinType.GetCustomAttribute<HlMixinAttribute>(false);
-            var gameProxy = FindGameProxyAssembly();
-            Debug.Assert(gameProxy is not null, "GameProxy must be loaded before applying a mixin.");
+            var gameProxy = forcedFunction is null ? FindGameProxyAssembly() : null;
+            Debug.Assert(
+                forcedFunction is not null || gameProxy is not null,
+                "GameProxy must be loaded before applying a mixin.");
 
             foreach (var method in mixinType.GetMethods(MixinMethodFlags))
             {
@@ -74,7 +100,8 @@ namespace ModCore.Mixin
                 var targetMethodName = overwrite?.TargetMethod ?? inject?.TargetMethod ?? patch?.TargetMethod ?? method.Name;
                 var fIndex = overwrite?.FIndex ?? inject?.FIndex ?? patch?.FIndex ?? -1;
 
-                var function = ResolveFunction(code, gameProxy, targetClrType, targetTypeName, targetMethodName, fIndex);
+                var function = forcedFunction ??
+                    ResolveFunction(code, gameProxy, targetClrType, targetTypeName, targetMethodName, fIndex);
 
                 if (patch is not null)
                 {
