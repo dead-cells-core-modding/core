@@ -43,7 +43,7 @@ namespace ModCore.Modules.Internals
                 hlbootCache.UpdateCache(data);
             }
 
-            var code = HlCode.FromBytes(data);
+            var code = Code = HlCode.FromBytes(data);
             var hlboot = data.ToArray();
 
             EventSystem.BroadcastEvent<IOnInjectingGameProxyMetadata, IOnInjectingGameProxyMetadata.Data>(
@@ -81,16 +81,23 @@ namespace ModCore.Modules.Internals
                 }
             }
 
-            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
-
             AppDomain.CurrentDomain.AssemblyResolve += CurrentDomain_AssemblyResolve;
             proxyAssembly = Assembly.LoadFrom(proxyCache.CachePath);
 
             Logger.Information("Loading Haxe Proxy Assembly from {path}", proxyAssembly.Location);
 
+            // Allow mods to patch the parsed bytecode after the GameProxy has
+            // been generated, so the proxy keeps matching the original shape.
+            if (EventSystem.FindReceivers<IOnModifyingHlCode>().Any())
+            {
+                EventSystem.BroadcastEvent<IOnModifyingHlCode, HlCode>(code);
+                data = code.ToBytes();
+            }
+
+            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
         }
 
         private Assembly? CurrentDomain_AssemblyResolve( object? sender, ResolveEventArgs args )

@@ -5,6 +5,7 @@ using Hashlink.Reflection.Members;
 using Hashlink.Reflection.Types;
 using HaxeProxy.Runtime.Internals;
 using HaxeProxy.Runtime.Internals.Inheritance;
+using System.Diagnostics;
 using System.Reflection;
 
 namespace HaxeProxy.Runtime
@@ -54,7 +55,7 @@ namespace HaxeProxy.Runtime
                 throw new InvalidOperationException($"Method '{m.DeclaringType?.FullName}.{m.Name}' is missing the HashlinkFIndex attribute.");
             }
 
-            if (m.GetCustomAttribute<HashlinkPseudocodeAttribute>(false) is null)
+            if (m.GetCustomAttribute<HashlinkPseudocodeAttribute>(false) is not HashlinkPseudocodeAttribute pseudocode)
             {
                 throw new InvalidOperationException($"Method '{m.DeclaringType?.FullName}.{m.Name}' does not have a generated pseudocode body.");
             }
@@ -72,6 +73,18 @@ namespace HaxeProxy.Runtime
                     throw new InvalidOperationException($"Method '{m.DeclaringType?.FullName}.{m.Name}' has already been replaced with its C# implementation.");
                 }
                 return;
+            }
+
+            // The generated pseudocode body is only valid while the source
+            // function's opcodes and local variables match the ones it was
+            // generated from. If the bytecode was modified afterwards, the
+            // generated body is stale and must not be used.
+            var sourceFunction = HashlinkMarshal.Code?.GetFunctionById(fidx.Index);
+            Debug.Assert(sourceFunction is not null);
+            if (sourceFunction!.ComputeOpcodesHash() != pseudocode.OpcodesHash)
+            {
+                throw new InvalidOperationException(
+                    $"Method '{m.DeclaringType?.FullName}.{m.Name}' was generated from bytecode that has since been modified; the generated pseudocode body is stale and cannot be used.");
             }
 
             func.UseDotnetCompiledVersion(m, f_next_call_origin_function);

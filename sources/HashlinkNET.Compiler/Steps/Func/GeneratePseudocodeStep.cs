@@ -14,13 +14,20 @@ namespace HashlinkNET.Compiler.Steps.Func
         {
             var fd = container.GetData<FuncData>(item);
 
+            // Snapshot the source function's hash before compiling so it always
+            // reflects the bytecode the pseudocode was generated from.
+            var opcodesHash = item.ComputeOpcodesHash();
+
             var compiler = new FunctionCompiler(item,
                     fd,
                     container);
             compiler.Compile();
 
-            fd.Definition.CustomAttributes.Add(
-                new(container.GetGlobalData<RuntimeImports>().attrPseudocode));
+            var rdata = container.GetGlobalData<RuntimeImports>();
+            var pseudocodeAttr = new CustomAttribute(rdata.attrPseudocode);
+            pseudocodeAttr.ConstructorArguments.Add(
+                new(rdata.typeSystem.String, opcodesHash));
+            fd.Definition.CustomAttributes.Add(pseudocodeAttr);
 
             // Trigger a background, non-blocking collection periodically instead
             // of a stop-the-world GC.Collect from a parallel worker.

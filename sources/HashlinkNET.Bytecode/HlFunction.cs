@@ -1,3 +1,6 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+
 namespace HashlinkNET.Bytecode;
 
 /// <summary>
@@ -46,6 +49,42 @@ public class HlFunction
         LocalVariables = localVariables;
         Opcodes = opcodes;
         Name = name;
+    }
+
+    /// <summary>
+    ///     Computes a SHA-256 hash over the function's opcode count, opcode data
+    ///     and local variable list. The result is Base64 encoded and can be used
+    ///     to detect whether the bytecode backing a generated pseudocode method
+    ///     has changed since it was generated.
+    /// </summary>
+    /// <returns>The Base64 encoded SHA-256 hash of the function's opcodes and variables.</returns>
+    public string ComputeOpcodesHash()
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+
+        AppendInt(hash, Opcodes.Length);
+        foreach (var opcode in Opcodes)
+        {
+            foreach (var value in opcode.Data)
+            {
+                AppendInt(hash, value);
+            }
+        }
+
+        AppendInt(hash, LocalVariables.Length);
+        foreach (var variable in LocalVariables)
+        {
+            AppendInt(hash, variable.Value.TypeIndex);
+        }
+
+        return Convert.ToBase64String(hash.GetHashAndReset());
+    }
+
+    private static void AppendInt( IncrementalHash hash, int value )
+    {
+        Span<byte> buffer = stackalloc byte[sizeof(int)];
+        BinaryPrimitives.WriteInt32LittleEndian(buffer, value);
+        hash.AppendData(buffer);
     }
 }
 
@@ -127,6 +166,19 @@ public readonly struct HlOpcode
         this.start = start;
         this.length = length;
         this.ctx = ctx;
+    }
+
+    public HlOpcode( params int[] data ) : this(0, data.Length, new OpcodeContext
+    {
+        Data = data
+    })
+    {
+        
+    }
+
+    public HlOpcode(HlOpcodeKind kind, params ReadOnlySpan<int> param) : this((int[])[(int)kind, ..param])
+    {
+
     }
 
     public readonly override string ToString()

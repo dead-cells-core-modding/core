@@ -185,6 +185,35 @@ public sealed class HlCode
     }
 
     /// <summary>
+    ///     Serializes this bytecode file into a newly allocated byte array.
+    /// </summary>
+    /// <returns>The serialized <c>HLB</c> data.</returns>
+    public byte[] ToBytes()
+    {
+        return new HlBinaryWriter(this).ToBytes();
+    }
+
+    /// <summary>
+    ///     Serializes this bytecode file and writes it to the
+    ///     <paramref name="stream"/>.
+    /// </summary>
+    /// <param name="stream">The destination stream.</param>
+    public void WriteTo( Stream stream )
+    {
+        new HlBinaryWriter(this).WriteTo(stream);
+    }
+
+    /// <summary>
+    ///     Serializes this bytecode file and saves it to
+    ///     <paramref name="path"/>.
+    /// </summary>
+    /// <param name="path">The file path to write to.</param>
+    public void Save( string path )
+    {
+        File.WriteAllBytes(path, ToBytes());
+    }
+
+    /// <summary>
     ///     Creates an instance of <see cref="HlCode"/> from the
     ///     <paramref name="stream"/>.
     /// </summary>
