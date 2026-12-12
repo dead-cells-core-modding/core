@@ -1,4 +1,5 @@
 using HarmonyLib.Public.Patching;
+using HaxeProxy.Runtime;
 using HaxeProxy.Runtime.Internals;
 using ModCore.Events.Interfaces;
 using ModCore.Hooks;
@@ -18,11 +19,21 @@ namespace ModCore.Modules.Internals
 
         private void PatchManager_ResolvePatcher( object? sender, PatchManager.PatcherResolverEventArgs e )
         {
+            
             if (e.Original.GetCustomAttribute<HashlinkPseudocodeAttribute>() != null)
             {
-                e.MethodPatcher = new PseudocodeMethodPatcher(e.Original);
-                return;
+                try
+                {
+                    HaxeProxyUtils.UseCSharpVersionCode((MethodInfo)e.Original, false);
+                    e.MethodPatcher = new PseudocodeMethodPatcher(e.Original);
+                    return;
+                }
+                catch(InvalidOperationException)
+                {
+                    // Cannot use pseudocode
+                }
             }
+
 
             var fidxAttr = e.Original.GetCustomAttribute<HashlinkFIndexAttribute>();
             if (fidxAttr != null)
