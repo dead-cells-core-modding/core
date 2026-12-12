@@ -82,16 +82,6 @@ namespace ModCore.Hooks
             }
 
             var guard = instructions.Take(retIndex + 1).ToList();
-            var guardSet = guard.ToHashSet();
-            if (body.ExceptionHandlers.Any(x =>
-                guardSet.Contains(x.TryStart) ||
-                guardSet.Contains(x.TryEnd) ||
-                guardSet.Contains(x.HandlerStart) ||
-                guardSet.Contains(x.HandlerEnd)))
-            {
-                return null;
-            }
-
             foreach (var instruction in guard)
             {
                 instructions.Remove(instruction);
