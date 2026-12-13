@@ -1,43 +1,47 @@
-# 更新说明
+# Release Notes - 35.17.1
 
 ## Feature
 
-- HashlinkNET.Bytecode：在读取用于生成伪代码 DLL 的启动字节码时，支持 Hashlink 字节码 v6 和 v7 格式，包括解析函数名、枚举参数名、变量作用域结束位置和构建 ID 校验，以及新增的 Guid、Prefetch 和 Asm 指令。
-- HashlinkNET.Compiler：对包含异常陷阱的函数执行窥孔优化和栈存储优化，在保证异常处理器所读取的寄存器仍然活跃的前提下，降低伪代码 DLL 的编译开销。
-- ModCore：新增模组菜单返回导航，提供选项区块历史记录和默认关闭处理，可返回上一级菜单。
-- 诊断信息：将互操作、代理和工具链中原本空泛的异常替换为更具描述性的消息。
+- Bytecode mixins: add HlMixin with inject, overwrite and patch attributes, supporting head, tail, return, call, field and allocation injection points plus argument and local capture.
+- Bytecode editing: add a high-level editable instruction model and binary writer so Hashlink bytecode can be parsed, modified and re-serialized.
+- GameProxy pipeline events: allow mods to inject cache metadata, configure the proxy compiler, run after the proxy is loaded, and modify parsed bytecode before the VM starts.
+- Pseudocode generation: allow mods to request pseudocode for specific functions and validate generated bodies against an opcode hash before switching to the C# version.
+- Mod loading: replace the legacy plugin system with the default mod loader, add a mod info postprocessing event, and merge the default mod loader into ModCore.
+- Game lifecycle: split the monolithic game module into dedicated modules for boot, CDB, save, splash, achievements and misc behavior.
+- Debugging: dump modified hlboot bytecode to the cache directory for inspection.
+- Error reports: redact user, domain and machine names and fall back to a text editor when automatic opening fails.
+- Build: migrate build automation from NUKE to Cake Frosting.
+- Docs: add core developer documentation covering architecture, modules, events, interop, hooks, patching and framework comparison.
 
 ## Fix
 
-- HashlinkNET.Compiler：修正 Trap、EndTrap 和 Catch 的处理，并基于控制流推导异常区域的嵌套关系，同时加入栈平衡校验和最大栈校验，使包含陷阱的函数不再产生无效 IL 或 JIT 失败。
-- HashlinkSharp：使对象句柄的释放具备幂等性，并防止已释放的槽位在根扫描时被重复回收。
-- ModCore 与 Steam：将 DCCM 模组开关迁移至 Steam 平台模块，并从游戏内 Steam 模组列表中隐藏 DCCM 创意工坊条目。
-- SteamLauncher：仅下载包含 modinfo.json 的创意工坊项目，跳过非 DCCM 的创意工坊内容。
-- HaxeProxy：将 Haxe 枚举的不等运算符改为可空，与相等运算符保持一致。
-- DCCMTool：移除已过时的基于字节码映射的调试命令及其底层工具。
-
----
-
-**代码签名政策**: 免费代码签名由 [SignPath.io](https://about.signpath.io) 提供，证书由 [SignPath Foundation](https://signpath.org) 颁发。
-
-# Release Notes - 35.16.4
-
-## Feature
-
-- HashlinkNET.Bytecode: support Hashlink bytecode format v6 and v7 when reading the boot bytecode used for pseudocode DLL generation, including function names, enum parameter names, variable scope ends, build id validation, and the new Guid, Prefetch and Asm additions.
-- HashlinkNET.Compiler: run peephole and stack-store optimizations for functions that contain exception traps, reducing pseudocode DLL compile cost while keeping registers read by exception handlers alive.
-- ModCore: add mod menu back navigation with an options section history and a default close handler that returns to the previous section.
-- Diagnostics: replace bare exceptions with descriptive messages across the interop, proxy, and tooling layers.
-
-## Fix
-
-- HashlinkNET.Compiler: correct Trap, EndTrap and Catch handling and derive exception region nesting from control flow, together with stack-neutrality and max-stack verification, so functions with traps no longer produce invalid IL or JIT failures.
-- HashlinkSharp: make object handle release idempotent and prevent a freed slot from being reclaimed twice during root scanning.
-- ModCore and Steam: move the DCCM mod toggles into the Steam platform module and hide the DCCM Workshop entry from the in-game Steam mod list.
-- SteamLauncher: only download Workshop items that contain modinfo.json, skipping non-DCCM Workshop content.
-- HaxeProxy: make the Haxe enum inequality operator nullable to match the equality operator.
-- DCCMTool: remove the obsolete bytecode-mapping based debug command and its backing tooling.
+- Pseudocode patching: skip the patcher when the C# code version is unavailable and allow patching when the head guard overlaps exception handlers.
+- Build: build the MDK before the core assemblies and fix the TinyCC output path.
 
 ---
 
 **Code signing policy**: Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+# 更新说明
+
+## Feature
+
+- 字节码 Mixin：新增 HlMixin，支持注入、覆盖和补丁属性，可在方法头部、尾部、返回、调用、字段访问和对象分配处插入，并支持捕获参数和局部变量。
+- 字节码编辑：新增高层可编辑指令模型和二进制写入器，支持解析、修改并重新序列化 Hashlink 字节码。
+- GameProxy 生成流程事件：允许模组注入缓存元数据、配置代理编译器、在代理加载后执行，并在虚拟机启动前修改已解析的字节码。
+- 伪代码生成：允许模组为指定函数请求伪代码，并在切换为 C# 实现前通过操作码哈希校验生成结果。
+- 模组加载：用默认模组加载器取代旧的插件系统，新增模组信息后处理事件，并将默认模组加载器并入 ModCore。
+- 游戏生命周期：将单一的游戏模块拆分为启动、CDB、存档、启动画面、成就和杂项等独立模块。
+- 调试：将修改后的 hlboot 字节码导出到缓存目录以便检查。
+- 错误报告：隐匿用户名、域名和计算机名，并在自动打开失败时回退到文本编辑器。
+- 构建：将构建自动化从 NUKE 迁移到 Cake Frosting。
+- 文档：新增核心开发者文档，涵盖架构、模块、事件、互操作、钩子、补丁和框架对比。
+
+## Fix
+
+- 伪代码补丁：在 C# 代码版本不可用时跳过补丁器，并允许在头部守卫与异常处理区域重叠时进行补丁。
+- 构建：先构建 MDK 再构建核心程序集，并修正 TinyCC 的输出路径。
+
+---
+
+**代码签名政策**: 免费代码签名由 [SignPath.io](https://about.signpath.io) 提供，证书由 [SignPath Foundation](https://signpath.org) 颁发。
