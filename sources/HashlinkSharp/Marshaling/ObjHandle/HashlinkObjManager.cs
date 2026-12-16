@@ -166,9 +166,22 @@ namespace Hashlink.Marshaling.ObjHandle
                         freeCount++;
                     }
 
+                    // Not found. End
                     if (rootsCount == i)
                     {
-                        //End
+                        if (curHandle.valid)
+                        {
+                            if (currentIndex == 0)
+                            {
+                                currentHandlePageIndex--;
+                                currentHandlePage = handlePages[currentHandlePageIndex];
+                                currentPageStartIndex = CalcPageStartIndex();
+                                currentIndex = currentHandlePage.Length;
+                            }
+                            currentIndex--;
+                            Debug.Assert(Unsafe.AreSame(ref curHandle, ref currentHandlePage[currentIndex]));
+                            curHandle.Free();
+                        }
                         break;
                     }
 
