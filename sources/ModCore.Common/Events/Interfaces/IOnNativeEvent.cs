@@ -9,7 +9,7 @@ namespace ModCore.Events.Interfaces
     {
         public enum EventId
         {
-            HL_EV_BEGORE_GC = 1,
+            HL_EV_BEFORE_GC = 1,
             HL_EV_AFTER_GC = 2,
             HL_EV_VM_READY = 3,
             HL_EV_GC_CALL_FINALIZER = 4,

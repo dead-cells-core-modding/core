@@ -208,7 +208,7 @@ namespace Hashlink.Marshaling
             EnsureThreadRegistered();
 
             marshaler ??= DefaultMarshaler;
-            var handle = HashlinkObjManager.GetHandle((nint)target);
+            var handle = HashlinkObjManager.TryGetHandle((nint)target);
             return (handle != null && handle.Target != null)
                 ? handle.Target
                 : marshaler.TryConvertHashlinkObject(target) ?? throw new InvalidOperationException("Cannot convert the Hashlink object to a managed object because no compatible marshaler was found.");
@@ -228,12 +228,12 @@ namespace Hashlink.Marshaling
 
         public static void MarkUsed( IHashlinkPointer ptr )
         {
-            _ = HashlinkObjManager.GetHandle(ptr.HashlinkPointer);
+            _ = HashlinkObjManager.TryGetHandle(ptr.HashlinkPointer);
         }
 
         public static void MarkStateful( IHashlinkPointer ptr )
         {
-            var handle = HashlinkObjManager.GetHandle(ptr.HashlinkPointer);
+            var handle = HashlinkObjManager.TryGetHandle(ptr.HashlinkPointer);
             handle?.IsStateful = true;
         }
 

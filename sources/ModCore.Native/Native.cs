@@ -208,7 +208,7 @@ namespace ModCore.Native
                 return;
             }
             EventSystem.BroadcastEvent<IOnNativeEvent, IOnNativeEvent.Event>(
-                new(IOnNativeEvent.EventId.HL_EV_BEGORE_GC, 0));
+                new(IOnNativeEvent.EventId.HL_EV_BEFORE_GC, 0));
 
             ((delegate* unmanaged< void >)orig_gc_major)();
 

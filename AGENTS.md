@@ -8,13 +8,14 @@
 
 | Property | Value |
 |---|---|
-| **Version** | `35.16.1` (in `Directory.Build.props`) |
+| **Version** | `35.17.1` (in `Directory.Build.props`) |
 | **License** | MIT |
 | **Target Framework** | .NET 11 (`net11.0`, `runtime-async=on`) |
 | **Platforms** | Windows x64, Linux x64 |
 | **Game Stores** | Steam, GOG |
 | **Repo** | `github.com/dead-cells-core-modding/core` |
 | **Docs** | https://dead-cells-core-modding.github.io/docs/docs |
+| **Developer Docs** | `docs/` — architecture, module/event system, interop, hooks, patching, lifecycle (start at `docs/README.md`) |
 
 ---
 
@@ -37,6 +38,10 @@ deadcells.exe / DeadCellsModding.exe (launcher shell)
           → Broadcasts IOnCoreModuleInitializing
         → Loads hlboot.dat bytecode (from hlboots/, or embedded in deadcells_gl.exe)
         → Native.InitializeGame() → starts Hashlink VM
+          → hl_code_read: generates/caches GameProxy.dll via HashlinkNET.Compiler,
+            broadcasts IOnGameProxyLoaded, then lets receivers modify bytecode
+            through IOnModifyingHlCode (bytecode Mixins apply here)
+          → VM ready: initializes HaxeProxy binding, then loads Normal core modules
         → Broadcasts lifecycle events (IOnGameInit, IOnFrameUpdate, etc.)
 ```
 
@@ -45,9 +50,9 @@ Workshop sync/self-update and then launches `DeadCellsModding`.
 
 ### Two-Layer Module System
 
-1. **Core Modules** (`CoreModule<T>`) — Built-in framework services. Annotated with `[CoreModule(CoreModuleKind.Preload | Normal)]`. Filtered by OS support. Singletons via `Module<T>.Instance`. Ordered by priority constants in `ModulePriorities.cs`.
+1. **Core Modules** (`CoreModule<T>`) — Built-in framework services. Annotated with `[CoreModule(CoreModuleKind.Preload | Normal | Important)]`. Filtered by OS support (`SupportOSKind`). Singletons via `Module<T>.Instance`. Ordered by priority constants in `ModulePriorities.cs`.
 
-2. **User Mods** (`ModBase`) — Third-party mods loaded from `coremod/mods/` by `ModLoader`. Discovered via `modinfo.json` metadata. Implement lifecycle event interfaces.
+2. **User Mods** (`ModBase`) — Third-party mods loaded from `coremod/mods/` by `ModLoader` (`Modules/Internals/Mods/`). Discovered via `modinfo.json` metadata. Implement lifecycle event interfaces.
 
 ### Event System (Interface-Based Pub/Sub)
 
@@ -61,20 +66,20 @@ Modules implement event interfaces (e.g., `IOnGameInit`, `IOnFrameUpdate`, `IOnB
 
 | Project | Role |
 |---|---|
-| **ModCore** | Core modding framework — initialization, module system, event bus, mod loading, hooks, storage, menus, serialization |
+| **ModCore** | Core modding framework — initialization, module system, event bus, mod loading, hooks, bytecode mixins, storage, menus, serialization |
 | **ModCore.Common** | Shared utilities — `EventSystem`, collections, storage abstractions, native helpers (namespace `ModCore`) |
 | **ModCore.Assets** | Asset bundling (requires MDK installed) |
 | **ModCore.Native** | Native interop — P/Invoke, TinyCC-backed assembly/trampoline codegen (`AsmAssembler`), memory mgmt, platform abstraction |
-| **ModCore.Native.Fody** | Fody IL weaver — compile-time native call stub generation |
+| **ModCore.Native.Fody** | Fody IL weaver — rewrites `HashlinkNative` P/Invoke stubs into runtime symbol resolution |
 | **DCCMShell** | Bridge DLL called by the launcher; sets up env and invokes `Startup.StartGame()` |
 | **DeadCellsModding** | NativeAOT launcher EXE — uses `nethost` to load .NET runtime and DCCMShell |
 | **SteamLauncher** | Steam Workshop sync, self-update, and game launch logic used by `SteamStartShell` |
 | **SteamStartShell** | Steam-specific launcher (published as `deadcells.exe`; workshop support, error reporting) |
 | **GOGStartShell** | GOG-specific launcher |
 | **HashlinkSharp** | Hashlink VM bridge — wraps native HL API in C# (threads, marshaling, reflection) |
-| **HashlinkNET.Bytecode** | HL bytecode reader — parses `.hlb` into C# object model |
+| **HashlinkNET.Bytecode** | HL bytecode reader/writer/editor — parses `.hlb` into C# object model and re-serializes modifications |
 | **HashlinkNET.Compiler** | HL bytecode → .NET proxy assembly compiler (emits `GameProxy`; optional pseudocode debug output) |
-| **HaxeProxy** | Runtime proxy generation — C# proxies for Haxe types |
+| **HaxeProxy** | Runtime proxy binding — wraps HL objects as strongly typed C# proxies; supports custom inheritance and proto overrides |
 | **HaxeDocs** | Haxe documentation parser |
 | **NonPublicNativeMembers** | Native member scanner — reads PDB/ELF for non-public function signatures |
 
@@ -86,9 +91,11 @@ Modules implement event interfaces (e.g., `IOnGameInit`, `IOnFrameUpdate`, `IOnB
 | `Events/Interfaces/Game/` | Game-specific events (CDB, Pak, Save, Hero, Menu) |
 | `Events/Interfaces/Mods/` | Mod discovery/registration events |
 | `Events/Interfaces/VM/` | Hashlink VM and native resolution events |
-| `Modules/` | Core modules (`Game`, `GameStartup`, `ModLoader`, `HashlinkHooks`, `HashlinkVM`, `CDBManager`, `SaveManager`, `StorageManager`, `MenuModule`, `FsPak`, `GetText`, `NativeHooks`) |
-| `Modules/Internals/` | Internal modules (`Mods`, `NativeModuleResolver`, `HaxeProxyGenerator`, `HxbitModule`, `HarmonyXModule`, `SFXModule`, `LegacySFX`, `AtlasRefresher`) |
+| `Modules/` | Core framework services (`Game`, `GameStartup`, `HashlinkHooks`, `HashlinkVM`, `CDBManager`, `SaveManager`, `StorageManager`, `MenuModule`, `FsPak`, `GetText`, `NativeHooks`) plus `CoreModule<T>`, `CoreModuleAttribute`, and `ModulePriorities` |
+| `Modules/Internals/` | Internal modules (`HaxeProxyGeneratorModule`, `HxbitModule`, `HarmonyXModule`, `NativeModuleResolverModule`, `SFXModule`, `LegacySFXModule`, `AtlasRefresherModule`, `HlDeferredCallModule`), with subfolders `Game/` (boot, CDB, save, splash, achievements, misc), `Mods/` (`ModLoader`, `DefaultModLoader`, `SideResModLoader`), and `Fix/` |
+| `Modules/Platforms/` | Platform-specific core modules (`SteamPlatformModule`) |
 | `Hooks/` | `HashlinkHookManager`, `HashlinkFunctionPatcher`, `HookOrigClosure` — dynamic IL adapters for game hooks |
+| `Mixin/` | Bytecode Mixin API (`HlMixin`, `HlPatchAttribute`, `HlInjectAttribute`, `HlOverwriteAttribute`, `HlReturnAttribute`, `HlInjectionPoint`, deferred calls) |
 | `Menu/` | `IModMenu` / `IModMenuProvider` interfaces |
 | `Mods/` | `ModBase` (user mod base class), `ModInfo` (JSON metadata) |
 | `Storage/` | `Config<T>` (JSON config), `SaveData<T>` (per-save data), `IHxbitSerializable` |
@@ -119,9 +126,7 @@ The MDK is the toolchain mod authors install. It includes MSBuild targets (`ModC
 | **MDK.Package** | Packs/installs the MDK (`install.ps1`, `install-linux.sh`) |
 | **GameRes.Core** | CDB/pak/atlas resource types shared with tools |
 
-### `tools/` — Developer Utilities (separate solution `tools.slnx`)
-
-`BytecodeMapping`, `HaxeProxyGenerator`, `NonPublicMemberScanner`.
+`HaxeParser/` contains experimental Haxe test sources and is not part of `mdk.slnx`.
 
 ### `sample/` — Example Mods (separate solution `sample.slnx`)
 
@@ -139,7 +144,7 @@ The MDK is the toolchain mod authors install. It includes MSBuild targets (`ModC
 - **TestRunner** — xUnit v3 test project on Microsoft.Testing.Platform (single-threaded, 600s timeout)
 - **TestMod** — Minimal mod used during integration tests
 - **Benchmark** — BenchmarkDotNet project for marshaling, hooks, proxies, and event dispatch
-- Test categories include `GcTest`, `HashlinkTest`, `HaxeProxyTest`, `ModLoaderTest`, `ObjectInheritanceTest`, `ExceptionTest`, `HookExceptionTest`, `GameProxyJitTest`
+- Test files cover marshaling, GC, proxies, custom Haxe types, hooks, Mixin, mod loading, events, exceptions, and pseudocode hashes (see `test/TestRunner/`)
 
 ### `3rd/` — Vendored Third-Party Binaries
 
@@ -155,6 +160,7 @@ The MDK is the toolchain mod authors install. It includes MSBuild targets (`ModC
 | Directory | Purpose |
 |---|---|
 | `hlboots/` | Precompiled game boot bytecode (`.dat` files for Steam/GOG) |
+| `docs/` | Core developer documentation — architecture, module/event system, interop, hooks, patching, lifecycle |
 | `build/` | Cake Frosting build project (C# build automation) |
 | `bin/` | Build output — native DLLs, managed assemblies, MDK, logs, mods |
 | `workshop-publish/` | Steam Workshop publishing staging |
@@ -190,6 +196,7 @@ Select targets with repeated `--target=<Name>` (for example `./build.ps1 --targe
 
 - **Presets**: `win-x64-{debug,release}`, `linux-x64-{debug,release}`
 - **Compilers**: MSVC (Windows), GCC (Linux)
+- **Prerequisites**: OpenAL and SDL3 headers/libs under `sources/native/3rd/hashlink/include/` (manual download steps in `README.md`)
 - **C Standard**: C11, **C++ Standard**: C++17
 - **Output**: `bin/core/native/{platform}-{arch}/`
 
@@ -197,7 +204,7 @@ Select targets with repeated `--target=<Name>` (for example `./build.ps1 --targe
 
 From root `Directory.Build.props`:
 ```xml
-<Version>35.16.1</Version>
+<Version>35.17.1</Version>
 <TargetFramework>net11.0</TargetFramework>
 <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 <Platforms>AnyCPU;x64</Platforms>
@@ -366,7 +373,7 @@ var saveData = new SaveData<MyDataType>("unique_save_key");
 
 ### Framework
 
-- **xUnit v3** (`xunit.v3` NuGet, v4.0.2) on Microsoft.Testing.Platform
+- **xUnit v3** (`xunit.v3` NuGet, v4.0.4) on Microsoft.Testing.Platform
 - **Test project**: `test/TestRunner/TestRunner.csproj`
 - **Test mod**: `test/TestMod/` — compiled and loaded during integration tests
 - **Custom framework**: `DCCMTestFramework` extending `XunitTestFramework` (handles rerun detection)
@@ -376,7 +383,8 @@ var saveData = new SaveData<MyDataType>("unique_save_key");
 
 - Single-threaded execution (`parallelizeAssembly: false`)
 - Long test timeout: 600 seconds
-- Test categories in separate files: `ExceptionTest.cs`, `GcTest.cs`, `HashlinkTest.cs`, `HaxeProxyTest.cs`, `ModLoaderTest.cs`, `ObjectInheritanceTest.cs`, `GameProxyJitTest.cs`, `HarmonyXTest.cs`
+- Tests require a Dead Cells installation: set `DEAD_CELLS_GAME_PATH` to the game root (see `test/TestRunner/GameContext.cs`)
+- Tests are organized in separate files per area (e.g., `ExceptionTest.cs`, `GcTest.cs`, `HaxeProxyTest.cs`, `CustomHaxeTypeTest.cs`, `HlMixinTest.cs`, `ModLoaderTest.cs`, `GameProxyJitTest.cs`, `HarmonyXTest.cs`); see `test/TestRunner/`
 
 ### Test Patterns
 
@@ -446,13 +454,13 @@ dotnet test test/TestRunner/TestRunner.csproj
 | `MonoMod.Core` 1.4.0-prerelease.3 | Core detour/IL helpers |
 | `MonoMod.RuntimeDetour` 25.4.0-prerelease.3 | Runtime detours/hooks |
 | `HarmonyX` 2.16.1 | Harmony patch compatibility |
-| `Serilog` 4.4.0 | Structured logging |
+| `Serilog` 4.4.2 | Structured logging |
 | `Newtonsoft.Json` 13.0.4 | JSON serialization |
-| `Microsoft.Windows.CsWin32` 0.3.369 | Windows P/Invoke code gen |
+| `Microsoft.Windows.CsWin32` 0.3.371 | Windows P/Invoke code gen |
 | `Fody` 6.9.3 | Compile-time IL weaving |
 | `SDL3-CS` 3.4.20 | SDL3 bindings |
 | `SharpPdb` 1.0.4 | PDB parsing for native member scanner |
-| `xunit.v3` 4.0.2 | Testing |
+| `xunit.v3` 4.0.4 | Testing |
 
 ---
 
@@ -537,7 +545,7 @@ public class MainClass(ModInfo info) : ModBase(info), IOnGameInit
    - `ci` — CI/CD pipeline changes (`.github/workflows/`, build scripts)
    - `refactor` — code restructuring without behavior change
 5. **File access scope** is limited to the project root directory and its subdirectories (where `build.ps1` and `build.sh` live)
-6. **HashlinkNET.\* projects** are for generating pseudo-code DLLs — note this context in relevant commits
+6. **HashlinkNET.\*** — `HashlinkNET.Bytecode` parses/edits bytecode and `HashlinkNET.Compiler` generates the `GameProxy` proxy assembly; pseudocode output is debug-only — note this context in relevant commits
 7. **Subject line** should be concise and general, summarizing the change
 8. **Body** should briefly summarize what changed in each module
 
@@ -586,7 +594,7 @@ Before committing:
 4. **Each module gets one sentence** describing the purpose/effect
 5. **Do not output file names or specific code changes** — describe at the module/behavior level
 6. **File access scope** is limited to the project root directory and its subdirectories (where `build.ps1` and `build.sh` live)
-7. **HashlinkNET.\* projects** are for generating pseudo-code DLLs — understand this context
+7. **HashlinkNET.\*** — `HashlinkNET.Bytecode` parses/edits bytecode and `HashlinkNET.Compiler` generates the `GameProxy` proxy assembly; pseudocode output is debug-only — understand this context
 8. **Commit messages are reference only** — a single commit may contain multiple changes; commits and changes may not correspond one-to-one
 9. **Remove duplicate entries** — if a change appears in both Feature and Fix, keep it only in one
 10. **Must ignore**: CI-related changes, git submodule changes, `latest-release.md` changes

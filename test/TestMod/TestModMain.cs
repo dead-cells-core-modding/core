@@ -146,10 +146,19 @@ namespace TestMod
             var timeFIndex = GetFIndex(timeMethod, "dc.pow._CollectorSpin.s_getTimeLeft");
             var createFIndex = GetFIndex(createMethod, "dc.en.mob._LeapingDuelyst.s_create");
 
-            // Round-trip every function through the high-level patcher.
+            // Round-trip every function through the high-level patcher. An empty patch
+            // must be lossless, so the opcode hash must not change.
             foreach (var function in code.Functions)
             {
+                var before = function.ComputeOpcodesHash();
                 new HlFunctionPatcher(function).Apply();
+                var after = function.ComputeOpcodesHash();
+                if (before != after)
+                {
+                    throw new InvalidOperationException(
+                        $"Empty patch changed the opcode hash of function {function.FunctionIndex} " +
+                        $"('{function.Name}').");
+                }
             }
 
             // 1) Real function: overwrite + entry/call/return injectors + auto-applied edits.

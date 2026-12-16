@@ -4,6 +4,7 @@ using Hashlink.Proxy.Clousre;
 using Hashlink.Reflection.Types;
 using Hashlink.UnsafeUtilities;
 using Hashlink.Wrapper.Callbacks;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace ModCore.Hooks
@@ -17,6 +18,10 @@ namespace ModCore.Hooks
         {
             local_value_ptr ??= GC.AllocateArray<HL_vclosure>(1, true);
             local_value_ptr[0].type = funcType.NativeType;
+
+            Debug.Assert(local_value_ptr[0].fun == null);
+            Debug.Assert(local_value_ptr[0].value == null);
+
             return HashlinkObjPtr.Get(Unsafe.AsPointer(ref local_value_ptr[0]));
         }
         public HookOrigClosure( HashlinkFuncType funcType, Delegate target ) :

@@ -26,7 +26,7 @@ namespace Hashlink.Marshaling.ObjHandle
                         throw new InvalidOperationException("A stateful Hashlink object handle cannot be made non-stateful.");
                     }
                     isStateful = value;
-                    _ = HashlinkObjManager.GetHandle(nativeHLPtr);
+                    _ = HashlinkObjManager.TryGetHandle(nativeHLPtr);
                 }
             }
         }

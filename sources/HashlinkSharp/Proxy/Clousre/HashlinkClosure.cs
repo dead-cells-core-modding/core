@@ -6,6 +6,7 @@ using Hashlink.Wrapper;
 using Hashlink.Wrapper.Callbacks;
 using MonoMod.Cil;
 using MonoMod.Utils;
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Dynamic;
 using System.Reflection;
@@ -18,6 +19,9 @@ namespace Hashlink.Proxy.Clousre
         protected HlCallback? callback;
         private Delegate? cachedWrapper;
         private object? cachedThis;
+
+        private Delegate? cachedBindDelegate;
+        private ConcurrentDictionary<Type, Delegate>? cachedDelegates;
 
         private class FastInvokerCache
         {
@@ -130,7 +134,8 @@ namespace Hashlink.Proxy.Clousre
             CheckWrapper();
             if (TypedRef->hasValue > 0)
             {
-                return cachedWrapper.Bind(BindingThis);
+                cachedBindDelegate ??= cachedWrapper.Bind(BindingThis);
+                return cachedBindDelegate;
             }
             else
             {
@@ -140,24 +145,35 @@ namespace Hashlink.Proxy.Clousre
 
         public Delegate CreateDelegate( Type type )
         {
+            cachedDelegates ??= [];
+
+            if (cachedDelegates.TryGetValue(type, out var del))
+            {
+                return del;
+            }
+
             if (callback != null)
             {
-                return callback.Target!.CreateAdaptDelegate(type);
+                del = callback.Target!.CreateAdaptDelegate(type);
+                cachedDelegates.TryAdd(type, del);
+                return del;
             }
             CheckWrapper();
             if (TypedRef->hasValue > 0)
             {
-                return cachedWrapper.Bind(BindingThis, type);
+                del = cachedWrapper.Bind(BindingThis, type);
             }
             else
             {
-                return cachedWrapper.CreateAdaptDelegate(type);
+                del = cachedWrapper.CreateAdaptDelegate(type);
             }
+            cachedDelegates.TryAdd(type, del);
+            return del;
         }
 
         public T CreateDelegate<T>() where T : Delegate
         {
-            return ((IExtraData)this).GetData<DelegateCache<T>>().Value;
+            return (T)CreateDelegate(typeof(T));
         }
 
         public object? BindingThis {

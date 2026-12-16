@@ -42,11 +42,8 @@ namespace Hashlink.Proxy
             HashlinkMarshal.EnsureThreadRegistered();
 
             var ptr = objPtr.Pointer;
-            Handle = HashlinkObjManager.GetHandle(ptr);
-            if (Handle != null)
-            {
-                Handle.Target = this;
-            }
+            Handle = HashlinkObjManager.TryGetHandle(ptr);
+            Handle?.Target = this;
 
             HashlinkPointer = ptr;
             nativeType = *(HL_type**)ptr;

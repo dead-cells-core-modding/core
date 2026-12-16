@@ -200,7 +200,7 @@ namespace Hashlink.Wrapper
 
             HashlinkMarshal.EnsureThreadRegistered();
 
-            var ti = hl_get_thread();
+            var ti = HashlinkThread.Current.NativeInfo;
             HashlinkThread.Current.CleanupInvalidReturnPointers((nint)Unsafe.AsPointer(ref handle));
 
             handle.trap_ctx.prev = ti->trap_current;
@@ -247,7 +247,7 @@ namespace Hashlink.Wrapper
             {
                 var header = (ArrayHeader*)oldPtr;
 
-                var ti = hl_get_thread();
+                var ti = HashlinkThread.Current.NativeInfo;
                 var old = new ReadOnlySpan<StackTraceElement>(header + 1, header->m_size);
 
                 {
@@ -366,11 +366,10 @@ namespace Hashlink.Wrapper
         [StackTraceHidden]
         public static void UnInitErrorHandler( ref ErrorHandle handle )
         {
-            var ti = hl_get_thread();
-            if (ti == null)
-            {
-                return;
-            }
+            var ti = HashlinkThread.Current.NativeInfo;
+
+            Debug.Assert(ti != null);
+
             HashlinkThread.Current.CleanupInvalidReturnPointers((nint)Unsafe.AsPointer(ref handle));
             if (ti->trap_current == (HL_trap_ctx*)Unsafe.AsPointer(ref handle.trap_ctx))
             {
@@ -383,7 +382,6 @@ namespace Hashlink.Wrapper
             }
             if (last_exception != null)
             {
-                ((delegate* unmanaged< void >)Native.Current.asm_empty_method)();
                 var ex = last_exception;
                 FixExceptionTrace(last_exception, (nint)Unsafe.AsPointer(ref handle));
                 last_exception = null;

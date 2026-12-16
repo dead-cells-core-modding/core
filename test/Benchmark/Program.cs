@@ -30,6 +30,10 @@ namespace DCCMBenchmark
                       --filter *MarshalBenchmarks*          only marshaling benchmarks
                       --filter *InvocationBenchmarks*       only raw invocation benchmarks
                       --filter *HaxeProxyBenchmarks*        only HaxeProxy comparison benchmarks
+                      --filter *HaxeProxyFieldCacheBenchmarks*  cached vs uncached field access
+                      --filter *HaxeProxyFieldAccessCallBenchmarks*  getter/setter path call breakdown
+                      --filter *HashlinkMarshalReadWritePathBenchmarks*  ReadData/WriteData path breakdown
+                      --filter *AtomicOperationBenchmarks*  Interlocked/Volatile primitive costs
                       --filter *MarshalingPathBenchmarks*   HL <-> CoreCLR marshaling cost points
                       --filter *ManagedObjectBenchmarks*    only the pure .NET control group
                       --fast                                short job (2 warmup + 5 iterations)

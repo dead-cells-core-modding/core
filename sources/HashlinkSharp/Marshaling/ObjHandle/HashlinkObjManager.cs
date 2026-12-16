@@ -2,6 +2,7 @@ using Hashlink.Proxy;
 using Hashlink.Proxy.Objects;
 using ModCore.Events;
 using ModCore.Events.Interfaces;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -23,10 +24,7 @@ namespace Hashlink.Marshaling.ObjHandle
 
             public void Free( bool clearWrapper = true )
             {
-                if (!valid)
-                {
-                    return;
-                }
+                Debug.Assert(valid); //
                 Debug.Assert(hlPtr != 0);
 
                 if (clearWrapper)
@@ -126,7 +124,7 @@ namespace Hashlink.Marshaling.ObjHandle
 
                     ref var curHandle = ref curPage[hpidx++];
 
-                    if (curHandle.valid && curHandle.AliveHandle is HashlinkObjHandle)
+                    if (curHandle.valid && curHandle.AliveHandle is not null)
                     {
                         rootsArray[i] = curHandle.hlPtr;
                         continue;
@@ -190,7 +188,7 @@ namespace Hashlink.Marshaling.ObjHandle
 
                     Debug.Assert(curHandle.weakRef.Target == null);
                     Debug.Assert(old.valid);
-                    Debug.Assert(old.AliveHandle is HashlinkObjHandle);
+                    Debug.Assert(old.AliveHandle is not null);
 
                     if (curHandle.valid)
                     {
@@ -242,10 +240,9 @@ namespace Hashlink.Marshaling.ObjHandle
 
             void IOnNativeEvent.OnNativeEvent( IOnNativeEvent.Event ev )
             {
-                if (ev.EventId == IOnNativeEvent.EventId.HL_EV_BEGORE_GC)
+                if (ev.EventId == IOnNativeEvent.EventId.HL_EV_BEFORE_GC)
                 {
                     gcLock.EnterWriteLock();
-
                     GC.Collect(1, GCCollectionMode.Optimized, true);
                 }
                 else if (ev.EventId == IOnNativeEvent.EventId.HL_EV_AFTER_GC)
@@ -362,13 +359,10 @@ namespace Hashlink.Marshaling.ObjHandle
             {
                 return null;
             }
-            if (*wp == 0)
-            {
-                return null;
-            }
             return GetHandle(ptr);
         }
-        public static HashlinkObjHandle? GetHandle( nint ptr )
+
+        private static HashlinkObjHandle? GetHandle( nint ptr )
         {
             HashlinkMarshal.EnsureThreadRegistered();
 
