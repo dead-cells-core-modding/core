@@ -354,11 +354,6 @@ namespace Hashlink.Marshaling.ObjHandle
                 return null;
             }
 
-            var wp = GetObjWrapperPtr((void*)ptr);
-            if (wp == null)
-            {
-                return null;
-            }
             return GetHandle(ptr);
         }
 
@@ -370,6 +365,28 @@ namespace Hashlink.Marshaling.ObjHandle
             if (p.TypeKind < TypeKind.HBYTES)
             {
                 return null;
+            }
+
+            // Lock-free fast path for an existing handle. If the native GC
+            // clears or recycles the handle slot while we read it, the weak
+            // target is null or its native pointer does not match, so we fall
+            // back to the locked path below.
+            var fastWp = GetObjWrapperPtr((void*)ptr);
+            if (fastWp == null)
+            {
+                return null;
+            }
+            var rawHandle = Volatile.Read(ref *fastWp);
+            if (rawHandle != 0)
+            {
+                var gch = GCHandle.FromIntPtr(rawHandle);
+                if (gch.Target is HashlinkObjHandle handle &&
+                    handle.nativeHLPtr == ptr &&
+                    // Stateful handles must publish strongRef from the locked path.
+                    !handle.IsStateful)
+                {
+                    return handle;
+                }
             }
 
             nint* wp;
