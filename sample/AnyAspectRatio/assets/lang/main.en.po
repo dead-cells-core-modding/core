@@ -1,0 +1,65 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: AnyAspectRatio\n"
+"POT-Creation-Date: 2026-12-17 22:45+0800\n"
+"PO-Revision-Date: 2026-12-17 22:45+0800\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Any Aspect Ratio"
+msgstr "Any Aspect Ratio"
+
+msgid "Fill the game screen with any aspect ratio"
+msgstr "Fill the game screen with any aspect ratio"
+
+msgid "ANY ASPECT RATIO"
+msgstr "ANY ASPECT RATIO"
+
+msgid "Enable Any Aspect Ratio"
+msgstr "Enable Any Aspect Ratio"
+
+msgid "Takes effect after restarting the game"
+msgstr "Takes effect after restarting the game"
+
+msgid "Remove stage size clamps"
+msgstr "Remove stage size clamps"
+
+msgid "Let the stage fill a window of any aspect ratio; takes effect after restarting the game"
+msgstr "Let the stage fill a window of any aspect ratio; takes effect after restarting the game"
+
+msgid "View scale (restart required)"
+msgstr "View scale (restart required)"
+
+msgid "Window"
+msgstr "Window"
+
+msgid "Manage game window"
+msgstr "Manage game window"
+
+msgid "Set the window border, size and position"
+msgstr "Set the window border, size and position"
+
+msgid "Borderless window"
+msgstr "Borderless window"
+
+msgid "Remove the window border"
+msgstr "Remove the window border"
+
+msgid "Window size"
+msgstr "Window size"
+
+msgid "Current: ::size:: (click to change)"
+msgstr "Current: ::size:: (click to change)"
+
+msgid "Full monitor"
+msgstr "Full monitor"
+
+msgid "Lock display mode"
+msgstr "Lock display mode"
+
+msgid "Prevent the game from changing the window mode"
+msgstr "Prevent the game from changing the window mode"

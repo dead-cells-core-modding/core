@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <ModType>mod</ModType>
+    <ModName>AnyAspectRatio</ModName>
+    <ModMain>AnyAspectRatio.AnyAspectRatioMod</ModMain>
+
+    <AutoInstallMod>true</AutoInstallMod>
+    <GenerateSinglePakFile>true</GenerateSinglePakFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DeadCellsCoreModding.MDK" Version="1.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="HashlinkNET.Bytecode">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackAssets Include="assets/**/*" RootInPak="AnyAspectRatio" />
+  </ItemGroup>
+</Project>

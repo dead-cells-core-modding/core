@@ -1,0 +1,87 @@
+[b]中文[/b]
+
+[b]Any Aspect Ratio[/b] 让《死亡细胞》以任意宽高比填满屏幕：更宽的屏幕显示更多两侧内容，更高的屏幕显示更多上下内容，不拉伸画面，不留黑边。
+
+[b]需要《死亡细胞》以及 Dead Cells Core Modding（DCCM）。[/b]
+
+[h2]功能[/h2]
+[list]
+[*][b]任意宽高比[/b]：移除 Main.onResize 中的关卡尺寸限制。
+[*][b]可调视野[/b]：可选视野缩放倍率（0.25 - 4.0）。
+[*][b]窗口控制[/b]：无边框窗口、自定义窗口大小预设、完整显示器分辨率。
+[*][b]锁定显示模式[/b]：在 mod 管理窗口期间阻止游戏更改窗口模式。
+[*][b]游戏内设置[/b]：选项 > Core Modding > Any Aspect Ratio。
+[*][b]中英双语[/b]：菜单文本和设置跟随游戏语言；其他语言回退为英文。
+[/list]
+
+[h2]使用方法[/h2]
+1. 安装 DCCM。
+2. 订阅本物品。
+3. 启动游戏，打开 选项 > Core Modding > Any Aspect Ratio。
+
+配置保存在 coremod/config/AnyAspectRatio.json。游戏内页面提供相同设置：
+- [b]启用任意宽高比[/b]：总开关。
+- [b]移除关卡尺寸限制[/b]：让关卡填满任意窗口形状。
+- [b]视野缩放[/b]：视野倍率，1.0 为正常视野。
+- [b]管理游戏窗口[/b]：控制窗口边框、大小和位置。
+- [b]无边框窗口[/b]：移除窗口边框。
+- [b]窗口大小[/b]：点击循环切换预设，包括完整显示器。
+- [b]锁定显示模式[/b]：阻止游戏更改窗口模式。
+
+[h2]注意事项[/h2]
+[list]
+[*]关卡尺寸限制和视野缩放需要重启游戏后生效；窗口选项和锁定显示模式立即生效。
+[*]同时启用“管理游戏窗口”和“锁定显示模式”时，游戏内的窗口模式选项不会生效。关闭它们即可使用游戏自带的窗口模式。
+[*]关卡补丁针对当前游戏字节码。如果游戏更新改变了 Main.onResize，mod 会记录警告并保持该部分不变。
+[*]窗口管理使用 SDL，面向当前游戏使用的 sdl.Window 后端。
+[/list]
+
+[h2]致谢[/h2]
+移植自 [url=https://github.com/TLin-Y/SteamAnyAspectRatioMods/blob/main/Dead%20Cells/README.md]TLin-Y 的 DEAD-CELLS-Any-Aspect-Ratio[/url]（MIT）。预览截图来自原项目。
+
+源码：[url=https://github.com/dead-cells-core-modding/core/tree/main/sample/AnyAspectRatio]core / sample / AnyAspectRatio[/url]
+
+[b]──────────[/b]
+
+[b]English[/b]
+
+[b]Any Aspect Ratio[/b] lets Dead Cells fill the screen at any aspect ratio. Wider screens show more to the sides; taller screens show more above and below. No stretched image, no black bars.
+
+[b]Requires Dead Cells and Dead Cells Core Modding (DCCM).[/b]
+
+[h2]Features[/h2]
+[list]
+[*][b]Any aspect ratio[/b] - removes the stage size clamps in Main.onResize.
+[*][b]Adjustable view scale[/b] - optional FOV multiplier (0.25 - 4.0).
+[*][b]Window control[/b] - borderless window, custom window size presets, full monitor resolution.
+[*][b]Display mode lock[/b] - stops the game from changing the window mode while the mod manages the window.
+[*][b]In-game settings[/b] - Options > Core Modding > Any Aspect Ratio.
+[*][b]English and Chinese[/b] - menu text and settings follow the game language; other languages fall back to English.
+[/list]
+
+[h2]How to use[/h2]
+1. Install DCCM.
+2. Subscribe to this item.
+3. Launch Dead Cells and open Options > Core Modding > Any Aspect Ratio.
+
+The configuration is stored in coremod/config/AnyAspectRatio.json. The in-game page exposes the same settings:
+- [b]Enable Any Aspect Ratio[/b] - master switch.
+- [b]Remove stage size clamps[/b] - allows the stage to fill any window shape.
+- [b]View scale[/b] - view multiplier; 1.0 is the normal view.
+- [b]Manage game window[/b] - controls window border, size and position.
+- [b]Borderless window[/b] - removes the window border.
+- [b]Window size[/b] - click to cycle presets, including Full monitor.
+- [b]Lock display mode[/b] - prevents the game from changing the window mode.
+
+[h2]Notes[/h2]
+[list]
+[*]Stage clamp and view scale changes take effect after restarting the game; window options and Lock display mode apply immediately.
+[*]While both Manage game window and Lock display mode are enabled, the game's Window Mode option has no effect. Turn them off to use the game's own window modes.
+[*]The stage patch targets the current game bytecode. If a game update changes Main.onResize, the mod logs a warning and leaves that part unchanged.
+[*]Window management uses SDL and targets the sdl.Window backend used by the current game.
+[/list]
+
+[h2]Credits[/h2]
+Ported to DCCM from [url=https://github.com/TLin-Y/SteamAnyAspectRatioMods/blob/main/Dead%20Cells/README.md]DEAD-CELLS-Any-Aspect-Ratio by TLin-Y[/url] (MIT). Preview screenshots are from the original project.
+
+Source: [url=https://github.com/dead-cells-core-modding/core/tree/main/sample/AnyAspectRatio]core / sample / AnyAspectRatio[/url]
