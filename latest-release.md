@@ -1,22 +1,18 @@
-# Release Notes - 35.17.1
+# Release Notes - 35.17.2
 
 ## Feature
 
-- Bytecode mixins: add HlMixin with inject, overwrite and patch attributes, supporting head, tail, return, call, field and allocation injection points plus argument and local capture.
-- Bytecode editing: add a high-level editable instruction model and binary writer so Hashlink bytecode can be parsed, modified and re-serialized.
-- GameProxy pipeline events: allow mods to inject cache metadata, configure the proxy compiler, run after the proxy is loaded, and modify parsed bytecode before the VM starts.
-- Pseudocode generation: allow mods to request pseudocode for specific functions and validate generated bodies against an opcode hash before switching to the C# version.
-- Mod loading: replace the legacy plugin system with the default mod loader, add a mod info postprocessing event, and merge the default mod loader into ModCore.
-- Game lifecycle: split the monolithic game module into dedicated modules for boot, CDB, save, splash, achievements and misc behavior.
-- Debugging: dump modified hlboot bytecode to the cache directory for inspection.
-- Error reports: redact user, domain and machine names and fall back to a text editor when automatic opening fails.
-- Build: migrate build automation from NUKE to Cake Frosting.
-- Docs: add core developer documentation covering architecture, modules, events, interop, hooks, patching and framework comparison.
+- HashlinkSharp: added a lock-free fast path for object handle lookup and cached closure delegate creation to reduce marshaling and invocation overhead.
+- ModCore: the Delayer fix is now applied through bytecode mixins at load time and can be toggled in the core modding options menu.
+- Sample: added the AnyAspectRatio sample mod, which removes stage size clamps, adjusts the view scale, and manages the game window for arbitrary aspect ratios.
+- Tests: added test coverage for field access without value caches and lossless bytecode patching, along with handle lookup and field access benchmarks.
 
 ## Fix
 
-- Pseudocode patching: skip the patcher when the C# code version is unavailable and allow patching when the head guard overlaps exception handlers.
-- Build: build the MDK before the core assemblies and fix the TinyCC output path.
+- HashlinkSharp: reclaimed dead handle slots at the end of the GC root scan to prevent handle table slot leaks.
+- ModCore: fixed object-like arguments passed to dynamic registers by mixin call closures so they are no longer incorrectly boxed.
+- ModCore.Common / ModCore.Native: corrected the GC-before native event identifier typo.
+- ModCore: hardened exception handling and error handler cleanup across the Hashlink VM boundary.
 
 ---
 
@@ -26,21 +22,17 @@
 
 ## Feature
 
-- 字节码 Mixin：新增 HlMixin，支持注入、覆盖和补丁属性，可在方法头部、尾部、返回、调用、字段访问和对象分配处插入，并支持捕获参数和局部变量。
-- 字节码编辑：新增高层可编辑指令模型和二进制写入器，支持解析、修改并重新序列化 Hashlink 字节码。
-- GameProxy 生成流程事件：允许模组注入缓存元数据、配置代理编译器、在代理加载后执行，并在虚拟机启动前修改已解析的字节码。
-- 伪代码生成：允许模组为指定函数请求伪代码，并在切换为 C# 实现前通过操作码哈希校验生成结果。
-- 模组加载：用默认模组加载器取代旧的插件系统，新增模组信息后处理事件，并将默认模组加载器并入 ModCore。
-- 游戏生命周期：将单一的游戏模块拆分为启动、CDB、存档、启动画面、成就和杂项等独立模块。
-- 调试：将修改后的 hlboot 字节码导出到缓存目录以便检查。
-- 错误报告：隐匿用户名、域名和计算机名，并在自动打开失败时回退到文本编辑器。
-- 构建：将构建自动化从 NUKE 迁移到 Cake Frosting。
-- 文档：新增核心开发者文档，涵盖架构、模块、事件、互操作、钩子、补丁和框架对比。
+- HashlinkSharp：为对象句柄查找新增无锁快速路径，并缓存闭包委托创建结果，降低封送与调用开销。
+- ModCore：Delayer 修复改为在加载阶段通过字节码 Mixin 应用，并可在核心模组设置菜单中开关。
+- Sample：新增 AnyAspectRatio 示例 Mod，支持任意宽高比下的舞台尺寸与视野缩放调整以及游戏窗口管理。
+- Tests：新增无值缓存的字段访问与字节码无损补丁测试，并补充句柄查找和字段访问基准测试。
 
 ## Fix
 
-- 伪代码补丁：在 C# 代码版本不可用时跳过补丁器，并允许在头部守卫与异常处理区域重叠时进行补丁。
-- 构建：先构建 MDK 再构建核心程序集，并修正 TinyCC 的输出路径。
+- HashlinkSharp：在 GC 根扫描结束时回收已失效的句柄槽位，避免句柄表槽位泄漏。
+- ModCore：修复 Mixin 调用闭包向动态寄存器传递对象类参数时被错误装箱的问题。
+- ModCore.Common / ModCore.Native：修正 GC 前原生事件标识符的拼写错误。
+- ModCore：加固 Hashlink VM 边界的异常处理与错误处理器清理逻辑。
 
 ---
 
