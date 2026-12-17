@@ -1,3 +1,5 @@
+using Hashlink;
+using Hashlink.Marshaling;
 using HashlinkNET.Bytecode;
 using HashlinkNET.Bytecode.Editing;
 
@@ -56,8 +58,13 @@ namespace ModCore.Mixin
                 outputRegister = register;
             }
 
-            // Convert every argument to a dynamic register (CallClosure's dyn path
-            // requires dynamic argument registers).
+            // CallClosure's dyn path requires dynamic-compatible argument registers.
+            // Object-like values (objects, closures, arrays, enums, ...) are already
+            // dynamic-compatible in HashLink: their pointer is the vdynamic value and
+            // must be passed as-is. Boxing them with ToDyn would hand the callee a
+            // vdynamic whose type is the object type, and hl_dyn_castp does not unbox
+            // such values (hl_is_dynamic is true for object types), so the callee would
+            // receive the box instead of the object.
             var dynArguments = new HlOperand[arguments.Length];
             for (var i = 0; i < arguments.Length; i++)
             {
@@ -67,7 +74,7 @@ namespace ModCore.Mixin
                     throw new ArgumentException("Call arguments must be register operands.", nameof(arguments));
                 }
 
-                if (GetRegisterType(patcher, register).Kind == HlTypeKind.Dyn)
+                if (IsDynamicCompatible(GetRegisterType(patcher, register).Kind))
                 {
                     dynArguments[i] = argument;
                 }
@@ -121,6 +128,13 @@ namespace ModCore.Mixin
                     HlOperand.Register(outputRegister),
                     HlOperand.Register(callDestination));
             }
+        }
+
+        private static bool IsDynamicCompatible( HlTypeKind kind )
+        {
+            var typeKind = (TypeKind)kind;
+            // hl_is_dynamic is false for HMETHOD, while IsManagedPointer includes it.
+            return typeKind != TypeKind.HMETHOD && typeKind.IsManagedPointer();
         }
 
         private static HlTypeRef GetOrAddDynType( HlCode code )

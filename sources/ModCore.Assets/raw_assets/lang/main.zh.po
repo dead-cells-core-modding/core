@@ -71,6 +71,10 @@ msgstr "重启游戏后生效"
 msgid "Skip the splash logo"
 msgstr "跳过启动画面中的徽标"
 
+#: Modules/MenuModule.cs:146
+msgid "Enable Delayer fix"
+msgstr "启用 Delayer 修复"
+
 #: Modules/MenuModule.cs:159
 msgid "Get mods"
 msgstr "获取 Mods"

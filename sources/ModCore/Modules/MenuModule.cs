@@ -143,6 +143,14 @@ namespace ModCore.Modules
                         return Core.Config.Value.SkipLogoSplash;
                     }, Ref<bool>.In(Core.Config.Value.SkipLogoSplash), flow);
 
+                options.addToggleWidget(GetString("Enable Delayer fix"),
+                    GetString("Takes effect after restarting the game"), () =>
+                    {
+                        Core.Config.Value.EnableDelayerFix = !Core.Config.Value.EnableDelayerFix;
+                        Core.Config.Save();
+                        return Core.Config.Value.EnableDelayerFix;
+                    }, Ref<bool>.In(Core.Config.Value.EnableDelayerFix), flow);
+
                 if (Environment.GetEnvironmentVariable("DCCM_STEAMWORKSHOP_ENABLED") == "true" &&
                     GameInfo.Platform == GameInfo.PlatformKind.Steam)
                 {

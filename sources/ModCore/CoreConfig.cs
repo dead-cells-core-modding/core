@@ -21,5 +21,6 @@ namespace ModCore
         public bool EnableMesaD3D12 { get; set; } = false;
         public bool DontStartAsDeadCells { get; set; } = false;
         public bool UseOldSFX { get; set; } = true;
+        public bool EnableDelayerFix { get; set; } = true;
     }
 }
