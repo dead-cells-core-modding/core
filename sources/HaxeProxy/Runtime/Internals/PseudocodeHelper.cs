@@ -29,7 +29,7 @@ namespace HaxeProxy.Runtime.Internals
             if (typeof(HaxeProxyBase).IsAssignableFrom(t))
             {
                 HashlinkMarshal.EnsureThreadRegistered();
-                var type = HashlinkMarshal.Module.PreferTypes[GetTypeIndex(t)];
+                var type = HashlinkMarshal.Module.Types[GetTypeIndex(t)];
                 return (T)(object)type.CreateInstance().AsHaxe<HaxeProxyBase>();
             }
             if (t.IsValueType)
@@ -192,7 +192,7 @@ namespace HaxeProxy.Runtime.Internals
         /// <returns>The native type pointer.</returns>
         public static nint GetTypePointer<T>()
         {
-            return (nint)HashlinkMarshal.Module.PreferTypes[GetTypeIndex(typeof(T))].NativeType;
+            return (nint)HashlinkMarshal.Module.Types[GetTypeIndex(typeof(T))].NativeType;
         }
         /// <summary>
         /// Gets the native Hashlink type pointer for the void type.

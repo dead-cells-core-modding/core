@@ -97,11 +97,30 @@ namespace ModCore.Native
                     var eb = (HL_enum*)b;
 
                     return hl_type_enum_eq(ea, eb) == 1 ? 0 : (ea > eb ? 1 : -1);
-
                 }
             }
 
             return ((delegate* unmanaged< nint, nint, int >)orig_hl_dyn_compare)((nint)a, (nint)b);
+        }
+
+        private static bool IsPointerABI(TypeKind kind)
+        {
+            return kind is TypeKind.HBYTES or TypeKind.HTYPE or TypeKind.HREF or TypeKind.HABSTRACT;
+        }
+        private static nint orig_hl_safe_cast;
+
+        [UnmanagedCallersOnly]
+        protected static int Hook_hl_safe_cast(HL_type* a, HL_type* to)
+        {
+            if(a == to)
+            {
+                return 1;
+            }
+            if(IsPointerABI(a->kind) && IsPointerABI(to->kind))
+            {
+                return 1;
+            }
+            return ((delegate* unmanaged< HL_type*, HL_type*, int >)orig_hl_safe_cast)(a, to);
         }
 
         public virtual bool TryLoadLibrary( string path, out nint handle )
@@ -659,6 +678,7 @@ namespace ModCore.Native
             CreateNativeHookForHL("hl_obj_lookup_extra", nameof(Hook_hl_obj_lookup_extra), out orig_hl_obj_lookup_extra);
 
             CreateNativeHookForHL("hl_dyn_compare", nameof(Hook_hl_dyn_compare), out orig_hl_dyn_compare);
+            CreateNativeHookForHL("hl_safe_cast", nameof(Hook_hl_safe_cast), out orig_hl_safe_cast);
 
             CreateNativeHookForHL("emit_jump_dyn", nameof(Hook_jit_emit_jump_dyn), out orig_jit_emit_jump_dyn);
             CreateNativeHookForHL("align_function", nameof(Hook_jit_align_function), out orig_jit_align_function);

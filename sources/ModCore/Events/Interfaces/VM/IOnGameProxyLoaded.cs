@@ -9,7 +9,7 @@ namespace ModCore.Events.Interfaces.VM
     /// initialization is still deferred until the VM is ready.
     /// </para>
     /// </summary>
-    [Event]
+    [Event(true)]
     internal interface IOnGameProxyLoaded
     {
         /// <summary>

@@ -20,8 +20,6 @@ namespace Hashlink.Reflection
 
         public HashlinkType[] Types { get; }
 
-        public HashlinkType[] PreferTypes => Types;
-
         public IHashlinkFunc[] Functions { get; }
         public int[] Ints { get; }
         public double[] Floats { get; }

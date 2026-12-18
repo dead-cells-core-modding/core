@@ -117,8 +117,8 @@ namespace TestRunner
 
             Assert.NotNull(m.Types);
             Assert.NotEmpty(m.Types);
-            Assert.NotNull(m.PreferTypes);
-            Assert.NotEmpty(m.PreferTypes);
+            Assert.NotNull(m.Types);
+            Assert.NotEmpty(m.Types);
         }
 
         // =========================================================================

@@ -90,7 +90,7 @@ namespace Hashlink.Reflection.Types
             get {
                 if (TypeIndex >= 0)
                 {
-                    var t = (HashlinkObjectType)HashlinkMarshal.Module.PreferTypes[TypeIndex];
+                    var t = (HashlinkObjectType)HashlinkMarshal.Module.Types[TypeIndex];
                     if (t != this)
                     {
                         return t.GlobalValue;

@@ -349,7 +349,7 @@ namespace HaxeProxy.Runtime.Internals
         public static HashlinkObj CreateInstance( int typeIndex )
         {
             HashlinkMarshal.EnsureThreadRegistered();
-            return HashlinkMarshal.Module.PreferTypes[typeIndex].CreateInstance();
+            return HashlinkMarshal.Module.Types[typeIndex].CreateInstance();
         }
 
         /// <summary>
@@ -362,7 +362,7 @@ namespace HaxeProxy.Runtime.Internals
         public static HashlinkEnum CreateEnumInstance( int typeIndex, int elIndex )
         {
             HashlinkMarshal.EnsureThreadRegistered();
-            var t = (HashlinkEnumType)HashlinkMarshal.Module.PreferTypes[typeIndex];
+            var t = (HashlinkEnumType)HashlinkMarshal.Module.Types[typeIndex];
             return new HashlinkEnum(t, elIndex);
         }
         /// <summary>

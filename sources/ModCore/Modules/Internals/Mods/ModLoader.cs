@@ -113,7 +113,7 @@ namespace ModCore.Modules.Internals.Mods
             foreach ((var name, var info) in modInfos)
             {
 
-                Logger.Information("Loading mod: {name} - ", name, info.Version);
+                Logger.Information("Loading mod: {name} - {ver}", name, info.Version);
                 foreach (var v in info.Dependencies)
                 {
                     if (!modInfos.ContainsKey(v))

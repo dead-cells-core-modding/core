@@ -90,7 +90,7 @@ namespace HaxeProxy.Runtime
         public virtual HaxeVirtual ToVirtual( Type t )
         {
             var tid = HaxeProxyManager.type2typeId[t];
-            var vt = HashlinkMarshal.Module.PreferTypes[tid];
+            var vt = HashlinkMarshal.Module.Types[tid];
             var result = (HashlinkVirtual)HashlinkMarshal.ConvertHashlinkObject(
                 HashlinkNative.hl_to_virtual(vt.NativeType, (HL_vdynamic*)HashlinkPointer)
                 )!;

@@ -11,7 +11,7 @@ namespace ModCore.Events.Interfaces.VM
     /// must still match the original bytecode.
     /// </para>
     /// </summary>
-    [Event]
+    [Event(true)]
     public interface IOnModifyingHlCode
     {
         /// <summary>

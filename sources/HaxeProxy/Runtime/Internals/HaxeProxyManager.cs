@@ -7,6 +7,7 @@ using Hashlink.Reflection.Types;
 using HaxeProxy.Runtime.Internals.Inheritance;
 using ModCore.Collections;
 using ModCore.Events;
+using Newtonsoft.Json.Linq;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Reflection;
@@ -28,7 +29,7 @@ namespace HaxeProxy.Runtime.Internals
                 }
                 if (typeIndex >= 0)
                 {
-                    return HashlinkMarshal.Module.PreferTypes[typeIndex];
+                    return HashlinkMarshal.Module.Types[typeIndex];
                 }
 
                 if (type.GetCustomAttribute<HashlinkTIndexAttribute>(true) != null)
@@ -57,19 +58,24 @@ namespace HaxeProxy.Runtime.Internals
         {
             HaxeProxyManager.proxyAssembly = proxyAssembly;
 
-            bindingTypes = new Type[HashlinkMarshal.Module.PreferTypes.Length];
+            bindingTypes = new Type[HashlinkMarshal.Module.Types.Length];
             var types = proxyAssembly.GetCustomAttributes<HaxeProxyBindingAttribute>();
             var subTypes = new Dictionary<int, Type>();
             foreach (var v in types)
             {
                 if ((v.TypeIndex & 0x80000000) == 0)
                 {
+                    var ht = HashlinkMarshal.Module.Types[v.TypeIndex];
                     bindingTypes[v.TypeIndex] = v.Type;
-                    if (v.Type == typeof(nint))
+                    if (v.Type == typeof(nint) || ht.TypeKind == TypeKind.HMETHOD)
                     {
                         continue;
                     }
-                    type2typeId[v.Type] = v.TypeIndex;
+
+                    if(!type2typeId.TryAdd(v.Type, v.TypeIndex) && ht.TypeKind != TypeKind.HFUN)
+                    {
+                        throw new InvalidProgramException();
+                    }
                 }
                 else
                 {
@@ -77,7 +83,8 @@ namespace HaxeProxy.Runtime.Internals
                 }
             }
 
-            type2typeId.Add(typeof(nint), HashlinkMarshal.Module.KnownTypes.Bytes.TypeIndex);
+            type2typeId.Add(typeof(nint),
+                HashlinkMarshal.Module.Types.First(x => x.TypeKind == TypeKind.HABSTRACT).TypeIndex);
 
             HaxeProxyManager.subTypes = subTypes.ToImmutableDictionary();
 
@@ -88,8 +95,8 @@ namespace HaxeProxy.Runtime.Internals
 
             EventSystem.AddReceiver(new EventReceiver());
 
-            Debug.Assert(HashlinkMarshal.Module.PreferTypes[type2typeId[typeof(int)]].TypeKind == TypeKind.HI32);
-            Debug.Assert(HashlinkMarshal.Module.PreferTypes[type2typeId[typeof(int?)]].TypeKind == TypeKind.HNULL);
+            Debug.Assert(HashlinkMarshal.Module.Types[type2typeId[typeof(int)]].TypeKind == TypeKind.HI32);
+            Debug.Assert(HashlinkMarshal.Module.Types[type2typeId[typeof(int?)]].TypeKind == TypeKind.HNULL);
         }
         public static void CheckCustomProxy( HaxeProxyBase proxy, HashlinkObj obj )
         {
