@@ -139,14 +139,6 @@ public sealed class BuildNativeTask : FrostingTask<BuildContext>
         context.EnsureDirectoryExists(goldbergTarget);
         context.CopyFiles($"{context.GoldbergRoot.FullPath}/*", goldbergTarget);
 
-        if (context.CurrentOSPlatform == "win")
-        {
-            context.Information("Copying mesa d3d12");
-            var mesaTarget = context.NativeBinRoot.Combine("mesa-d3d12");
-            context.EnsureDirectoryExists(mesaTarget);
-            context.CopyFiles($"{context.MesaD3D12Root.FullPath}/*", mesaTarget);
-        }
-
         context.Information("Scanning private members");
 
         string[] scanLibraries = context.CurrentOSPlatform switch
