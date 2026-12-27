@@ -126,6 +126,8 @@ namespace SteamLauncher.Workshop
                     {
                         continue;
                     }
+
+                    SteamUGC.StartPlaytimeTracking([v], 1);
                     mods.Add(modPath);
                 }
             }
@@ -398,6 +400,8 @@ namespace SteamLauncher.Workshop
 
                     File.WriteAllText(Path.Combine(_gameRoot, "coremod", "ModCoreVersion.txt"), mccv.ToString());
                 }
+
+                SteamUGC.StartPlaytimeTracking([new PublishedFileId_t(MAPI_PFID)], 1);
 
                 Environment.SetEnvironmentVariable("DOTNET_ROOT", Path.Combine(mapiFolder, ".dotnet"));
 
