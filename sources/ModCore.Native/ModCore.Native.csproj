@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <DCCMTargetArch Condition="'$(DCCMTargetArch)' == '' and ('$(Platform)' == 'arm64' or '$(PlatformTarget)' == 'arm64' or '$(RuntimeIdentifier)' == 'linux-arm64' or '$(RuntimeIdentifier)' == 'win-arm64' or '$(RuntimeIdentifier)' == 'android-arm64')">arm64</DCCMTargetArch>
+    <DCCMTargetArch Condition="'$(DCCMTargetArch)' == '' and '$(Platform)' == 'arm64'">arm64</DCCMTargetArch>
     <DCCMTargetArch Condition="'$(DCCMTargetArch)' == ''">x64</DCCMTargetArch>
     <PlatformTarget>$(DCCMTargetArch)</PlatformTarget>
   </PropertyGroup>
