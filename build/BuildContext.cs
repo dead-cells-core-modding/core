@@ -27,18 +27,38 @@ public sealed class BuildContext : FrostingContext
     /// <summary>Gets the build configuration (Debug or Release).</summary>
     public string BuildConfiguration => this.Argument("configuration", this.BuildSystem().IsLocalBuild ? "Debug" : "Release");
 
-    /// <summary>Gets the target OS platform key (win or linux).</summary>
+    /// <summary>Gets the host OS platform key (win, linux or android).</summary>
     public string CurrentOSPlatform =>
+        OperatingSystem.IsAndroid() ? "android" :
         RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "win" :
         RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? "linux" :
         throw new NotSupportedException($"Unsupported host OS platform: {RuntimeInformation.OSDescription}");
 
-    /// <summary>Gets the target architecture key (x64).</summary>
+    /// <summary>Gets the target architecture key (x64 or arm64).</summary>
     public string CurrentArchPlatform => RuntimeInformation.ProcessArchitecture switch
     {
         Architecture.X64 => "x64",
+        Architecture.Arm64 => "arm64",
         _ => throw new PlatformNotSupportedException($"Unsupported process architecture: {RuntimeInformation.ProcessArchitecture}")
     };
+
+    /// <summary>Gets the target platform key (win, linux or android). Defaults to the host OS.</summary>
+    public string TargetPlatform => this.Argument("platform", CurrentOSPlatform);
+
+    /// <summary>Gets the target architecture key (x64 or arm64). Defaults to the host architecture, or arm64 for Android.</summary>
+    public string TargetArchPlatform
+    {
+        get
+        {
+            var arch = this.Argument("arch", TargetPlatform == "android" ? "arm64" : CurrentArchPlatform);
+            if (TargetPlatform == "android" && arch != "arm64")
+            {
+                throw new PlatformNotSupportedException(
+                    $"Android native builds only support arm64 (arm64-v8a); arm32 is not supported. Got arch '{arch}'.");
+            }
+            return arch;
+        }
+    }
 
     /// <summary>Gets the repository root directory.</summary>
     public DirectoryPath RootDirectory => Environment.WorkingDirectory;
@@ -75,8 +95,8 @@ public sealed class BuildContext : FrostingContext
     /// <summary>Gets the Mesa D3D12 directory.</summary>
     public DirectoryPath MesaD3D12Root => RootDirectory.Combine("3rd/Mesa-d3d12");
 
-    /// <summary>Gets the Goldberg directory for the current platform.</summary>
-    public DirectoryPath GoldbergRoot => RootDirectory.Combine($"3rd/Goldberg/{CurrentOSPlatform}-{CurrentArchPlatform}");
+    /// <summary>Gets the Goldberg directory for the target platform.</summary>
+    public DirectoryPath GoldbergRoot => RootDirectory.Combine($"3rd/Goldberg/{TargetPlatform}-{TargetArchPlatform}");
 
     /// <summary>Gets the TinyCC source directory.</summary>
     public DirectoryPath TinyCCRoot => NativeSrcRoot.Combine("3rd/tinycc");
@@ -95,8 +115,8 @@ public sealed class BuildContext : FrostingContext
     /// <summary>Gets the host bin directory.</summary>
     public DirectoryPath HostBinRoot => CoreBinRoot.Combine("host");
 
-    /// <summary>Gets the native bin directory for the current platform.</summary>
-    public DirectoryPath NativeBinRoot => CoreBinRoot.Combine($"native/{CurrentOSPlatform}-{CurrentArchPlatform}");
+    /// <summary>Gets the native bin directory for the target platform.</summary>
+    public DirectoryPath NativeBinRoot => CoreBinRoot.Combine($"native/{TargetPlatform}-{TargetArchPlatform}");
 
     /// <summary>Gets the MDK self build bin directory.</summary>
     public DirectoryPath MdkSelfBinRoot => MdksSrcRoot.Combine("bin");

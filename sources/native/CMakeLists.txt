@@ -11,24 +11,55 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_PLATFORM_NO_VERSIONED_SONAME TRUE)
 
 # ---- Target architecture selection ----
-# TARGET_ARCH is provided by the CMake presets and is currently x64 only.
+# TARGET_ARCH is provided by the CMake presets (x64 or arm64). Fall back to
+# the host processor when unset.
 if(NOT DEFINED TARGET_ARCH)
-    set(TARGET_ARCH "x64")
+    string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" _host_arch_lower)
+    if(_host_arch_lower MATCHES "arm64|aarch64")
+        set(TARGET_ARCH "arm64")
+    elseif(_host_arch_lower MATCHES "amd64|x86_64|x64")
+        set(TARGET_ARCH "x64")
+    else()
+        message(FATAL_ERROR "Unsupported host processor: ${CMAKE_SYSTEM_PROCESSOR}")
+    endif()
 endif()
 
 string(TOLOWER "${TARGET_ARCH}" _target_arch_lower)
 
-if(_target_arch_lower MATCHES "amd64|x86_64|x64")
+if(_target_arch_lower MATCHES "arm64|aarch64")
+    set(ARCH_NAME arm64)
+    set(DCCM_ARCH_ARM64 true)
+    add_definitions(-DARM64)
+    # Keep third-party build scripts (Hashlink, TinyCC, hdlls) on the requested
+    # target architecture when TARGET_ARCH and the host differ.
+    set(CMAKE_SYSTEM_PROCESSOR "arm64")
+elseif(_target_arch_lower MATCHES "amd64|x86_64|x64")
     set(ARCH_NAME x64)
     set(DCCM_ARCH_X64 true)
     add_definitions(-DX64)
+    set(CMAKE_SYSTEM_PROCESSOR "x86_64")
 else()
     message(FATAL_ERROR "Unsupported TARGET_ARCH: ${TARGET_ARCH}")
+endif()
+
+if(WIN32 AND DCCM_ARCH_ARM64)
+    message(FATAL_ERROR "Windows ARM64 native builds are not supported yet: the Windows build currently uses x64-only third-party binaries (OpenAL, SDL, TurboJPEG, Discord).")
+endif()
+
+if(ANDROID)
+    if(NOT ANDROID_ABI STREQUAL "arm64-v8a")
+        message(FATAL_ERROR "Android native builds only support arm64-v8a; arm32 (armeabi-v7a) is not supported. Got ANDROID_ABI=${ANDROID_ABI}.")
+    endif()
+    if(NOT DCCM_ARCH_ARM64)
+        message(FATAL_ERROR "Android native builds only support arm64 (TARGET_ARCH=arm64); arm32 is not supported.")
+    endif()
 endif()
 
 if(WIN32)
 set(DCCM_OUTPUT_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}win-${ARCH_NAME})
 add_definitions(-DJIT_CUSTOM_LONGJUMP)
+elseif(ANDROID)
+set(DCCM_OUTPUT_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}android-${ARCH_NAME})
 else()
 set(DCCM_OUTPUT_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}linux-${ARCH_NAME})
 endif()

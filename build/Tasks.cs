@@ -220,7 +220,13 @@ public sealed class BuildNativeTask : FrostingTask<BuildContext>
     {
         context.EnsureDirectoryExists(context.TinyCCBinRoot);
 
-        var cmakePreset = $"{context.CurrentOSPlatform}-{context.CurrentArchPlatform}-{context.BuildConfiguration.ToLowerInvariant()}";
+        if (context.TargetPlatform == "win" && context.TargetArchPlatform == "arm64")
+        {
+            throw new PlatformNotSupportedException(
+                "Windows ARM64 native builds are not supported yet: the Windows build currently uses x64-only third-party binaries (OpenAL, SDL, TurboJPEG, Discord).");
+        }
+
+        var cmakePreset = $"{context.TargetPlatform}-{context.TargetArchPlatform}-{context.BuildConfiguration.ToLowerInvariant()}";
         context.Command(
             ["cmake", "cmake.exe"],
             $". --preset={cmakePreset}",
@@ -234,26 +240,33 @@ public sealed class BuildNativeTask : FrostingTask<BuildContext>
             context.TinyCCRoot.CombineWithFilePath("include/tccdefs.h"),
             context.TinyCCBinRoot.CombineWithFilePath("tccdefs.h"));
 
-        context.Information("Copying Goldberg");
+        if (context.DirectoryExists(context.GoldbergRoot))
+        {
+            context.Information("Copying Goldberg");
 
-        var goldbergTarget = context.NativeBinRoot.Combine("goldberg");
-        context.EnsureDirectoryExists(goldbergTarget);
-        context.CopyFiles($"{context.GoldbergRoot.FullPath}/*", goldbergTarget);
+            var goldbergTarget = context.NativeBinRoot.Combine("goldberg");
+            context.EnsureDirectoryExists(goldbergTarget);
+            context.CopyFiles($"{context.GoldbergRoot.FullPath}/*", goldbergTarget);
+        }
+        else
+        {
+            context.Warning("Goldberg binaries not found at {0}; skipping.", context.GoldbergRoot.FullPath);
+        }
 
         context.Information("Scanning private members");
 
-        string[] scanLibraries = context.CurrentOSPlatform switch
+        string[] scanLibraries = context.TargetPlatform switch
         {
             "win" => ["hljit.dll", "libhl.dll"],
-            "linux" => ["libhl.so", "hljit.so"],
-            _ => throw new PlatformNotSupportedException($"Unsupported target OS platform '{context.CurrentOSPlatform}'.")
+            "linux" or "android" => ["libhl.so", "hljit.so"],
+            _ => throw new PlatformNotSupportedException($"Unsupported target OS platform '{context.TargetPlatform}'.")
         };
 
-        // When cross-compiling Linux .so files from a Windows host,
+        // When cross-compiling Linux/Android .so files from a Windows host,
         // the native member scanner needs an ELF-capable manager (not PDB).
         // The env var instructs NativeMembersManager.Create() to return
         // LinuxNativeMembersManager regardless of host platform.
-        if (context.CurrentOSPlatform != "win")
+        if (context.TargetPlatform != "win")
         {
             System.Environment.SetEnvironmentVariable("DCCM_NATIVE_MEMBERS_PLATFORM", "linux");
         }
