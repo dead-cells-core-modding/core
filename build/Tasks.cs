@@ -262,13 +262,12 @@ public sealed class BuildNativeTask : FrostingTask<BuildContext>
             _ => throw new PlatformNotSupportedException($"Unsupported target OS platform '{context.TargetPlatform}'.")
         };
 
-        // When cross-compiling Linux/Android .so files from a Windows host,
-        // the native member scanner needs an ELF-capable manager (not PDB).
-        // The env var instructs NativeMembersManager.Create() to return
-        // LinuxNativeMembersManager regardless of host platform.
+        // The native member scanner must use the target platform's toolchain:
+        // ELF tooling for Linux/Android and PDB for Windows. The env var
+        // bypasses host-platform dispatch in NativeMembersManager.Create().
         if (context.TargetPlatform != "win")
         {
-            System.Environment.SetEnvironmentVariable("DCCM_NATIVE_MEMBERS_PLATFORM", "linux");
+            System.Environment.SetEnvironmentVariable("DCCM_NATIVE_MEMBERS_PLATFORM", context.TargetPlatform);
         }
 
         try
