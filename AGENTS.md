@@ -183,10 +183,11 @@ Select targets with repeated `--target=<Name>` (for example `./build.ps1 --targe
 | `BuildNative` | CMake build of native runtime (modcorenative, hljit, libhl) + TinyCC headers + Goldberg copy + Mesa d3d12 copy + native member scanning via DCCMTool |
 | `GenerateGameProxy` | Runs DCCMTool to generate and separately merge per-boot proxies: `hlboots/desktop/*.dat` → `mdk/bin/ref/desktop/GameProxy.dll`, `hlboots/mobile/*.dat` → `mdk/bin/ref/mobile/GameProxy.dll`, then merges the two into `mdk/bin/ref/all/GameProxy.dll` (common API for target platform `all`) |
 | `GenerateMobileHlboot` | Converts `mobile_native/*.so` HL/C libraries into metadata hlboots under `hlboots/mobile/` via DCCMTool (`dehlc extract`) |
-| `BuildCore` | Builds DCCMShell; publishes SteamStartShell/GOGStartShell (Windows) and DeadCellsModding |
+| `BuildCore` | Builds DCCMShell and the managed core assemblies |
+| `BuildShell` | Publishes SteamStartShell/GOGStartShell (Windows) and DeadCellsModding; skipped for the Android target |
 | `BuildMDK` | Builds `mdk/mdk.slnx` and publishes/copies to `bin/core/mdk/` |
 | `BuildAssets` | Builds ModCore.Assets (requires MDK installed first) |
-| `BuildAll` | Default target — BuildNative → BuildCore → BuildMDK → BuildAssets |
+| `BuildAll` | Default target — BuildNative → BuildCore → BuildShell → BuildMDK → BuildAssets |
 | `DownloadWin64Bin` / `DownloadLinux64Bin` | Fetch latest release archives into `workshop-publish/` |
 | `GenerateReleaseInfo` | Uses OpenCode to generate release notes |
 | `Release` | Commits release info, tags `v<version>`, and pushes |

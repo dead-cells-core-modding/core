@@ -326,7 +326,7 @@ public sealed class BuildNativeTask : FrostingTask<BuildContext>
 #region Core Build
 
 /// <summary>
-/// Builds the managed core, launchers and published launcher executable.
+/// Builds the managed core.
 /// </summary>
 [TaskName("BuildCore")]
 [IsDependentOn(typeof(GenerateGameProxyTask))]
@@ -341,6 +341,24 @@ public sealed class BuildCoreTask : FrostingTask<BuildContext>
         {
             Configuration = context.BuildConfiguration
         });
+    }
+}
+
+/// <summary>
+/// Publishes the desktop launcher shells and the published launcher executable.
+/// </summary>
+[TaskName("BuildShell")]
+[IsDependentOn(typeof(BuildCoreTask))]
+public sealed class BuildShellTask : FrostingTask<BuildContext>
+{
+    /// <inheritdoc/>
+    public override void Run(BuildContext context)
+    {
+        if (context.TargetPlatform == "android")
+        {
+            context.Information("Android target: skipping desktop shells.");
+            return;
+        }
 
         if (context.CurrentOSPlatform == "win")
         {
@@ -389,6 +407,7 @@ public sealed class BuildAssetsTask : FrostingTask<BuildContext>
 [TaskName("BuildAll")]
 [IsDependentOn(typeof(BuildNativeTask))]
 [IsDependentOn(typeof(BuildCoreTask))]
+[IsDependentOn(typeof(BuildShellTask))]
 [IsDependentOn(typeof(BuildMDKTask))]
 [IsDependentOn(typeof(BuildAssetsTask))]
 public sealed class BuildAllTask : FrostingTask<BuildContext>

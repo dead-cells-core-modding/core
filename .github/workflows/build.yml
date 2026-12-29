@@ -363,7 +363,7 @@ jobs:
     - name: Build Core
       shell: pwsh
       run: |
-        ./build.ps1 --target=BuildMDK --target=BuildCore --target=BuildNative --configuration ${{ matrix.debug == true && 'Debug' || 'Release' }}
+        ./build.ps1 --target=BuildMDK --target=BuildCore --target=BuildShell --target=BuildNative --configuration ${{ matrix.debug == true && 'Debug' || 'Release' }}
     - name: Install MDK
       uses: dead-cells-core-modding/setup-mdk@main
       with:

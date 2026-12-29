@@ -84,6 +84,7 @@ Move-Item -Path ./SDL3-3.4.18 -Destination ./sdl -Force
 .\build.ps1 --target=GenerateMobileHlboot # Convert mobile_native/*.so to hlboots/mobile/*.dat
 .\build.ps1 --target=BuildNative          # Native runtime
 .\build.ps1 --target=BuildCore            # Managed core
+.\build.ps1 --target=BuildShell           # Desktop shells and launcher
 .\build.ps1 --target=BuildMDK             # MDK toolchain
 .\build.ps1 --target=BuildAssets          # Assets project
 
