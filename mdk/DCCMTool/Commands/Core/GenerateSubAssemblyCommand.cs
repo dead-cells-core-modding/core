@@ -1,4 +1,4 @@
-﻿using Mono.Cecil;
+using Mono.Cecil;
 using Mono.Cecil.Rocks;
 using MonoMod.Utils;
 using Spectre.Console.Cli;
@@ -108,10 +108,12 @@ namespace DCCMTool.Commands.Core
                             var td = md.DeclaringType;
                             if (md is FieldDefinition fd)
                             {
+                                fd.Name = null!;
                                 td.Fields.Remove(fd);
                             }
                             else if (md is MethodDefinition m)
                             {
+                                m.Name = null!;
                                 td.Methods.Remove(m);
                             }
                             else if (md is EventDefinition e)
@@ -127,6 +129,30 @@ namespace DCCMTool.Commands.Core
                 }
             }
 
+            foreach ((var fullName, var mdl) in template.Members)
+            {
+                foreach (var md in mdl)
+                {
+                    var td = md.DeclaringType;
+                    if (md is EventDefinition e)
+                    {
+                        if (e.AddMethod?.Name == null &&
+                            e.RemoveMethod?.Name == null)
+                        {
+                            td.Events.Remove(e);
+                        }
+                    }
+                    else if (md is PropertyDefinition p)
+                    {
+                        if (p.GetMethod?.Name == null &&
+                            p.SetMethod?.Name == null)
+                        {
+                            td.Properties.Remove(p);
+                        }
+
+                    }
+                }
+            }
             var def = template.Definition;
 
             def.Name.Name = "GameProxy";
