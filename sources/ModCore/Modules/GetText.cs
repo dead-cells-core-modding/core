@@ -132,10 +132,23 @@ namespace ModCore.Modules
                     continue;
                 }
 
-                var texts = new MoReader(data).parse();
+                var reader = new MoReader(data);
+                var texts = reader.parse();
                 foreach (var k in texts.GetKeys())
                 {
-                    self.texts.set(k.AsHaxeString(), texts.get(k.AsHaxeString()));
+                    var str = (dc.String) texts.get(k.AsHaxeString());
+                    unsafe
+                    {
+                        if (GameInfo.IsMobile)
+                        {
+                            // Encypt
+                            var buffer = Bytes.Class.alloc(str.length * 2);
+                            new ReadOnlySpan<byte>((void*)str.bytes, str.length * 2).CopyTo(buffer.AsSpan());
+                            ((dynamic)reader).decrypt(buffer);
+                            str = new string((char*)buffer.b).AsHaxeString();
+                        }
+                    }
+                    self.texts.set(k.AsHaxeString(), str);
                 }
             }
 

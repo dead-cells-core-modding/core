@@ -134,6 +134,10 @@ namespace DCCMTool.Commands.Core
                 foreach (var md in mdl)
                 {
                     var td = md.DeclaringType;
+                    if(td is null)
+                    {
+                        continue;
+                    }
                     if (md is EventDefinition e)
                     {
                         if (e.AddMethod?.Name == null &&
