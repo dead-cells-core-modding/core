@@ -342,6 +342,7 @@ public sealed class BuildCoreTask : FrostingTask<BuildContext>
         {
             Configuration = context.BuildConfiguration,
             MSBuildSettings = new DotNetMSBuildSettings()
+                .WithProperty("DCCMTargetPlatform", context.TargetPlatform)
                 .WithProperty("DCCMTargetArch", context.TargetArchPlatform)
         });
     }

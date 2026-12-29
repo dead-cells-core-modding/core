@@ -4,14 +4,22 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DCCMTargetPlatform Condition="'$(DCCMTargetPlatform)' == '' and '$(OS)' == 'Windows_NT'">win</DCCMTargetPlatform>
+    <DCCMTargetPlatform Condition="'$(DCCMTargetPlatform)' == ''">linux</DCCMTargetPlatform>
     <DCCMTargetArch Condition="'$(DCCMTargetArch)' == '' and '$(Platform)' == 'arm64'">arm64</DCCMTargetArch>
     <DCCMTargetArch Condition="'$(DCCMTargetArch)' == ''">x64</DCCMTargetArch>
     <PlatformTarget>$(DCCMTargetArch)</PlatformTarget>
   </PropertyGroup>
 
   <!-- Platform-specific defines for native struct layout matching -->
-  <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
+  <PropertyGroup Condition="'$(DCCMTargetPlatform)' == 'win'">
     <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DCCMTargetPlatform)' == 'linux'">
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DCCMTargetPlatform)' == 'android'">
+    <DefineConstants>$(DefineConstants);ANDROID</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(DCCMTargetArch)' == 'x64'">
     <DefineConstants>$(DefineConstants);X64</DefineConstants>

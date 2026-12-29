@@ -2,7 +2,7 @@ using ModCore.Native;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-#if X64
+#if WINDOWS && X64
 using Windows.Win32.Foundation;
 #endif
 
