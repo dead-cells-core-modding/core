@@ -2,7 +2,9 @@ using ModCore.Native;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+#if X64
 using Windows.Win32.Foundation;
+#endif
 
 #pragma warning disable CA1401
 

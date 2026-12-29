@@ -1,3 +1,4 @@
+#if X64
 using Hashlink;
 using ModCore.Storage;
 using System.Runtime.CompilerServices;
@@ -722,3 +723,4 @@ namespace ModCore.Native
         }
     }
 }
+#endif

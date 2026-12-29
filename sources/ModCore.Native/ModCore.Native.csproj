@@ -1,16 +1,29 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <PlatformTarget>x64</PlatformTarget>
+    <DCCMTargetArch Condition="'$(DCCMTargetArch)' == '' and ('$(Platform)' == 'arm64' or '$(PlatformTarget)' == 'arm64' or '$(RuntimeIdentifier)' == 'linux-arm64' or '$(RuntimeIdentifier)' == 'win-arm64' or '$(RuntimeIdentifier)' == 'android-arm64')">arm64</DCCMTargetArch>
+    <DCCMTargetArch Condition="'$(DCCMTargetArch)' == ''">x64</DCCMTargetArch>
+    <PlatformTarget>$(DCCMTargetArch)</PlatformTarget>
   </PropertyGroup>
 
   <!-- Platform-specific defines for native struct layout matching -->
   <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
     <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(DCCMTargetArch)' == 'x64'">
+    <DefineConstants>$(DefineConstants);X64</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DCCMTargetArch)' == 'arm64'">
+    <DefineConstants>$(DefineConstants);ARM64</DefineConstants>
+  </PropertyGroup>
+
+  <!-- x64-only Windows backend is excluded from arm64 builds. -->
+  <ItemGroup Condition="'$(DCCMTargetArch)' == 'arm64'">
+    <Compile Remove="Platforms/Windows/**" />
+  </ItemGroup>
 
   <ItemGroup>
     <AdditionalFiles Include="NativeMethods.txt" />

@@ -39,17 +39,21 @@ namespace ModCore.Native
         {
             if (OperatingSystem.IsWindows())
             {
+#if X64
                 if (RuntimeInformation.ProcessArchitecture == Architecture.X64)
                 {
                     return new WindowsX64Native();
                 }
+#endif
             }
             else if (OperatingSystem.IsLinux())
             {
+#if X64
                 if (RuntimeInformation.ProcessArchitecture == Architecture.X64)
                 {
                     return new LinuxX64Native();
                 }
+#endif
             }
             throw new PlatformNotSupportedException($"Unsupported platform/architecture: {RuntimeInformation.OSDescription} {RuntimeInformation.ProcessArchitecture}.");
         }

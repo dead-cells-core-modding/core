@@ -12,6 +12,7 @@ using Cake.Common.Net;
 using Cake.Common.Tools.Command;
 using Cake.Common.Tools.DotNet;
 using Cake.Common.Tools.DotNet.Build;
+using Cake.Common.Tools.DotNet.MSBuild;
 using Cake.Common.Tools.DotNet.Publish;
 using Cake.Core;
 using Cake.Core.IO;
@@ -339,7 +340,9 @@ public sealed class BuildCoreTask : FrostingTask<BuildContext>
     {
         context.DotNetBuild(context.SourceRoot.Combine("DCCMShell").FullPath, new DotNetBuildSettings
         {
-            Configuration = context.BuildConfiguration
+            Configuration = context.BuildConfiguration,
+            MSBuildSettings = new DotNetMSBuildSettings()
+                .WithProperty("DCCMTargetArch", context.TargetArchPlatform)
         });
     }
 }
