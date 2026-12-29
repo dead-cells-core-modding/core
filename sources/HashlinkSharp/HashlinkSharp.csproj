@@ -9,13 +9,11 @@
 
   <ItemGroup>
     
-    <PackageReference Include="MonoMod.Core" Version="1.4.0-prerelease.3" />
-    
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 
   <ItemGroup>
-    
+    <ProjectReference Include="..\3rd\MonoMod\src\MonoMod.Core\MonoMod.Core.csproj" />
     <ProjectReference Include="..\HashlinkNET.Bytecode\HashlinkNET.Bytecode.csproj" />
     <ProjectReference Include="..\ModCore.Common\ModCore.Common.csproj" />
     <ProjectReference Include="..\ModCore.Native\ModCore.Native.csproj" />

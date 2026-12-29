@@ -447,14 +447,13 @@ dotnet test test/TestRunner/TestRunner.csproj
 | `sources/native/3rd/hashlink` | `HaxeFoundation/hashlink` — HashLink VM |
 | `sources/native/hdlls` | `dead-cells-core-modding/hdlls` — Custom HashLink DLLs |
 | `sources/native/3rd/tinycc` | `dead-cells-core-modding/tinycc` — TinyCC fork |
+| `sources/3rd/MonoMod` | `dead-cells-core-modding/MonoMod` (`android-support`) — Core detour/IL helpers and RuntimeDetour |
 
 ### Key NuGet Packages
 
 | Package | Used For |
 |---|---|
 | `Mono.Cecil` 0.11.6 | IL manipulation |
-| `MonoMod.Core` 1.4.0-prerelease.3 | Core detour/IL helpers |
-| `MonoMod.RuntimeDetour` 25.4.0-prerelease.3 | Runtime detours/hooks |
 | `HarmonyX` 2.16.1 | Harmony patch compatibility |
 | `Serilog` 4.4.2 | Structured logging |
 | `Newtonsoft.Json` 13.0.4 | JSON serialization |

@@ -7,3 +7,7 @@
 [submodule "sources/native/3rd/tinycc"]
 	path = sources/native/3rd/tinycc
 	url = git@github.com:dead-cells-core-modding/tinycc.git
+[submodule "sources/3rd/MonoMod"]
+	path = sources/3rd/MonoMod
+	url = git@github.com:dead-cells-core-modding/MonoMod.git
+	branch = android-support

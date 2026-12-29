@@ -123,7 +123,7 @@ bin/
 
 ## Credit
 
-- [MonoMod](https://github.com/MonoMod/MonoMod)
+- [MonoMod](https://github.com/dead-cells-core-modding/MonoMod/tree/android-support)
 - [HashlinkNET](https://github.com/DreamBoxSpy/HashlinkNET) from DreamBoxSpy
 - [sharplink](https://github.com/steviegt6/sharplink) from Tomat
 - [DeadCellsDecomp](https://github.com/N3rdL0rd/DeadCellsDecomp) and [alivecells](https://github.com/N3rdL0rd/alivecells) from N3rdL0rd
@@ -137,6 +137,7 @@ This project uses the following open source libraries directly (bundled or linke
 | --- | --- | --- |
 | [HashLink](https://github.com/HaxeFoundation/hashlink) | MIT | `sources/native/3rd/hashlink/` |
 | [TinyCC](https://repo.or.cz/tinycc.git) | LGPL 2.1 | `sources/native/3rd/tinycc/` |
+| [MonoMod](https://github.com/dead-cells-core-modding/MonoMod/tree/android-support) | MIT | `sources/3rd/MonoMod/` |
 | [mbedTLS](https://github.com/Mbed-TLS/mbedtls) | Apache 2.0 / GPL 2.0+ | `sources/native/3rd/hashlink/include/mbedtls/` |
 | [zlib](https://zlib.net/) | zlib | `sources/native/3rd/hashlink/include/zlib/` |
 | [libpng](http://www.libpng.org/pub/png/libpng.html) | libpng | `sources/native/3rd/hashlink/include/png/` |
@@ -163,7 +164,6 @@ This project uses the following open source libraries directly (bundled or linke
 | --- | --- |
 | [Newtonsoft.Json](https://www.newtonsoft.com/json) | MIT |
 | [Mono.Cecil](https://github.com/jbevain/cecil) | MIT |
-| [MonoMod](https://github.com/MonoMod/MonoMod) | MIT |
 | [Iced](https://github.com/icedland/iced) | MIT |
 | [Fody](https://github.com/Fody/Fody) | MIT |
 | [Serilog](https://serilog.net/) | Apache 2.0 |
