@@ -407,11 +407,6 @@ jobs:
       shell: pwsh
       run: |
         ./build.ps1 --target=BuildNative --platform=android --arch=arm64 --configuration Release
-    - name: Copy C++ runtime
-      shell: bash
-      run: |
-        cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" \
-           ./bin/core/native/android-arm64/
     - name: Upload
       uses: actions/upload-artifact@v7
       with:

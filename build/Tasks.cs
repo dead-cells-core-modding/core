@@ -240,6 +240,30 @@ public sealed class BuildNativeTask : FrostingTask<BuildContext>
             context.TinyCCRoot.CombineWithFilePath("include/tccdefs.h"),
             context.TinyCCBinRoot.CombineWithFilePath("tccdefs.h"));
 
+        if (context.TargetPlatform == "android")
+        {
+            var ndkHome = System.Environment.GetEnvironmentVariable("ANDROID_NDK_HOME");
+            if (string.IsNullOrEmpty(ndkHome))
+            {
+                throw new InvalidOperationException("ANDROID_NDK_HOME must be set when building for Android.");
+            }
+
+            var hostTag = OperatingSystem.IsWindows() ? "windows-x86_64" :
+                          OperatingSystem.IsMacOS() ? "darwin-x86_64" :
+                          "linux-x86_64";
+            var libCxx = new FilePath(SysPath.Combine(
+                ndkHome,
+                "toolchains", "llvm", "prebuilt", hostTag,
+                "sysroot", "usr", "lib", "aarch64-linux-android",
+                "libc++_shared.so"));
+            if (!context.FileExists(libCxx))
+            {
+                throw new FileNotFoundException($"Android C++ runtime was not found: {libCxx}", libCxx.FullPath);
+            }
+
+            context.CopyFile(libCxx, context.NativeBinRoot.CombineWithFilePath("libc++_shared.so"));
+        }
+
         if (context.DirectoryExists(context.GoldbergRoot))
         {
             context.Information("Copying Goldberg");
