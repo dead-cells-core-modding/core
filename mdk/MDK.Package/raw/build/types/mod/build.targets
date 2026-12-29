@@ -70,7 +70,7 @@
           DependsOnTargets="ResolveMods">
     
     <PropertyGroup>
-      <AssemblySearchPaths>@(ResolvedMods->'%(ModRoot)');$(_DCCM_Core_Host_Root);$(_DCCM_MDK_Root)ref;$(AssemblySearchPaths);</AssemblySearchPaths>
+      <AssemblySearchPaths>$(_DCCM_MDK_Root)ref/$(DCCMPlatform.ToLowerInvariant());@(ResolvedMods->'%(ModRoot)');$(_DCCM_Core_Host_Root);$(_DCCM_MDK_Root)ref;$(AssemblySearchPaths);</AssemblySearchPaths>
     </PropertyGroup>
   </Target>
 </Project>

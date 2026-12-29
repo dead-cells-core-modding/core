@@ -133,7 +133,7 @@ namespace DCCMTool.Commands.Core
 
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(Arguments.Output))!);
 
-            using var fs = File.OpenWrite(Arguments.Output);
+            using var fs = new FileStream(Arguments.Output, FileMode.Create, FileAccess.Write, FileShare.None);
             def.Write(fs);
 
             return 0;

@@ -416,3 +416,4 @@ vcpkg_installed/
 /test/Benchmark/BENCHMARK*.md
 /test/Benchmark/results
 /test/Benchmark/*.md
+mobile_native/

@@ -1,6 +1,8 @@
 ﻿<Project>
   <PropertyGroup>
     <ModName Condition="'$(ModName)' == ''">$(AssemblyName)</ModName>
+    <_DCCMPlatformSet Condition="'$(DCCMPlatform)' != ''">true</_DCCMPlatformSet>
+    <DCCMPlatform Condition="'$(DCCMPlatform)' == ''">all</DCCMPlatform>
   </PropertyGroup>
 
   <!--Find Mod Builder-->
@@ -13,8 +15,14 @@
   </PropertyGroup>
 
   <Target Name="CheckModBuild" BeforeTargets="ResolveAssemblyReferences">
+    <Warning Condition="'$(_DCCMPlatformSet)' != 'true'"
+             Text="DCCMPlatform is not set; defaulting to 'all'. Set DCCMPlatform explicitly to 'desktop' (previous behavior), 'mobile', or 'all'."
+             />
     <Error Condition="$([System.IO.File]::Exists('$(_MDK_ModBuild)')) == false"
            Text="Unknown mod type '$(ModType)', please confirm whether the corresponding MDK has been installed"
+           />
+    <Error Condition="'$(DCCMPlatform)' != 'desktop' and '$(DCCMPlatform)' != 'mobile' and '$(DCCMPlatform)' != 'all'"
+           Text="Invalid DCCMPlatform '$(DCCMPlatform)'. Expected 'desktop', 'mobile' or 'all'."
            />
   </Target>
   

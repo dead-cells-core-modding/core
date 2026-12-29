@@ -80,7 +80,8 @@ Move-Item -Path ./SDL3-3.4.18 -Destination ./sdl -Force
 .\build.ps1 --configuration Release
 
 # Individual targets
-.\build.ps1 --target=GenerateGameProxy   # Generate game proxies from hlboots
+.\build.ps1 --target=GenerateGameProxy   # Generate GameProxy from hlboots/desktop and hlboots/mobile
+.\build.ps1 --target=GenerateMobileHlboot # Convert mobile_native/*.so to hlboots/mobile/*.dat
 .\build.ps1 --target=BuildNative          # Native runtime
 .\build.ps1 --target=BuildCore            # Managed core
 .\build.ps1 --target=BuildMDK             # MDK toolchain

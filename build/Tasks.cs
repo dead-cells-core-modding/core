@@ -25,52 +25,153 @@ namespace DCCM.Build;
 #region Common
 
 /// <summary>
-/// Generates the game proxy assemblies from the hlboots using DCCMTool.
+/// Generates the desktop and mobile game proxy assemblies from the hlboots using DCCMTool.
 /// </summary>
 [TaskName("GenerateGameProxy")]
 public sealed class GenerateGameProxyTask : FrostingTask<BuildContext>
 {
+    private static List<FilePath> GenerateProxies(BuildContext context, IEnumerable<FilePath> dats, DirectoryPath outputDir)
+    {
+        var proxies = new List<FilePath>();
+        foreach (var dat in dats.OrderBy(x => x.FullPath, StringComparer.Ordinal))
+        {
+            var name = $"GameProxy_{dat.GetFilenameWithoutExtension().FullPath}";
+            var proxyPath = outputDir.CombineWithFilePath(name + ".dll");
+
+            context.RunDccmTool(
+                "generate-game-persudo",
+                "-i", dat.FullPath,
+                "-o", outputDir.FullPath,
+                "-n", name,
+                "-r");
+
+            proxies.Add(proxyPath);
+        }
+        return proxies;
+    }
+
+    private static void MergeProxies(BuildContext context, IEnumerable<FilePath> proxies, FilePath template, FilePath output)
+    {
+        var arguments = new List<string>
+        {
+            "internal",
+            "generate-sub-assembly",
+            "-i", template.FullPath
+        };
+
+        foreach (var proxy in proxies)
+        {
+            if (string.Equals(proxy.FullPath, template.FullPath, StringComparison.Ordinal))
+                continue;
+            arguments.Add("-i");
+            arguments.Add(proxy.FullPath);
+        }
+
+        arguments.Add("-o");
+        arguments.Add(output.FullPath);
+        context.RunDccmTool(arguments.ToArray());
+    }
+
     /// <inheritdoc/>
     public override void Run(BuildContext context)
     {
         var tempDir = new DirectoryPath(SysPath.GetTempFileName() + ".dir");
         context.CleanDirectory(tempDir);
-        context.EnsureDirectoryExists(context.ProxyBinRoot);
+        var desktopProxyPath = context.DesktopProxyBinRoot.CombineWithFilePath("GameProxy.dll");
+        var mobileProxyPath = context.MobileProxyBinRoot.CombineWithFilePath("GameProxy.dll");
+        var desktopGenerated = false;
+        var mobileGenerated = false;
 
-        var generatedProxies = new List<FilePath>();
-
-        foreach (var dat in context.GetFiles($"{context.HlbootPath.FullPath}/*.dat"))
+        // Desktop: merge every hlboot under hlboots/desktop/ (the steam boot is the template).
+        var desktopDats = context.GetFiles($"{context.DesktopHlbootPath.FullPath}/*.dat")
+            .OrderBy(x => x.FullPath, StringComparer.Ordinal)
+            .ToList();
+        if (desktopDats.Count == 0)
         {
-            var name = $"GameProxy_{dat.GetFilenameWithoutExtension().FullPath}";
-            var proxyPath = tempDir.CombineWithFilePath(name + ".dll");
+            context.Warning("No desktop hlboots found in {0}; skipping desktop GameProxy generation.", context.DesktopHlbootPath.FullPath);
+        }
+        else
+        {
+            context.EnsureDirectoryExists(context.ProxyBinRoot);
+            var desktopTempDir = tempDir.Combine("desktop");
+            var desktopProxies = GenerateProxies(context, desktopDats, desktopTempDir);
+            var desktopTemplate = desktopTempDir.CombineWithFilePath("GameProxy_hlboot-opengl-steam.dll");
+            if (!IOFile.Exists(desktopTemplate.FullPath))
+                throw new CakeException($"Desktop GameProxy template '{desktopTemplate.FullPath}' was not generated. Is hlboot-opengl-steam.dat present in {context.DesktopHlbootPath.FullPath}?");
 
+            MergeProxies(context, desktopProxies, desktopTemplate, desktopProxyPath);
+            desktopGenerated = true;
+        }
+
+        // Mobile: merge only hlboots/mobile/*.dat and write a separate proxy assembly.
+        var mobileDats = context.GetFiles($"{context.MobileHlbootPath.FullPath}/*.dat")
+            .OrderBy(x => x.FullPath, StringComparer.Ordinal)
+            .ToList();
+        if (mobileDats.Count == 0)
+        {
+            context.Warning("No mobile hlboots found in {0}; skipping mobile GameProxy generation.", context.MobileHlbootPath.FullPath);
+        }
+        else
+        {
+            context.EnsureDirectoryExists(context.MobileProxyBinRoot);
+            var mobileTempDir = tempDir.Combine("mobile");
+            var mobileProxies = GenerateProxies(context, mobileDats, mobileTempDir);
+            MergeProxies(context, mobileProxies, mobileProxies[0], mobileProxyPath);
+            mobileGenerated = true;
+        }
+
+        // All: merge the already-merged desktop and mobile proxies so the result exposes
+        // only the API that exists on both platforms.
+        if (desktopGenerated && mobileGenerated)
+        {
+            context.EnsureDirectoryExists(context.AllProxyBinRoot);
+            MergeProxies(
+                context,
+                new[] { desktopProxyPath, mobileProxyPath },
+                desktopProxyPath,
+                context.AllProxyBinRoot.CombineWithFilePath("GameProxy.dll"));
+        }
+        else
+        {
+            context.Warning("Desktop and mobile hlboots are both required to generate the 'all' GameProxy; skipping.");
+        }
+    }
+}
+
+/// <summary>
+/// Converts the HL/C compiled mobile native libraries under <c>mobile_native</c> into
+/// metadata-only hlboots under <c>hlboots/mobile</c> using DCCMTool. Anonymous
+/// arrow-function context enums are normalized so the output can be consumed by the
+/// metadata-only GameProxy compiler.
+/// </summary>
+[TaskName("GenerateMobileHlboot")]
+public sealed class GenerateMobileHlbootTask : FrostingTask<BuildContext>
+{
+    /// <inheritdoc/>
+    public override void Run(BuildContext context)
+    {
+        context.EnsureDirectoryExists(context.MobileHlbootPath);
+
+        var inputs = context.GetFiles($"{context.MobileNativePath.FullPath}/*.so");
+        if (!inputs.Any())
+        {
+            context.Warning("No .so files found in {0}.", context.MobileNativePath.FullPath);
+            return;
+        }
+
+        foreach (var input in inputs)
+        {
+            var output = context.MobileHlbootPath.CombineWithFilePath(
+                input.GetFilenameWithoutExtension().FullPath + ".dat");
+
+            context.Information("Generating mobile metadata hlboot: {0} -> {1}", input.GetFilename(), output.FullPath);
             context.RunDccmTool(
-                "generate-game-persudo",
-                "-i", dat.FullPath,
-                "-o", tempDir.FullPath,
-                "-n", name,
-                "-r");
-
-            generatedProxies.Add(proxyPath);
+                "dehlc",
+                "extract",
+                "-i", input.FullPath,
+                "-o", output.FullPath,
+                "--normalize-enums");
         }
-
-        var subAssemblyArguments = new List<string>
-        {
-            "internal",
-            "generate-sub-assembly",
-            "-i", tempDir.CombineWithFilePath("GameProxy_hlboot-opengl-steam.dll").FullPath
-        };
-
-        foreach (var proxy in generatedProxies)
-        {
-            subAssemblyArguments.Add("-i");
-            subAssemblyArguments.Add(proxy.FullPath);
-        }
-
-        subAssemblyArguments.Add("-o");
-        subAssemblyArguments.Add(context.ProxyBinRoot.CombineWithFilePath("GameProxy.dll").FullPath);
-
-        context.RunDccmTool(subAssemblyArguments.ToArray());
     }
 }
 

@@ -3,6 +3,7 @@ using DCCMTool.Commands;
 using DCCMTool.Commands.Atlas;
 using DCCMTool.Commands.Cdb;
 using DCCMTool.Commands.Core;
+using DCCMTool.Commands.Dehlc;
 using DCCMTool.Commands.Docs;
 using DCCMTool.Commands.MSBuild;
 using DCCMTool.Commands.Pak;
@@ -96,6 +97,12 @@ namespace DCCMTool
                         .WithDescription("Convert back tmx xml files to binary files.");
                     tmx.AddCommand<ExpandTmxCommand>("expand")
                         .WithDescription("Expand binary files to tmx xml files.");
+                });
+
+                config.AddBranch("dehlc", dehlc =>
+                {
+                    dehlc.AddCommand<ExtractHlcMetadataCommand>("extract")
+                        .WithDescription("Recover a metadata-only hlboot.dat from an HL/C compiled AArch64 ELF library (libnative-lib.so).");
                 });
 
                 config.AddCommand<GenerateGamePersudoCommand>("generate-game-persudo")

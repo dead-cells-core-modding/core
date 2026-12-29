@@ -48,6 +48,15 @@ public sealed class BuildContext : FrostingContext
     /// <summary>Gets the directory containing the precompiled game boot bytecode.</summary>
     public DirectoryPath HlbootPath => RootDirectory.Combine("hlboots");
 
+    /// <summary>Gets the directory containing the desktop hlboots.</summary>
+    public DirectoryPath DesktopHlbootPath => HlbootPath.Combine("desktop");
+
+    /// <summary>Gets the directory containing the HL/C compiled mobile native libraries (.so inputs).</summary>
+    public DirectoryPath MobileNativePath => RootDirectory.Combine("mobile_native");
+
+    /// <summary>Gets the directory containing generated mobile metadata hlboots.</summary>
+    public DirectoryPath MobileHlbootPath => HlbootPath.Combine("mobile");
+
     /// <summary>Gets the managed sources directory.</summary>
     public DirectoryPath SourceRoot => RootDirectory.Combine("sources");
 
@@ -94,6 +103,15 @@ public sealed class BuildContext : FrostingContext
 
     /// <summary>Gets the proxy reference bin directory.</summary>
     public DirectoryPath ProxyBinRoot => MdkSelfBinRoot.Combine("ref");
+
+    /// <summary>Gets the directory containing the generated desktop proxy reference assembly.</summary>
+    public DirectoryPath DesktopProxyBinRoot => ProxyBinRoot.Combine("desktop");
+
+    /// <summary>Gets the directory containing the generated mobile proxy reference assembly.</summary>
+    public DirectoryPath MobileProxyBinRoot => ProxyBinRoot.Combine("mobile");
+
+    /// <summary>Gets the directory containing the generated all-platform proxy reference assembly (common API of desktop and mobile).</summary>
+    public DirectoryPath AllProxyBinRoot => ProxyBinRoot.Combine("all");
 
     /// <summary>Gets the published MDK bin directory.</summary>
     public DirectoryPath MdkBinRoot => CoreBinRoot.Combine("mdk");

@@ -12,6 +12,7 @@
   <Folder Name="/hxproxy/">
     <Project Path="HashlinkNET.Bytecode/HashlinkNET.Bytecode.csproj" />
     <Project Path="HashlinkNET.Compiler/HashlinkNET.Compiler.csproj" />
+    <Project Path="HashlinkNET.Dehlc/HashlinkNET.Dehlc.csproj" />
     <Project Path="HaxeDocs/HaxeDocs.csproj" />
     <Project Path="HaxeProxy/HaxeProxy.csproj" />
   </Folder>

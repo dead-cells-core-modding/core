@@ -36,7 +36,7 @@ deadcells.exe / DeadCellsModding.exe (launcher shell)
           → Assembly resolve hooks
           → Loads [CoreModule(CoreModuleKind.Preload)] modules
           → Broadcasts IOnCoreModuleInitializing
-        → Loads hlboot.dat bytecode (from hlboots/, or embedded in deadcells_gl.exe)
+        → Loads hlboot.dat bytecode (from hlboots/desktop/, or embedded in deadcells_gl.exe)
         → Native.InitializeGame() → starts Hashlink VM
           → hl_code_read: generates/caches GameProxy.dll via HashlinkNET.Compiler,
             broadcasts IOnGameProxyLoaded, then lets receivers modify bytecode
@@ -159,7 +159,7 @@ The MDK is the toolchain mod authors install. It includes MSBuild targets (`ModC
 
 | Directory | Purpose |
 |---|---|
-| `hlboots/` | Precompiled game boot bytecode (`.dat` files for Steam/GOG) |
+| `hlboots/` | Precompiled game boot bytecode: `desktop/` (Steam/GOG) and `mobile/` (metadata-only, from `mobile_native/*.so`) |
 | `docs/` | Core developer documentation — architecture, module/event system, interop, hooks, patching, lifecycle |
 | `build/` | Cake Frosting build project (C# build automation) |
 | `bin/` | Build output — native DLLs, managed assemblies, MDK, logs, mods |
@@ -181,7 +181,8 @@ Select targets with repeated `--target=<Name>` (for example `./build.ps1 --targe
 | Target | What it does |
 |---|---|
 | `BuildNative` | CMake build of native runtime (modcorenative, hljit, libhl) + TinyCC headers + Goldberg copy + Mesa d3d12 copy + native member scanning via DCCMTool |
-| `GenerateGameProxy` | Runs DCCMTool to generate per-boot proxies from `hlboots/*.dat` and merges `GameProxy.dll` |
+| `GenerateGameProxy` | Runs DCCMTool to generate and separately merge per-boot proxies: `hlboots/desktop/*.dat` → `mdk/bin/ref/desktop/GameProxy.dll`, `hlboots/mobile/*.dat` → `mdk/bin/ref/mobile/GameProxy.dll`, then merges the two into `mdk/bin/ref/all/GameProxy.dll` (common API for target platform `all`) |
+| `GenerateMobileHlboot` | Converts `mobile_native/*.so` HL/C libraries into metadata hlboots under `hlboots/mobile/` via DCCMTool (`dehlc extract`) |
 | `BuildCore` | Builds DCCMShell; publishes SteamStartShell/GOGStartShell (Windows) and DeadCellsModding |
 | `BuildMDK` | Builds `mdk/mdk.slnx` and publishes/copies to `bin/core/mdk/` |
 | `BuildAssets` | Builds ModCore.Assets (requires MDK installed first) |
@@ -479,7 +480,10 @@ For mod projects consuming this framework:
 <GenerateSinglePakFile>true</GenerateSinglePakFile>  <!-- single res.pak -->
 <GameVersion>35</GameVersion>
 <NoModCore>true</NoModCore>                  <!-- opt out of default ModCore references -->
+<DCCMPlatform>desktop</DCCMPlatform>         <!-- desktop, mobile, or all (default when unset, with a warning); selects the MDK ref/<platform> assemblies such as GameProxy -->
 ```
+
+`DCCMPlatform` defaults to `all` if not set. The MDK emits a build warning in that case and recommends setting it explicitly; use `desktop` for the previous desktop-only behavior.
 
 Extra MSBuild items: `<ModDependency Include="..."/>`, `<ModTag Include="..."/>`, and
 `<PackAssets Include="assets/**/*" RootInPak="my_mod"/>` for asset packing.
