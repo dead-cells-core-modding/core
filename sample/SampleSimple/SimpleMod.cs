@@ -22,7 +22,7 @@ namespace SampleSimple
         void IOnAfterLoadingAssets.OnAfterLoadingAssets()
         {
             var res = Info.ModRoot!.GetFilePath("res.pak");
-            FsPak.Instance.FileSystem.loadPak(res.AsHaxeString());
+            FsPak.Instance.LoadPak(res);
         }
 
         void IOnGameEndInit.OnGameEndInit()

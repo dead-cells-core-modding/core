@@ -4,5 +4,6 @@
     <RepositoryType>git</RepositoryType>
 
     <MDKOutputPath>../bin</MDKOutputPath>
+    <DCCMPlatform>desktop</DCCMPlatform>
   </PropertyGroup>
 </Project>

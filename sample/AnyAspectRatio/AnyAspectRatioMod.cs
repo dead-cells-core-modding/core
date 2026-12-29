@@ -97,7 +97,7 @@ namespace AnyAspectRatio
                 return;
             }
 
-            FsPak.Instance.FileSystem.loadPak(res.AsHaxeString());
+            FsPak.Instance.LoadPak(res);
             Logger.Information("Loaded mod resource pak from {path}", res);
         }
 
