@@ -51,14 +51,15 @@ namespace ModCore.Utilities
         /// <summary>
         /// Enumerates the elements produced by a Hashlink iterator.
         /// </summary>
-        /// <typeparam name="T">The type of the iterated elements.</typeparam>
+        /// <typeparam name="T">The type of the Hashlink iterator.</typeparam>
         /// <param name="iter">The iterator to enumerate.</param>
         /// <returns>An enumerator over the iterator elements.</returns>
-        public static IEnumerator<T> GetEnumerator<T>( this virtual_hasNext_next_<HlFunc<T>> iter )
+        public static IEnumerator<dynamic> GetEnumerator<T>( this T iter ) where T : HaxeVirtual
         {
-            while (iter.hasNext())
+            var iterd = (dynamic)iter;
+            while (iterd.hasNext())
             {
-                yield return iter.next();
+                yield return iterd.next();
             }
         }
     }

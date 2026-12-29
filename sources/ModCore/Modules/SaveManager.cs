@@ -27,32 +27,32 @@ namespace ModCore.Modules
 
         void IOnCopySave.OnCopySave( IOnCopySave.EventData data )
         {
-            var from = GetModdedSavePath(data.SlotFrom).AsHaxeString();
-            var to = GetModdedSavePath(data.SlotTo).AsHaxeString();
+            var from = GetModdedSavePath(data.SlotFrom);
+            var to = GetModdedSavePath(data.SlotTo);
 
-            if (!dc.tool.File.Class.exists(from))
+            if (!dc.tool.File.Class.Exists(from))
             {
                 return;
             }
-            dc.tool.File.Class.saveBytes(to, dc.tool.File.Class.getBytes(from));
+            dc.tool.File.Class.SaveBytes(to, dc.tool.File.Class.GetBytes(from));
         }
 
         void IOnDeleteSave.OnDeleteSave( int? slot )
         {
-            var to = GetModdedSavePath(slot).AsHaxeString();
-            if (!dc.tool.File.Class.exists(to))
+            var to = GetModdedSavePath(slot);
+            if (!dc.tool.File.Class.Exists(to))
             {
                 return;
             }
-            dc.tool.File.Class.delete(to);
+            dc.tool.File.Class.Delete(to);
         }
 
         void IOnAfterLoadingSave.OnAfterLoadingSave( User data )
         {
-            var path = GetModdedSavePath(null).AsHaxeString();
-            if (dc.tool.File.Class.exists(path))
+            var path = GetModdedSavePath(null);
+            if (dc.tool.File.Class.Exists(path))
             {
-                var bytes = dc.tool.File.Class.getBytes(path);
+                var bytes = dc.tool.File.Class.GetBytes(path);
                 var str = System.Text.Encoding.UTF8.GetString(bytes.AsSpan());
                 try
                 {
@@ -85,7 +85,7 @@ namespace ModCore.Modules
             var data = System.Text.Encoding.UTF8.GetBytes(currentSave.ToString());
             var bytes = Bytes.Class.alloc(data.Length);
             data.CopyTo(bytes.AsSpan());
-            dc.tool.File.Class.saveBytes(GetModdedSavePath(null).AsHaxeString(), bytes);
+            dc.tool.File.Class.SaveBytes(GetModdedSavePath(null), bytes);
         }
     }
 }

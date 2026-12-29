@@ -47,6 +47,8 @@ namespace ModCore.Modules.Internals
             var code = Code = HlCode.FromBytes(data);
             var hlboot = data.ToArray();
 
+            GameInfo.IsMobile = code.Types.Any(x => x is HlTypeWithObj obj && obj.Name.StartsWith("dc.mobile."));
+
             EventSystem.BroadcastEvent<IOnInjectingGameProxyMetadata, IOnInjectingGameProxyMetadata.Data>(
                 new(code, hlboot, proxyCache));
 

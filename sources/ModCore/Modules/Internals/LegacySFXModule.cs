@@ -16,7 +16,7 @@ namespace ModCore.Modules.Internals
     internal class LegacySFXModule : CoreModule<LegacySFXModule>,
         IOnAdvancedModuleInitializing
     {
-        private static class HashlinkHooks
+        private static class HashlinkHook
         {
             private const double MonoTrim = 0.846; // -1.45 dB
 
@@ -24,14 +24,14 @@ namespace ModCore.Modules.Internals
             private static readonly Dictionary<int, int> sourceChannels = [];
             internal static void Init()
             {
-                Hook_Driver.setBufferData += Hook_setBufferData;
-                Hook_Driver.queueBuffer += Hook_queueBuffer;
+                HashlinkHooks.Instance.CreateHook("hxd.snd.openal.Driver", "setBufferData", Hook_setBufferData);
+                HashlinkHooks.Instance.CreateHook("hxd.snd.openal.Driver", "queueBuffer", Hook_queueBuffer);
                 Hook_Driver.setSourceVolume += Hook_setSourceVolume;
                 Hook_Driver.createSource += Hook_createSource;
             }
 
-            private static void Hook_setBufferData(
-            Hook_Driver.orig_setBufferData orig,
+            private static dynamic Hook_setBufferData(
+            dynamic orig,
             Driver self,
             BufferHandle buffer,
             Bytes data,
@@ -41,11 +41,11 @@ namespace ModCore.Modules.Internals
             int samplingRate )
             {
                 bufferChannels[buffer.inst] = channelCount;
-                orig(self, buffer, data, size, format, channelCount, samplingRate);
+                return orig(self, buffer, data, size, format, channelCount, samplingRate);
             }
 
-            private static void Hook_queueBuffer(
-                Hook_Driver.orig_queueBuffer orig,
+            private static dynamic Hook_queueBuffer(
+                dynamic orig,
                 Driver self,
                 SourceHandle source,
                 BufferHandle buffer,
@@ -55,7 +55,7 @@ namespace ModCore.Modules.Internals
                 if (bufferChannels.TryGetValue(buffer.inst, out var ch))
                     sourceChannels[source.inst] = ch;
 
-                orig(self, source, buffer, sampleStart, endOfStream);
+                return orig(self, source, buffer, sampleStart, endOfStream);
             }
 
             private static void Hook_setSourceVolume(
@@ -101,7 +101,7 @@ channels = stereo
 
         void IOnAdvancedModuleInitializing.OnAdvancedModuleInitializing()
         {
-            HashlinkHooks.Init();
+            HashlinkHook.Init();
         }
     }
 }

@@ -14,7 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="$(_DCCM_MDK_Root)ref/*.dll">
+    <Reference Include="$(_DCCM_MDK_Root)ref/desktop/*.dll">
       <Private>false</Private>
     </Reference>
   </ItemGroup>

@@ -60,7 +60,7 @@ namespace ModCore.Modules
 
             Loader loader = Res.Class.get_loader();
             dc.String jsonStr = loader.loadCache("data.cdb".AsHaxeString(), Resource.Class).entry.getBytes().toString();
-            if (!FsPak.Instance.FileSystem.exists("data.cdb_".AsHaxeString()))
+            if (!FsPak.Instance.FileSystemInterfact.exists("data.cdb_".AsHaxeString()))
             {
                 return jsonStr.ToString();
             }
@@ -68,10 +68,10 @@ namespace ModCore.Modules
 
             Dictionary<string, string> overrideJson = [];
 
-            var rootEntry = (PakEntry)FsPak.Instance.FileSystem.get("data.cdb_".AsHaxeString());
-            Dictionary<string, PakEntry> sheetEntries = [];
+            var rootEntry = FsPak.Instance.FileSystemInterfact.get("data.cdb_".AsHaxeString());
+            Dictionary<string, dynamic> sheetEntries = [];
 
-            foreach (PakEntry child in rootEntry.subs)
+            foreach (dynamic child in rootEntry.subs)
             {
                 if (child.get_isDirectory())
                 {
@@ -86,7 +86,7 @@ namespace ModCore.Modules
                 {
                     continue;
                 }
-                foreach (PakEntry child in entry.subs)
+                foreach (dynamic child in entry.subs)
                 {
                     if (child.get_isDirectory())
                     {

@@ -35,7 +35,7 @@
     <ProjectReference Include="..\ModCore.Common\ModCore.Common.csproj" />
     <ProjectReference Include="..\NonPublicNativeMembers\NonPublicNativeMembers.csproj" />
 
-    <Reference Include="..\..\bin\core\mdk\ref\desktop\GameProxy.dll">
+    <Reference Include="..\..\bin\core\mdk\ref\all\GameProxy.dll">
       <Private>false</Private>
     </Reference>
 

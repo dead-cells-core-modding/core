@@ -1,6 +1,7 @@
 using dc;
 using dc.libs.heaps.slib;
 using dc.pr;
+using Hashlink.Proxy.Clousre;
 using HaxeProxy.Runtime;
 using ModCore.Events.Interfaces;
 
@@ -14,21 +15,27 @@ namespace ModCore.Modules.Internals.Game
         {
             if (Core.Config.Value.SkipLogoSplash)
             {
-                Hook__LogoSplashscreen.__constructor__ += Hook_LogoSplashscreen_onConstructor;
-                Hook_LogoSplashscreen.onResize += Hook_LogoSplashscreen_onResize;
+                (var staticClassName, var instClassName) = GameInfo.IsMobile ?
+                    ("pl.$SplashScreen", "pl.SplashScreen")
+                    : ("pr.$LogoSplashscreen", "pr.LogoSplashscreen")
+                    ;
+
+                HashlinkHooks.Instance.CreateHook("pr.$LogoSplashscreen", "__constructor__", Hook_LogoSplashscreen_onConstructor);
+                HashlinkHooks.Instance.CreateHook("pr.LogoSplashscreen", "onResize", Hook_LogoSplashscreen_onResize);
+
                 Hook_Main.onSecondFrame += Hook_Main_onSecondFrame;
             }
         }
 
-        private void Hook_LogoSplashscreen_onConstructor( Hook__LogoSplashscreen.orig___constructor__ orig,
-             LogoSplashscreen arg1, Ref<double> delay )
+        private void Hook_LogoSplashscreen_onConstructor( Action<object, Ref<double>> orig,
+             dynamic arg1, Ref<double> delay )
         {
-            orig(arg1, delay);
+            orig((object)arg1, delay);
             arg1.logoMT.alpha = 0;
             arg1.logoEvilEmpire.alpha = 0;
         }
 
-        private void Hook_LogoSplashscreen_onResize( Hook_LogoSplashscreen.orig_onResize orig, LogoSplashscreen self )
+        private void Hook_LogoSplashscreen_onResize( HashlinkClosure orig, dynamic self )
         {
             self.logoMT.alpha = 0;
             self.logoEvilEmpire.alpha = 0;
@@ -38,7 +45,7 @@ namespace ModCore.Modules.Internals.Game
         {
             orig(self);
             Assets.Class.preInit();
-            var lss = (LogoSplashscreen)self.curProcess;
+            var lss = (dynamic)self.curProcess;
             lss.nextProcess();
 
         }

@@ -26,7 +26,7 @@ namespace ModCore.Modules.Internals.Mods
             foreach (var v in resPaks)
             {
                 Logger.Information("Loading mod res pak: {pak}", v);
-                FsPak.Instance.FileSystem.loadPak(v.AsHaxeString());
+                FsPak.Instance.LoadPak(v);
             }
             CDBManager.Instance.LoadJsonData(CDBManager.Instance.GetAlteredCDB());
         }

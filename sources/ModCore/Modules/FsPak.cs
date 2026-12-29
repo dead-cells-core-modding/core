@@ -1,7 +1,9 @@
 using dc;
 using dc.hxd.fmt.pak;
 using dc.libs.heaps.slib;
+using Hashlink.Marshaling;
 using Hashlink.Proxy.Clousre;
+using Hashlink.Reflection.Types;
 using ModCore.Events;
 using ModCore.Events.Interfaces;
 using ModCore.Events.Interfaces.Game;
@@ -24,13 +26,43 @@ namespace ModCore.Modules
         /// <summary>
         /// Get the game's pak loader
         /// </summary>
-        public dc.hxd.fmt.pak.FileSystem FileSystem { get; private set; } = null!;
+        [Obsolete]
+        public dc.hxd.fmt.pak.FileSystem? FileSystem { get; private set; } = null!;
+
+        /// <summary>
+        /// Gets the platform-specific pak file system instance.
+        /// </summary>
+        public dynamic FileSystemInterfact { get; private set; } = null!;
+
+        /// <summary>
+        /// Loads a pak file into the game's pak file system.
+        /// </summary>
+        /// <param name="path">The path of the pak file to load.</param>
+        public void LoadPak(string path)
+        {
+            FileSystemInterfact.loadPak(path.AsHaxeString());
+        }
 
         void IOnBeforeGameInit.OnBeforeGameInit()
         {
-            dc.hxd.fmt.pak.Hook_Reader.readHeader += Hook_Reader_readHeader1;
-            dc.hxd.fmt.pak.Hook_FileSystem.loadPak += Hook_FileSystem_loadPak1;
-            dc.hxd.fmt.pak.Hook_FileSystem.addRec += Hook_FileSystem_addRec;
+            (var reader, var fs) = GameInfo.IsMobile ?
+                ("mobile.android.assets.Reader", "mobile.android.assets.FileSystem")
+                : ("hxd.fmt.pak.Reader", "hxd.fmt.pak.FileSystem")
+                ;
+
+            HashlinkHooks.Instance.CreateHook(reader, "readHeader", Hook_Reader_readHeader1);
+
+            if(GameInfo.IsMobile)
+            {
+                HashlinkHooks.Instance.CreateHook(fs, "addPak", Hook_FileSystem_addPak_mobile);
+                HashlinkHooks.Instance.CreateHook(fs, "addRec", Hook_FileSystem_addRec_mobile);
+            }
+            else
+            {
+                HashlinkHooks.Instance.CreateHook(fs, "addPak", Hook_FileSystem_addPak_desktop);
+                HashlinkHooks.Instance.CreateHook(fs, "addRec", Hook_FileSystem_addRec_desktop);
+            }
+
             Hook__Assets.init += Hook__Assets_init;
             Hook__Boot.initRes += Hook__Boot_initRes;
 
@@ -40,16 +72,23 @@ namespace ModCore.Modules
                 HashlinkHooks.Instance.CreateHook("hxd.fmt.pak.FileSystem", "loadModPak",
                     ( HashlinkClosure orig, dc.hxd.fmt.pak.FileSystem self, dc.String file ) =>
                     {
-                        self.loadPak(file);
+                        LoadPak(file.ToString());
                     }, true);
             }
         }
+        private void Hook_FileSystem_addRec_mobile( HashlinkClosure orig, dc.hxd.fmt.pak.FileSystem self,
+            dynamic parent, dc.String path, dc.hxd.fmt.pak.File f,
+            dc.sys.io.FileInput pak, int delta)
+        {
+            orig.DynamicInvoke(self, parent, path, f, pak, delta);
+            EventSystem.BroadcastEvent<IOnUpdatedPakRecord, string>(path.ToString());
+        }
 
-        private void Hook_FileSystem_addRec( dc.hxd.fmt.pak.Hook_FileSystem.orig_addRec orig, dc.hxd.fmt.pak.FileSystem self,
-            dc.hxd.fmt.pak.PakEntry parent, dc.String path, dc.hxd.fmt.pak.File f,
+        private void Hook_FileSystem_addRec_desktop( HashlinkClosure orig, dc.hxd.fmt.pak.FileSystem self,
+            dynamic parent, dc.String path, dc.hxd.fmt.pak.File f,
             dc.sys.io.FileInput pak, int delta, bool modPak )
         {
-            orig(self, parent, path, f, pak, delta, modPak);
+            orig.DynamicInvoke(self, parent, path, f, pak, delta, modPak);
             EventSystem.BroadcastEvent<IOnUpdatedPakRecord, string>(path.ToString());
         }
 
@@ -65,27 +104,36 @@ namespace ModCore.Modules
             CDBManager.Instance.LoadJsonData(CDBManager.Instance.GetAlteredCDB());
             return result;
         }
-
-        private void Hook_FileSystem_loadPak1( dc.hxd.fmt.pak.Hook_FileSystem.orig_loadPak orig,
-            dc.hxd.fmt.pak.FileSystem self, dc.String file )
+        private void Hook_FileSystem_addPak_mobile( Action<dynamic, dynamic> orig,
+            dynamic self, dynamic s )
         {
-            if (FileSystem == null)
+            if (FileSystemInterfact == null)
             {
-                FileSystem = self;
+                FileSystemInterfact = self;
+#pragma warning disable CS0612
+                FileSystem = self as dc.hxd.fmt.pak.FileSystem;
+#pragma warning restore CS0612
             }
-            if (file.ToString() == "res.pak")
+            orig(self, s);
+        }
+        private void Hook_FileSystem_addPak_desktop( Action<dynamic, dynamic, nint> orig,
+            dynamic self, dynamic s, nint modPak )
+        {
+            if (FileSystemInterfact == null)
             {
-                file = FolderInfo.GameRoot.GetFilePath("res.pak").AsHaxeString();
+                FileSystemInterfact = self;
+#pragma warning disable CS0612
+                FileSystem = self as dc.hxd.fmt.pak.FileSystem;
+#pragma warning restore CS0612
             }
-            Logger.Information("Loading pak from {path}", file.ToString());
-            orig(self, file);
-
-            EventSystem.BroadcastEvent<IOnLoadedPak, string>(file.ToString());
+            orig(self, s, modPak);
         }
 
-        private dc.hxd.fmt.pak.Data Hook_Reader_readHeader1( dc.hxd.fmt.pak.Hook_Reader.orig_readHeader orig, dc.hxd.fmt.pak.Reader self )
+        private dynamic Hook_Reader_readHeader1( Func<dynamic, dynamic> orig, dynamic self )
         {
-            dc.hxd.fmt.pak.FileSystem.Class.PAK_STAMP_HASH = null;
+            ((HashlinkObjectType)HashlinkMarshal.Module.GetTypeByName("hxd.fmt.pak.FileSystem"))
+                .GlobalValue.SetFieldValue("PAK_STAMP_HASH", null);
+
             var data = orig(self);
             data.stampHash = null;
             return data;
@@ -93,7 +141,7 @@ namespace ModCore.Modules
 
         void IOnGameInit.OnGameInit()
         {
-            FileSystem.loadPak(FolderInfo.CoreRoot.GetFilePath("core/host/res.pak").AsHaxeString());
+            LoadPak(FolderInfo.CoreRoot.GetFilePath("core/host/res.pak"));
         }
     }
 }

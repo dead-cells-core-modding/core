@@ -1,4 +1,5 @@
 using dc;
+using dc.h2d;
 using dc.hxsl;
 using dc.pr;
 using dc.sdl;
@@ -26,7 +27,10 @@ namespace ModCore.Modules.Internals.Game
 
             Hook_TitleScreen.setMiscTexts += Hook_TitleScreen_setMiscTexts;
 
-            Hook_HUD.postUpdate += Hook_HUD_postUpdate;
+            if (!GameInfo.IsMobile)
+            {
+                Hook_HUD.postUpdate += Hook_HUD_postUpdate;
+            }
 
             Hook_GlslOut.run += Hook_GlslOut_run;
 
@@ -94,7 +98,9 @@ namespace ModCore.Modules.Internals.Game
         {
             orig(self);
 
-            var bmp = self.bmpMod;
+            var selfD = (dynamic)self;
+
+            var bmp = selfD.bmpMod as Bitmap;
             if (bmp != null)
             {
                 var gm = dc.pr.Game.Class.ME;

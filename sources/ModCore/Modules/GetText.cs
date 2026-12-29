@@ -26,6 +26,19 @@ namespace ModCore.Modules
         private readonly List<string> registeredLangName = [];
         ///<inheritdoc/>
         public override int Priority => ModulePriorities.Game;
+
+        private dc.String GetString(dc.String str, object? dict )
+        {
+            if (GameInfo.IsMobile)
+            {
+                return ((dynamic)Lang.Class.t).get(str, dict, str);
+            }
+            else
+            {
+                return ((dynamic)Lang.Class.t).get(str, dict);
+            }
+        }
+
         /// <summary>
         /// Get localized strings
         /// </summary>
@@ -34,7 +47,7 @@ namespace ModCore.Modules
         public string GetString( string str )
         {
             var s = str.AsHaxeString();
-            return Lang.Class.t.get(s, null).ToString()!;
+            return GetString(s, null).ToString()!;
         }
 
         /// <summary>
@@ -49,7 +62,7 @@ namespace ModCore.Modules
         public string GetString( string str, IDictionary<string, string> @params )
         {
             var s = str.AsHaxeString();
-            var result = Lang.Class.t.get(s, null).ToString()!;
+            var result = GetString(s, null).ToString()!;
             foreach ((var key, var val) in @params)
             {
                 result = result.Replace($"::{key}::", val);
@@ -120,9 +133,9 @@ namespace ModCore.Modules
                 }
 
                 var texts = new MoReader(data).parse();
-                foreach (var k in texts.keys())
+                foreach (var k in texts.GetKeys())
                 {
-                    self.texts.set(k, texts.get(k));
+                    self.texts.set(k.AsHaxeString(), texts.get(k.AsHaxeString()));
                 }
             }
 

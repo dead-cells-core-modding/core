@@ -8,6 +8,7 @@ namespace ModCore.Events.Interfaces.Game
     /// An event raised after a pak file has been loaded.
     /// </summary>
     [Event]
+    [Obsolete]
     public interface IOnLoadedPak
     {
         /// <summary>

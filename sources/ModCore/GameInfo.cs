@@ -49,6 +49,11 @@ namespace ModCore
         public static PlatformKind Platform { get; internal set; } = PlatformKind.Unknown;
 
         /// <summary>
+        /// Gets a value indicating whether the game is running with mobile bytecode.
+        /// </summary>
+        public static bool IsMobile { get; internal set; } = false;
+
+        /// <summary>
         /// Gets the computed HLBoot hash value as a byte array.
         /// </summary>
         public static byte[] HlbootHash { get; internal set; } = [];
