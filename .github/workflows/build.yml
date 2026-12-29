@@ -379,7 +379,7 @@ jobs:
         path: ./bin/*
 
   build-android:
-    name: Build Android arm64 native
+    name: Build Android arm64
     runs-on: ubuntu-26.04
     steps:
     - uses: actions/checkout@v7
@@ -403,10 +403,18 @@ jobs:
         yes | "$SDKMANAGER" --licenses > /dev/null || true
         "$SDKMANAGER" "ndk;28.2.13676358"
         echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/28.2.13676358" >> "$GITHUB_ENV"
-    - name: Build Android arm64 native
+    - name: Build Core
       shell: pwsh
       run: |
-        ./build.ps1 --target=BuildNative --platform=android --arch=arm64 --configuration Release
+        ./build.ps1 --target=BuildMDK --target=BuildCore --target=BuildNative --platform=android --arch=arm64 --configuration Release
+    - name: Install MDK
+      uses: dead-cells-core-modding/setup-mdk@main
+      with:
+        modcoreroot: ./bin
+    - name: Build Assets
+      shell: pwsh
+      run: |
+        ./build.ps1 --target=BuildAssets --platform=android --arch=arm64 --configuration Release
     - name: Upload
       uses: actions/upload-artifact@v7
       with:
