@@ -1,4 +1,4 @@
-using ELFSharp.ELF;
+using LibObjectFile.Elf;
 using ModCore.Events;
 
 namespace ModCore.Mobile.Events.Interfaces
@@ -18,7 +18,7 @@ namespace ModCore.Mobile.Events.Interfaces
             /// <summary>
             /// The parsed ELF image of the HLC game code.
             /// </summary>
-            public ELF<ulong> Elf;
+            public ElfFile Elf;
             /// <summary>
             /// The raw ELF image bytes of the HLC game code.
             /// </summary>

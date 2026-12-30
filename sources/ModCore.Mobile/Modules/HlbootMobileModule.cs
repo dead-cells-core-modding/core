@@ -1,5 +1,5 @@
-using ELFSharp.ELF;
 using HashlinkNET.Dehlc;
+using LibObjectFile.Elf;
 using ModCore.Events;
 using ModCore.Events.Interfaces.VM;
 using ModCore.Mobile.Events.Interfaces;
@@ -83,7 +83,7 @@ namespace ModCore.Mobile.Modules
                 var info = new GameCodeInfo();
 
                 using var elfStream = new MemoryStream(hlcData, writable: false);
-                using var elf = ELFReader.Load<ulong>(elfStream, true);
+                var elf = ElfFile.Read(elfStream);
 
                 EventSystem.BroadcastEvent<IOnProcessingGameCode, IOnProcessingGameCode.GameCodeContext>(
                     new() { Elf = elf, Raw = hlcData, Info = info });
