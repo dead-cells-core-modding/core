@@ -97,14 +97,6 @@ msgstr "已加载的 Mods"
 msgid "Join Discord"
 msgstr "加入 Discord"
 
-#: Modules/MenuModule.cs:304
-msgid "Buy Me a Coffee"
-msgstr "支持我们"
-
-#: Modules/MenuModule.cs:304
-msgid "Your support helps us keep maintaining it.Thank you!"
-msgstr "您的支持帮助我们持续维护它。谢谢！"
-
 #: Modules/MenuModule.cs:358
 msgid "Core Modding"
 msgstr "Core Modding"

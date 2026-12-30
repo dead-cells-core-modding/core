@@ -275,11 +275,6 @@ namespace ModCore.Modules
                     OpenURL("https://discord.gg/JKr5h79gyc");
                 }, Ref<int>.In(0), flow);
 
-                options.AddSimpleWidget(GetString("Buy Me a Coffee"), GetString("Your support helps us keep maintaining it.Thank you!"), () =>
-                {
-                    OpenURL("https://afdian.com/a/FrostyTwilight");
-                }, Ref<int>.In(0), flow);
-
                 options.scrollerFlow.reflow();
             }
 
