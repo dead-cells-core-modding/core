@@ -94,9 +94,9 @@ in reverse (e.g. `HashlinkThread` listens to GC via `IOnNativeEvent`).
    - hook `ProcessExit` (broadcast `IOnSaveConfig` on exit);
    - `LoadCoreModules(Preload)` to instantiate preload core modules;
    - `BroadcastEvent<IOnCoreModuleInitializing>()`.
-5. `HlbootModule.LoadHlbootData()` (`Modules/Internals/HlbootModule.cs`) reads
-   `hlboot.dat` (or `DCCM_HLBOOT_PATH`, `hlbcOverride`, or extracts it from
-   `deadcells_gl.exe`).
+5. `HlbootModule.LoadHlbootData()` (`Modules/Internals/HlbootModule.cs`) broadcasts
+   `IOnFindingHlboot` and falls back to `hlboot.dat` (or `DCCM_HLBOOT_PATH`,
+   `hlbcOverride`, or extracting it from `deadcells_gl.exe`).
 6. `Native.InitializeCore()` + `Native.InitializeGame(codeData, out ctx)` to start the HL VM.
 7. Broadcast `IOnNativeEvent(HL_EV_START_GAME)`.
 
@@ -156,6 +156,7 @@ Shell.StartFromShell
        │    ├─ LoadCoreModules(Preload)
        │    └─ Broadcast IOnCoreModuleInitializing
        ├─ HlbootModule.LoadHlbootData
+       │    └─ Broadcast IOnFindingHlboot
        ├─ Native.InitializeGame
        │    ├─ hl_code_read
        │    │    └─ Broadcast IOnCodeLoading (ref bytes)

@@ -1,3 +1,5 @@
+using ModCore.Events;
+using ModCore.Events.Interfaces.VM;
 using ModCore.Storage;
 using System.Runtime.InteropServices;
 
@@ -26,23 +28,35 @@ namespace ModCore.Modules.Internals
                 hlbootPath = FolderInfo.GameRoot.GetFilePath("hlboot.dat");
             }
 
+            var result = EventSystem.BroadcastEvent<IOnFindingHlboot, string, ReadOnlyMemory<byte>>(hlbootPath);
+            if (result.HasValue)
+            {
+                return result.Value.Span;
+            }
+
             Logger.Information("Finding hlboot.dat");
             if (File.Exists(hlbootPath))
             {
                 return File.ReadAllBytes(hlbootPath);
             }
 
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            if (GameInfo.IsDesktop)
             {
-                var exeName = "deadcells_gl.exe";
-                Logger.Information("Loading hlboot.dat from {name}", exeName);
-                var data = Native.Native.Current.GetHlbootDataFromExe(FolderInfo.GameRoot.GetFilePath(exeName));
-                if (!data.IsEmpty)
+                if (OperatingSystem.IsWindows())
                 {
-                    return data;
+                    var exeName = "deadcells_gl.exe";
+                    Logger.Information("Loading hlboot.dat from {name}", exeName);
+                    var data = Native.Native.Current.GetHlbootDataFromExe(FolderInfo.GameRoot.GetFilePath(exeName));
+                    if (!data.IsEmpty)
+                    {
+                        return data;
+                    }
                 }
             }
-
+            else
+            {
+                //
+            }
             throw new FileNotFoundException(null, "hlboot.dat");
         }
     }
