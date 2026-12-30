@@ -49,5 +49,16 @@ namespace ModCore.Mobile.Utils
                 GC.KeepAlive(emptyMessage);
             }
         }
+
+        public static void InvokeNetworkStatus( nint callback, bool connected )
+        {
+            if (callback == 0)
+            {
+                return;
+            }
+
+            var closure = new HashlinkClosure(HashlinkObjPtr.Get(callback));
+            closure.DynamicInvoke(connected);
+        }
     }
 }

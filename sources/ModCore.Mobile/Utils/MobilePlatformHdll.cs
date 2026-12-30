@@ -97,6 +97,11 @@ namespace ModCore.Mobile.Utils
         public static void AddNetworkListener( nint callback )
         {
             networkListener = callback;
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(100);
+                HaxeClosureInvoker.InvokeNetworkStatus(callback, true);
+            });
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)], EntryPoint = "network_removeNetworkStatusListener")]

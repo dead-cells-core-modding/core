@@ -311,9 +311,16 @@ namespace ModCore.Mobile.Modules
                         var result = fn(value);
                         if (result != 0)
                         {
-                            // The game's Haxe methods return String objects, while
-                            // newer libhl buffer helpers expect raw UTF-16 bytes.
-                            AppendStringBytes(buffer, result);
+                            var resultType = *(nint*)result;
+                            if (resultType == (nint)stringType ||
+                                (resultType > 0x10000 && resultType < 0x10000000000))
+                            {
+                                AppendStringBytes(buffer, result);
+                            }
+                            else
+                            {
+                                ((delegate* unmanaged[Cdecl]<nint, nint, void>)bufferStrPointer)(buffer, result);
+                            }
                             return;
                         }
                     }
