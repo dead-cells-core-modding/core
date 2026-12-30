@@ -3,6 +3,7 @@ using LibObjectFile.Elf;
 using ModCore.Events;
 using ModCore.Events.Interfaces.VM;
 using ModCore.Mobile.Events.Interfaces;
+using ModCore.Mobile.Utils;
 using ModCore.Modules;
 using ModCore.Storage;
 using Newtonsoft.Json;
@@ -44,7 +45,11 @@ namespace ModCore.Mobile.Modules
 
             if (string.IsNullOrEmpty(hlcPath) || !File.Exists(hlcPath))
             {
-                hlcPath = FolderInfo.CurrentNativeRoot.GetFilePath("libnative-lib.so");
+                hlcPath = AndroidGameApkExtractor.Prepare();
+                if (string.IsNullOrEmpty(hlcPath) || !File.Exists(hlcPath))
+                {
+                    hlcPath = FolderInfo.CurrentNativeRoot.GetFilePath("libnative-lib.so");
+                }
             }
 
             Logger.Information("Game Code: {path}", hlcPath);

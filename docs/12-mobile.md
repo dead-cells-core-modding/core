@@ -19,8 +19,12 @@ the generated mobile hlboot / `GameProxy`; do not mix versions.
 2. **`GenerateGameProxy`**: compiles `hlboots/mobile/*.dat` into the mobile proxy
    reference assembly `mdk/bin/ref/mobile/GameProxy.dll`, and merges it with the
    desktop proxy for the `all` target.
-3. **Android runtime / test host**: stages the same `.so` as
-   `<CurrentNativeRoot>/libnative-lib.so`. `HlbootMobileModule` patches it into
+3. **Android runtime / test host**: the host finds the installed original game APK
+   and passes its path in `DCCM_ANDROID_GAME_APK`. `HlbootMobileModule` unpacks that
+   APK to the public cache (see below) and uses the extracted
+   `lib/arm64-v8a/libnative-lib.so`. The test host still stages the same `.so` as
+   `<CurrentNativeRoot>/libnative-lib.so` as a fallback when no APK is supplied or the
+   public cache cannot be written. `HlbootMobileModule` patches the selected file into
    `hlc_patch/patch_gamecode.so`, extracts a metadata hlboot from the patched bytes,
    and loads the patched code with `NativeLibrary.Load`.
 
@@ -49,9 +53,10 @@ The Android host loads `ModCore` / `ModCore.Mobile` and calls
 preload modules, `Native.InitializeCore`), with the mobile platform module taking over
 the platform-specific hooks:
 
-1. `IOnFindingHlboot` → `HlbootMobileModule` reads
-   `<CurrentNativeRoot>/libnative-lib.so` (the staged `mobile_native` file), emits
-   `IOnPatchingGameCode`, patches the ELF, and returns metadata hlboot bytes.
+1. `IOnFindingHlboot` → `HlbootMobileModule` resolves the game code from, in order:
+   `DCCM_ANDROID_HLC_NATIVE_PATH`; the original APK cache prepared from
+   `DCCM_ANDROID_GAME_APK`; or the fallback `<CurrentNativeRoot>/libnative-lib.so`.
+   It emits `IOnPatchingGameCode`, patches the ELF, and returns metadata hlboot bytes.
 2. `Native.InitializeCore()` / `Native.InitializeGame(metadataHlboot, out ctx)` start
    the Hashlink VM. `IOnCodeLoading` generates or loads `GameProxy.dll` from the
    metadata hlboot.
@@ -63,7 +68,28 @@ the platform-specific hooks:
 
 `HlbootMobileModule` is the mobile counterpart of the desktop `HlbootModule`. Desktop
 uses `hlboot.dat` or the bytecode embedded in the game executable; Android uses the
-game's HL/C `.so` from `mobile_native` as the bytecode metadata source.
+game's HL/C `.so`, either supplied by the host or unpacked from the original game APK,
+as the bytecode metadata source.
+
+### Original APK cache
+
+The upper-layer Android host locates the original game APK (package label
+`重生细胞` / `Dead Cells`, with known package names as a fallback) and sets
+`DCCM_ANDROID_GAME_APK`. `ModCore.Mobile` does not query the package manager itself.
+
+`AndroidGameApkExtractor` reads the APK with `AlphaOmega.ApkReader` for the manifest
+version and file-name list, then extracts the APK to
+`/storage/emulated/0/Dead Cells Core Modding/deadcells` while preserving the paths
+inside the APK. The cache marker `.dccm-apk-cache.json` stores the game version and a
+sorted list of file names; content hashes are not calculated. A cache hit requires the
+same version, the same file-name list, and the extracted game-code library. On a cache
+miss the old cache directory is replaced.
+
+Both `Dead Cells Core Modding` and its `deadcells` child receive a `.nomedia` file so
+the extracted assets stay out of the media gallery. Writing to the public directory
+requires the host to hold `MANAGE_EXTERNAL_STORAGE`; if extraction fails, DCCM logs the
+error and falls back to the staged game-code library. `DCCM_MOBILE_APK_CACHE_PATH` can
+override the cache directory for custom hosts.
 
 ## 3. Runtime game-code patch
 
@@ -107,5 +133,7 @@ initialization and the normal HLC path continues into the game main. The desktop
 
 The manual test host is `test/MobileTestApp`. It directly references `ModCore` /
 `ModCore.Mobile` and calls `Startup.StartGame()`, uses the prebuilt Android native
-output, and takes its game-code `.so` from `mobile_native/`. It disables
-`ModCore.Mobile.Modules.GameStartup` so the run ends after the loading stage.
+output, locates the installed original game APK through `PackageManager`, and sets
+`DCCM_ANDROID_GAME_APK`. Its staged `mobile_native` `.so` remains only as a fallback.
+The test host declares `MANAGE_EXTERNAL_STORAGE` and package-visibility queries. It
+disables `ModCore.Mobile.Modules.GameStartup` so the run ends after the loading stage.

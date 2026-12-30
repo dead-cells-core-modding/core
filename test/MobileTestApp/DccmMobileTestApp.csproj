@@ -14,6 +14,7 @@
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AndroidManifest>Platforms\Android\AndroidManifest.xml</AndroidManifest>
 
     <UseMonoRuntime>false</UseMonoRuntime>
     <PublishTrimmed>false</PublishTrimmed>
