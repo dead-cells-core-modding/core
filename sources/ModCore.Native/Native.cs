@@ -159,6 +159,11 @@ namespace ModCore.Native
 
         public virtual bool TryLoadLibrary( string path, out nint handle )
         {
+            if (NativeLibrary.TryLoad(FolderInfo.CurrentNativeRoot.GetFilePath(path), out handle))
+            {
+                return true;
+            }
+
             return NativeLibrary.TryLoad(path, out handle);
         }
 
@@ -170,6 +175,10 @@ namespace ModCore.Native
             }
             if (OperatingSystem.IsAndroid() || RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
             {
+                if(TryLoadLibrary(path + ".so", out handle))
+                {
+                    return handle;
+                }
                 return NativeLibrary.Load(path + ".so");
             }
             return NativeLibrary.Load(path);

@@ -29,8 +29,6 @@ namespace ModCore
             }
             catch { }
             phLibhl = NN.Current.LoadLibrary("libhl");
-            _ = NN.Current.LoadLibrary(FolderInfo.CurrentNativeRoot.GetFilePath("modcorenative"));
-
 
             foreach (var v in Directory.EnumerateFiles(FolderInfo.CurrentNativeRoot.FullPath, "*.json"))
             {

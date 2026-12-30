@@ -1,5 +1,6 @@
 using Hashlink;
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -7,7 +8,7 @@ namespace ModCore.Native
 {
     internal unsafe class ExecutableMemoryManager<T> where T : unmanaged
     {
-        private static readonly int PAGE_SIZE = Environment.SystemPageSize * 4;
+        private static readonly int PAGE_SIZE = Environment.SystemPageSize * 16;
         public struct Cell
         {
             internal volatile int ownerThread;
@@ -46,6 +47,8 @@ namespace ModCore.Native
             pg->groupsCount = (PAGE_SIZE - sizeof(Page)) / sizeof(Page.Group);
 
             pages = pages.Add((nint)pg);
+
+            Debug.Assert(pg->groupsCount > 1);
             for (int i = 0; i < pg->groupsCount; i++)
             {
                 for (int j = 0; j < 32; j++)
