@@ -2,6 +2,7 @@ using Hashlink.Marshaling;
 using Hashlink.Marshaling.ObjHandle;
 using Hashlink.Proxy.Objects;
 using Hashlink.Reflection.Members;
+using ModCore.Collections;
 using ModCore.Events;
 using ModCore.Native;
 using ModCore.Native.Events.Interfaces;
@@ -52,12 +53,13 @@ namespace Hashlink.Wrapper
 
         private static readonly ConditionalWeakTable<Exception, HashlinkObjHandle> caughtException = [];
         private static readonly ExecutableMemoryManager<AsmHelperData> asmhelper_shellcode_pool = new();
-        private const int ErrorHandlerDataBlockSize = 4;
+        private static readonly PinnedArrayList<AsmHelperData> asmhelper_data_pool = new();
+        private static readonly Lock error_handler_alloc_lock = new();
         [ThreadStatic]
         private static Dictionary<nint, HashlinkError>? hlerrorCache;
 
         [ThreadStatic]
-        private static List<AsmHelperData[]>? error_handler_data_blocks;
+        private static List<nint>? error_handler_slots;
         [ThreadStatic]
         private static ErrorHandle* current_error_handler;
         [ThreadStatic]
@@ -184,24 +186,24 @@ namespace Hashlink.Wrapper
 
         private static AsmHelperData* GetErrorHandlerData( int depth )
         {
-            error_handler_data_blocks ??= [];
-            var blockIndex = depth / ErrorHandlerDataBlockSize;
-            while (error_handler_data_blocks.Count <= blockIndex)
+            error_handler_slots ??= [];
+            while (error_handler_slots.Count <= depth)
             {
-                error_handler_data_blocks.Add(
-                    GC.AllocateArray<AsmHelperData>(ErrorHandlerDataBlockSize, pinned: true));
-            }
+                // PinnedArrayList.Add is not thread-safe, and a new depth can
+                // be reached concurrently on several threads.
+                lock (error_handler_alloc_lock)
+                {
+                    var shellcode = asmhelper_shellcode_pool.Alloc()->value.shellcode;
+                    var data = (AsmHelperData*)Unsafe.AsPointer(ref asmhelper_data_pool.Add(new()));
 
-            var slot = depth % ErrorHandlerDataBlockSize;
-            var data = (AsmHelperData*)Unsafe.AsPointer(ref error_handler_data_blocks[blockIndex][slot]);
-            if (data->shellcode_ptr == 0)
-            {
-                var shellcode = asmhelper_shellcode_pool.Alloc()->value.shellcode;
-                Native.Current.EmitCsToHlCallStub(
-                    new Span<byte>(shellcode, Native.CsToHlCallStubSize), (nint)(&data->buffer));
-                data->shellcode_ptr = (nint)shellcode;
+                    Native.Current.EmitCsToHlCallStub(
+                        new Span<byte>(shellcode, Native.CsToHlCallStubSize), (nint)(&data->buffer));
+                    data->shellcode_ptr = (nint)shellcode;
+
+                    error_handler_slots.Add((nint)data);
+                }
             }
-            return data;
+            return (AsmHelperData*)error_handler_slots[depth];
         }
 
         [StackTraceHidden]
