@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DCCMPlatform>mobile</DCCMPlatform>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ModCore\ModCore.csproj" />
+
+    <Reference Include="..\..\bin\core\mdk\ref\mobile\GameProxy.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

@@ -64,5 +64,11 @@
   <Project Path="HashlinkSharp/HashlinkSharp.csproj" />
   <Project Path="ModCore.Assets/ModCore.Assets.csproj" Id="74c363b3-adde-42c7-94d8-d19d6ad00e13" />
   <Project Path="ModCore.Common/ModCore.Common.csproj" />
+  <Project Path="ModCore.Desktop/ModCore.Desktop.csproj" Id="e0490db5-4d69-4a2e-b031-fc7a80a8e54c">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="ModCore.Mobile/ModCore.Mobile.csproj" Id="c4735b6a-c91c-4504-a6f4-0f6e957d28e6">
+    <Platform Project="x64" />
+  </Project>
   <Project Path="ModCore/ModCore.csproj" />
 </Solution>

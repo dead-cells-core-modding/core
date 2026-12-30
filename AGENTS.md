@@ -68,6 +68,8 @@ Modules implement event interfaces (e.g., `IOnGameInit`, `IOnFrameUpdate`, `IOnB
 |---|---|
 | **ModCore** | Core modding framework — initialization, module system, event bus, mod loading, hooks, bytecode mixins, storage, menus, serialization |
 | **ModCore.Common** | Shared utilities — `EventSystem`, collections, storage abstractions, native helpers (namespace `ModCore`) |
+| **ModCore.Desktop** | Desktop platform implementations of the `ModCore.Abstractions` feature interfaces, plus desktop-only core modules (`HlbootDesktopModule`, `DesktopHudModule`) |
+| **ModCore.Mobile** | Mobile platform implementations of the `ModCore.Abstractions` feature interfaces, plus mobile-only core modules (`HlbootMobileModule`) |
 | **ModCore.Assets** | Asset bundling (requires MDK installed) |
 | **ModCore.Native** | Native interop — P/Invoke, TinyCC-backed assembly/trampoline codegen (`AsmAssembler`), memory mgmt, platform abstraction |
 | **ModCore.Native.Fody** | Fody IL weaver — rewrites `HashlinkNative` P/Invoke stubs into runtime symbol resolution |

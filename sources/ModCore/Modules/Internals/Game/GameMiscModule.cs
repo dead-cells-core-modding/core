@@ -27,11 +27,6 @@ namespace ModCore.Modules.Internals.Game
 
             Hook_TitleScreen.setMiscTexts += Hook_TitleScreen_setMiscTexts;
 
-            if (!GameInfo.IsMobile)
-            {
-                Hook_HUD.postUpdate += Hook_HUD_postUpdate;
-            }
-
             Hook_GlslOut.run += Hook_GlslOut_run;
 
             Hook__Sys.getPath += Hook__Sys_getPath;
@@ -92,23 +87,6 @@ namespace ModCore.Modules.Internals.Game
             }
 
             Logger.Information(self.build.text.ToString());
-        }
-
-        private void Hook_HUD_postUpdate( Hook_HUD.orig_postUpdate orig, HUD self )
-        {
-            orig(self);
-
-            var selfD = (dynamic)self;
-
-            var bmp = selfD.bmpMod as Bitmap;
-            if (bmp != null)
-            {
-                var gm = dc.pr.Game.Class.ME;
-                if (gm.user != null)
-                {
-                    bmp.set_visible(true);
-                }
-            }
         }
 
         private dc.String Hook_GlslOut_run( Hook_GlslOut.orig_run orig, GlslOut self, Hashlink.Virtuals.virtual_funs_name_vars_ s )

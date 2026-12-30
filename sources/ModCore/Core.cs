@@ -1,5 +1,6 @@
 
 using Hashlink.Virtuals;
+using ModCore.Abstractions;
 using ModCore.Events;
 using ModCore.Events.Interfaces;
 using ModCore.Modules;
@@ -77,52 +78,67 @@ namespace ModCore
             throw new PlatformNotSupportedException();
         }
 
-        public static void LoadCoreModules(
-            Assembly asm,
-            CoreModuleAttribute.CoreModuleKind kind )
+        /// <summary>
+        /// Loads the core modules of the requested kind from every assembly in the current AppDomain
+        /// that references this core assembly (the core assembly itself, its platform assemblies and
+        /// other core add-ins).
+        /// </summary>
+        /// <param name="kind">The module kind to load.</param>
+        public static void LoadCoreModules( CoreModuleAttribute.CoreModuleKind kind )
         {
             var disabledModules = new HashSet<string>(Environment.GetEnvironmentVariable("DCCM_DISABLE_CORE_MODULES")?.Split(';') ?? []);
 
             var os = CurrentPlatformOS;
+            var coreAssembly = typeof(Core).Assembly;
+            var coreAssemblyName = coreAssembly.GetName().Name;
 
-            foreach (var type in asm.SafeGetAllTypes())
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
             {
-                if (type == null)
+                if (asm.IsDynamic || (asm != coreAssembly &&
+                    !asm.GetReferencedAssemblies().Any(x => x.Name == coreAssemblyName)))
                 {
                     continue;
                 }
-                Debug.Assert(type.FullName != null);
-                if (disabledModules.Contains(type.FullName) || disabledModules.Contains(type.Name))
+
+                foreach (var type in asm.SafeGetAllTypes())
                 {
-                    continue;
-                }
-                if (!type.IsSubclassOf(typeof(Module)) || type.IsAbstract)
-                {
-                    continue;
-                }
-                var attr = type.GetCustomAttribute<CoreModuleAttribute>();
-                if (attr == null)
-                {
-                    continue;
-                }
-                if ((attr.Kind & kind) != kind)
-                {
-                    continue;
-                }
-                if (ContextConfig.Config.noModsMode)
-                {
-                    if (!attr.Kind.HasFlag(CoreModuleAttribute.CoreModuleKind.Important))
+                    if (type == null)
                     {
-                        Log.Logger.Warning("Skip core module: {type}", type.FullName);
                         continue;
                     }
+                    Debug.Assert(type.FullName != null);
+                    if (disabledModules.Contains(type.FullName) || disabledModules.Contains(type.Name))
+                    {
+                        continue;
+                    }
+                    if (!type.IsSubclassOf(typeof(Module)) || type.IsAbstract)
+                    {
+                        continue;
+                    }
+                    var attr = type.GetCustomAttribute<CoreModuleAttribute>();
+                    if (attr == null)
+                    {
+                        continue;
+                    }
+                    if ((attr.Kind & kind) != kind)
+                    {
+                        continue;
+                    }
+                    if (ContextConfig.Config.noModsMode)
+                    {
+                        if (!attr.Kind.HasFlag(CoreModuleAttribute.CoreModuleKind.Important))
+                        {
+                            Log.Logger.Warning("Skip core module: {type}", type.FullName);
+                            continue;
+                        }
+                    }
+                    if ((attr.SupportOS & os) == 0)
+                    {
+                        continue;
+                    }
+                    Log.Logger.Information("Loading core module: {type}", type.FullName);
+                    Activator.CreateInstance(type);
                 }
-                if ((attr.SupportOS & os) == 0)
-                {
-                    continue;
-                }
-                Log.Logger.Information("Loading core module: {type}", type.FullName);
-                Activator.CreateInstance(type);
             }
         }
 
@@ -182,7 +198,8 @@ namespace ModCore
 
             Log.Logger.Information("Loading core modules");
 
-            LoadCoreModules(typeof(Core).Assembly, CoreModuleAttribute.CoreModuleKind.Preload);
+            Platform.EnsureLoaded();
+            LoadCoreModules(CoreModuleAttribute.CoreModuleKind.Preload);
 
             EventSystem.BroadcastEvent<IOnCoreModuleInitializing>();
 

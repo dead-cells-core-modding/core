@@ -78,11 +78,11 @@ namespace ModCore.Modules.Platforms
 
             self.addSeparator("".AsHaxeString(), self.scrollerFlow);
 
-            self.addToggleWidget("[DCCM] Core Modding - Enabled".AsHaxeString(), "".AsHaxeString(), () => true, Ref<bool>.In(true),
+            self.AddToggleWidget("[DCCM] Core Modding - Enabled".AsHaxeString(), "".AsHaxeString(), () => true, Ref<bool>.In(true),
                 self.scrollerFlow);
             foreach (var mod in EventSystem.FindReceivers<ModBase>())
             {
-                self.addToggleWidget(mod.GetDisplayName().AsHaxeString(), "".AsHaxeString(), () => true, Ref<bool>.In(true),
+                self.AddToggleWidget(mod.GetDisplayName().AsHaxeString(), "".AsHaxeString(), () => true, Ref<bool>.In(true),
                     self.scrollerFlow);
             }
 

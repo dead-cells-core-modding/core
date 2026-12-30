@@ -57,8 +57,7 @@ namespace ModCore
         /// <summary>
         /// Gets a value indicating whether the game is running with mobile platform.
         /// </summary>
-        public static bool IsMobile =>
-            (Core.CurrentPlatformOS & CoreModuleAttribute.SupportOSKind.Android) != 0;
+        public static bool IsMobile => ModCore.Abstractions.Platform.PlatformUtils.IsMobile;
 
         /// <summary>
         /// Gets a value indicating whether the game is running with desktop platform.

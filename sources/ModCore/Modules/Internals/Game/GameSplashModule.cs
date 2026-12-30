@@ -3,6 +3,7 @@ using dc.libs.heaps.slib;
 using dc.pr;
 using Hashlink.Proxy.Clousre;
 using HaxeProxy.Runtime;
+using ModCore.Abstractions;
 using ModCore.Events.Interfaces;
 
 namespace ModCore.Modules.Internals.Game
@@ -15,13 +16,11 @@ namespace ModCore.Modules.Internals.Game
         {
             if (Core.Config.Value.SkipLogoSplash)
             {
-                (var staticClassName, var instClassName) = GameInfo.IsMobile ?
-                    ("pl.$SplashScreen", "pl.SplashScreen")
-                    : ("pr.$LogoSplashscreen", "pr.LogoSplashscreen")
-                    ;
-
-                HashlinkHooks.Instance.CreateHook("pr.$LogoSplashscreen", "__constructor__", Hook_LogoSplashscreen_onConstructor);
-                HashlinkHooks.Instance.CreateHook("pr.LogoSplashscreen", "onResize", Hook_LogoSplashscreen_onResize);
+                var splashUtils = Platform.SplashUtils;
+                HashlinkHooks.Instance.CreateHook(splashUtils.SplashStaticClassName, "__constructor__",
+                    Hook_LogoSplashscreen_onConstructor);
+                HashlinkHooks.Instance.CreateHook(splashUtils.SplashClassName, "onResize",
+                    Hook_LogoSplashscreen_onResize);
 
                 Hook_Main.onSecondFrame += Hook_Main_onSecondFrame;
             }

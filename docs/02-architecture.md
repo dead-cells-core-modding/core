@@ -18,6 +18,8 @@ you understand both maps, every subsequent subsystem can be located within them.
 │   ModCore          : modules/events/hooks/patches/storage/menu/serialization │
 │   ModCore.Common   : EventSystem, collections, storage abstractions, ContextConfig │
 │   ModCore.Native   : P/Invoke, native detours, TinyCC trampolines, GC/TLS bridge │
+│   ModCore.Desktop  : desktop IPlatformUtils/ISplashUtils/IPakUtils/ITextUtils/IFileUtils/IOptionsWidgetUtils implementations + desktop modules │
+│   ModCore.Mobile   : mobile IPlatformUtils/ISplashUtils/IPakUtils/ITextUtils/IFileUtils/IOptionsWidgetUtils implementations + mobile modules │
 │   ModCore.Assets   : asset bundling (requires MDK)                    │
 ├──────────────────────────────────────────────────────────────────────┤
 │ Bridge layer (Hashlink interop)                                       │
@@ -40,11 +42,16 @@ you understand both maps, every subsequent subsystem can be located within them.
 ### Assembly dependency direction
 
 ```
-DeadCellsModding → DCCMShell → ModCore
+DeadCellsModding → DCCMShell → ModCore.Desktop → ModCore
+ModCore.Mobile → ModCore            (mobile host reference, loaded by name on Android)
 ModCore → ModCore.Common, ModCore.Native, HashlinkSharp, HaxeProxy,
           HashlinkNET.Bytecode, HashlinkNET.Compiler
 HashlinkSharp → ModCore.Native, ModCore.Common, HashlinkNET.Bytecode
 HaxeProxy → HashlinkSharp, ModCore.Common
+
+`ModCore.Desktop` and `ModCore.Mobile` reference `ModCore` and their own
+`GameProxy` flavour (`desktop` / `mobile`). `ModCore` only references the `all`
+flavour and declares the platform interfaces in the `ModCore.Abstractions` namespace.
 ```
 
 Note that `ModCore.Common` does **not** depend on any concrete VM implementation; it only

@@ -1,6 +1,7 @@
 using HashlinkNET.Bytecode;
 using HashlinkNET.Compiler;
 using HaxeProxy.Runtime.Internals;
+using ModCore.Abstractions;
 using ModCore.Events;
 using ModCore.Events.Interfaces;
 using ModCore.Events.Interfaces.VM;
@@ -47,14 +48,6 @@ namespace ModCore.Modules.Internals
             var code = Code = HlCode.FromBytes(data);
             var hlboot = data.ToArray();
 
-            if(GameInfo.IsMobile)
-            {
-                if(code.FindType("dc.pl.BilibiliSDK") is not null)
-                {
-                    GameInfo.Platform = GameInfo.PlatformKind.MobileBilibili;
-                }
-            }
- 
             EventSystem.BroadcastEvent<IOnInjectingGameProxyMetadata, IOnInjectingGameProxyMetadata.Data>(
                 new(code, hlboot, proxyCache));
 
@@ -95,9 +88,16 @@ namespace ModCore.Modules.Internals
 
             Logger.Information("Loading Haxe Proxy Assembly from {path}", proxyAssembly.Location);
 
+            var platformUtils = Platform.PlatformUtils;
+            var platformKind = platformUtils.GetPlatformKind(code);
+            if (platformKind != GameInfo.PlatformKind.Unknown)
+            {
+                GameInfo.Platform = platformKind;
+            }
+
             EventSystem.BroadcastEvent<IOnGameProxyLoaded>();
 
-            if (GameInfo.IsDesktop)
+            if (platformUtils.SupportsBytecodeModification)
             {
                 EventSystem.BroadcastEvent<IOnModifyingHlCode, HlCode>(code);
                 data = code.ToBytes();
@@ -135,7 +135,7 @@ namespace ModCore.Modules.Internals
 
             Logger.Information("Loading advanced modules");
 
-            Core.LoadCoreModules(typeof(Core).Assembly, CoreModuleAttribute.CoreModuleKind.Normal);
+            Core.LoadCoreModules(CoreModuleAttribute.CoreModuleKind.Normal);
 
             EventSystem.BroadcastEvent<IOnAdvancedModuleInitializing>();
         }

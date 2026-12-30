@@ -92,17 +92,24 @@ internal class CoreModuleAttribute(CoreModuleKind kind,
 
 ## 2. Core Module Loader
 
-`Core.LoadCoreModules(assembly, kind)` (`Core.cs:37`):
+`Core.LoadCoreModules(kind)` (`Core.cs`):
 
 1. Reads `DCCM_DISABLE_CORE_MODULES` (`;`-separated, full or short type name) for precise
    disabling.
 2. Computes the OS flag for the current platform, or uses `DCCM_FORCE_PLATFORM` when set.
-3. Iterates assembly types and `Activator.CreateInstance`s any type satisfying **all** of:
+3. Iterates every non-dynamic assembly in the current `AppDomain` that references
+   `ModCore` (the core assembly itself, `ModCore.Desktop`, `ModCore.Mobile` and other
+   core add-ins) and `Activator.CreateInstance`s any type satisfying **all** of:
    - non-null, a `Module` subclass, non-abstract;
    - carries `[CoreModule]`;
    - `(attr.Kind & kind) == kind` (matches the current loading stage);
    - under `noModsMode`, must be `Important`;
    - `(attr.SupportOS & os) != 0`.
+
+Before the first stage, `Core.Initialize` loads `ModCore.Desktop` or `ModCore.Mobile`
+(selected by the current OS, see `ModCore.Abstractions.Platform`) so that the platform
+assembly is visible to the AppDomain scan. The desktop and mobile platform modules and
+their desktop/mobile-specific feature implementations live in those two assemblies.
 
 Loading happens in two stages:
 
@@ -209,7 +216,29 @@ public class MyMod(ModInfo info) : ModBase(info), IOnGameInit
   `SupportOS`-filtered core modules load, as well as `GameInfo.IsMobile` and
   `GameInfo.IsDesktop`. Accepted values are `Windows`, `Linux`, `Android`, and
   `Desktop` (case-insensitive). For example, `DCCM_FORCE_PLATFORM=Android` on a
-  desktop host loads `HlbootMobileModule` instead of `HlbootDesktopModule`.
+  desktop host selects `ModCore.Mobile` and loads `HlbootMobileModule` instead of
+  `HlbootDesktopModule`; `ModCore.Mobile.dll` must be next to the host assembly
+  (the build copies it there).
+
+## 7.1 Platform Abstraction
+
+Desktop/mobile differences are exposed as feature interfaces in the
+`ModCore.Abstractions` namespace (`IPlatformUtils`, `ISplashUtils`, `IPakUtils`,
+`ITextUtils`, `IFileUtils`, `IOptionsWidgetUtils`). The shared core never checks
+`GameInfo.IsMobile`; it reads `ModCore.Abstractions.Platform`, which holds the
+implementation of each feature. The platform core module in `ModCore.Desktop` or
+`ModCore.Mobile` (`DesktopPlatformModule` / `MobilePlatformModule`) calls
+`Platform.Register<T>()` for each implementation class; `Platform.Get<T>()` creates
+the instance on first use, and the `Platform.*` properties are shortcuts for
+`Get<T>()`. The implementations live in the matching platform project and use that
+project's own `GameProxy` reference.
+
+The platform module registers the implementations whose types only use non-`dc`
+types (`IPlatformUtils`, `ISplashUtils`) during the Preload stage. The remaining
+implementations are registered when `IOnGameProxyLoaded` is raised, because their
+types use `dc.*` types that do not exist until `GameProxy` is loaded. The platform
+module uses `ModulePriorities.PlatformUtils` so this registration runs before mods
+are constructed.
 - `DCCM_CUSTOM_STARTUP_TYPE` / `DCCM_CUSTOM_STARTUP_METHOD` allow a completely custom entry
   point (see `DCCMShell/Shell.cs`).
 

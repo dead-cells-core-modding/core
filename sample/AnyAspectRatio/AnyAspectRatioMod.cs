@@ -131,7 +131,7 @@ namespace AnyAspectRatio
                 "Let the stage fill a window of any aspect ratio; takes effect after restarting the game",
                 settings.FillWindow, () => settings.FillWindow = !settings.FillWindow);
 
-            options.addSliderWidget(
+            options.AddSliderWidget(
                 T("View scale (restart required)").AsHaxeString(),
                 new HlAction<double>(value =>
                 {
@@ -179,7 +179,7 @@ namespace AnyAspectRatio
                 {
                     ["size"] = sizeText
                 });
-            options.addSimpleWidget(
+            options.AddSimpleWidget(
                 T("Window size").AsHaxeString(),
                 sizeDescription.AsHaxeString(),
                 () =>
@@ -293,7 +293,7 @@ namespace AnyAspectRatio
             bool value,
             Func<bool> onToggle )
         {
-            options.addToggleWidget(
+            options.AddToggleWidget(
                 T(titleKey).AsHaxeString(),
                 T(descriptionKey).AsHaxeString(),
                 () =>

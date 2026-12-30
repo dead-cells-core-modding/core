@@ -93,6 +93,11 @@ namespace ModCore.Native
                 return 0;
             }
 
+            if(!hl_is_gc_ptr(a) || !hl_is_gc_ptr(b))
+            {
+                return 1;
+            }
+
             if (a != null && b != null)
             {
                 if (a->type->kind == TypeKind.HENUM &&

@@ -97,7 +97,7 @@ namespace ModCore.Modules
 
                 var flow = options.scrollerFlow;
 
-                var w = options.addSimpleWidget(GetString("About Core Modding"),
+                var w = options.AddSimpleWidget(GetString("About Core Modding"),
                     $"DCCM Version: {Core.Version}".AsHaxeString(), () =>
                     {
                         OpenURL("https://dead-cells-core-modding.github.io/docs/docs/");
@@ -107,7 +107,7 @@ namespace ModCore.Modules
 
 
 
-                options.addSimpleWidget(GetString("Generate Crash Log"), "Crash!".AsHaxeString(),
+                options.AddSimpleWidget(GetString("Generate Crash Log"), "Crash!".AsHaxeString(),
                     () =>
                     {
                         Logger.Fatal("crashing...(Manual Crash!)");
@@ -119,7 +119,7 @@ namespace ModCore.Modules
 
                     }, Ref<int>.In(5), flow);
 
-                options.addToggleWidget(GetString("Using legacy game audio effects"),
+                options.AddToggleWidget(GetString("Using legacy game audio effects"),
                     GetString("Takes effect after restarting the game"), () =>
                     {
                         Core.Config.Value.UseOldSFX = !Core.Config.Value.UseOldSFX;
@@ -127,7 +127,7 @@ namespace ModCore.Modules
                         return Core.Config.Value.UseOldSFX;
                     }, Ref<bool>.In(Core.Config.Value.UseOldSFX), flow);
 
-                options.addToggleWidget(GetString("Skip the splash logo"),
+                options.AddToggleWidget(GetString("Skip the splash logo"),
                     GetString(""), () =>
                     {
                         Core.Config.Value.SkipLogoSplash = !Core.Config.Value.SkipLogoSplash;
@@ -135,7 +135,7 @@ namespace ModCore.Modules
                         return Core.Config.Value.SkipLogoSplash;
                     }, Ref<bool>.In(Core.Config.Value.SkipLogoSplash), flow);
 
-                options.addToggleWidget(GetString("Enable Delayer fix"),
+                options.AddToggleWidget(GetString("Enable Delayer fix"),
                     GetString("Takes effect after restarting the game"), () =>
                     {
                         Core.Config.Value.EnableDelayerFix = !Core.Config.Value.EnableDelayerFix;
@@ -146,7 +146,7 @@ namespace ModCore.Modules
                 if (Environment.GetEnvironmentVariable("DCCM_STEAMWORKSHOP_ENABLED") == "true" &&
                     GameInfo.Platform == GameInfo.PlatformKind.Steam)
                 {
-                    options.addSimpleWidget(GetString("Get mods"),
+                    options.AddSimpleWidget(GetString("Get mods"),
                     GetString("Get mods from the Steam Workshop"), () =>
                     {
                         OpenURL("https://steamcommunity.com/workshop/browse/?appid=588650&searchtext=%5BDCCM%5D");
@@ -154,7 +154,7 @@ namespace ModCore.Modules
 
                     var disabledMAPI = ((EItemState)SteamUGC.GetItemState(new(MAPI_PFID))).HasFlag(EItemState.k_EItemStateDisabledLocally);
 
-                    options.addToggleWidget(GetString("Disable Automatic Updates for DCCM"),
+                    options.AddToggleWidget(GetString("Disable Automatic Updates for DCCM"),
                         GetString("Disable automatic updates for DCCM, but Steam will still download the latest version of DCCM"), () =>
                         {
                             var cur = ((EItemState)SteamUGC.GetItemState(new(MAPI_PFID))).HasFlag(EItemState.k_EItemStateDisabledLocally);
@@ -163,7 +163,7 @@ namespace ModCore.Modules
                         }, Ref<bool>.In(
                         disabledMAPI
                         ), flow);
-                    options.addSimpleWidget(GetString("Update DCCM now"),
+                    options.AddSimpleWidget(GetString("Update DCCM now"),
                         GetString("Update DCCM to the latest version without enabling automatic updates"),
                         () =>
                         {
@@ -224,7 +224,7 @@ namespace ModCore.Modules
                             options.addSeparator("".AsHaxeString(), flow);
                         }
 
-                        options.addSimpleWidget(GetString(name), GetString(mm.GetSubText()), () =>
+                        options.AddSimpleWidget(GetString(name), GetString(mm.GetSubText()), () =>
                         {
                             options.setSection(cm);
                         }, Ref<int>.In(5), flow);
@@ -274,7 +274,7 @@ namespace ModCore.Modules
                             };
                         }
 
-                        options.addSimpleWidget(GetString(mod.GetDisplayName()),
+                        options.AddSimpleWidget(GetString(mod.GetDisplayName()),
                             $"Version: {mod.Info.Version}".AsHaxeString(), onClick, Ref<int>.In(5), flow);
 
                         continue;
@@ -286,12 +286,12 @@ namespace ModCore.Modules
 
                 options.addSeparator("".AsHaxeString(), flow);
 
-                options.addSimpleWidget(GetString("Join Discord"), null, () =>
+                options.AddSimpleWidget(GetString("Join Discord"), null, () =>
                 {
                     OpenURL("https://discord.gg/JKr5h79gyc");
                 }, Ref<int>.In(0), flow);
 
-                options.addSimpleWidget(GetString("Buy Me a Coffee"), GetString("Your support helps us keep maintaining it.Thank you!"), () =>
+                options.AddSimpleWidget(GetString("Buy Me a Coffee"), GetString("Your support helps us keep maintaining it.Thank you!"), () =>
                 {
                     OpenURL("https://afdian.com/a/FrostyTwilight");
                 }, Ref<int>.In(0), flow);
@@ -360,7 +360,7 @@ namespace ModCore.Modules
 
         private void Hook_Options_showMain( Hook_Options.orig_showMain orig, Options self )
         {
-            self.addSimpleWidget(GetString("Core Modding"), null, () =>
+            self.AddSimpleWidget(GetString("Core Modding"), null, () =>
             {
                 Logger.Information("Enter core modding menu");
 

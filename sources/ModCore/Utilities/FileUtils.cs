@@ -1,8 +1,6 @@
 using dc.haxe.io;
 using dc.tool;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using ModCore.Abstractions;
 
 namespace ModCore.Utilities
 {
@@ -21,14 +19,7 @@ namespace ModCore.Utilities
             /// <returns>The bytes read from the file.</returns>
             public Bytes GetBytes( string path, bool? local = null )
             {
-                if(GameInfo.IsMobile)
-                {
-                    return ((dynamic)file).getBytes(path, local);
-                }
-                else
-                {
-                    return ((dynamic)file).getBytes(path);
-                }
+                return Platform.FileUtils.GetFileBytes(file, path, local);
             }
             /// <summary>
             /// Determines whether a file exists.
@@ -38,14 +29,7 @@ namespace ModCore.Utilities
             /// <returns><see langword="true"/> if the file exists; otherwise, <see langword="false"/>.</returns>
             public bool Exists( string path, bool? local = null )
             {
-                if (GameInfo.IsMobile)
-                {
-                    return ((dynamic)file).exists(path, local);
-                }
-                else
-                {
-                    return ((dynamic)file).exists(path);
-                }
+                return Platform.FileUtils.FileExists(file, path, local);
             }
             /// <summary>
             /// Deletes a file.
@@ -55,14 +39,8 @@ namespace ModCore.Utilities
             /// <returns><see langword="true"/> if the file was deleted; otherwise, <see langword="false"/>.</returns>
             public bool Delete( string path, bool? local = null )
             {
-                if (GameInfo.IsMobile)
-                {
-                    return ((dynamic)file).delete(path, local);
-                }
-                else
-                {
-                    return ((dynamic)file).delete(path);
-                }
+                Platform.FileUtils.DeleteFile(file, path, local);
+                return !Platform.FileUtils.FileExists(file, path, local);
             }
             /// <summary>
             /// Writes bytes to a file.
@@ -72,14 +50,7 @@ namespace ModCore.Utilities
             /// <param name="local">An optional flag passed to the mobile file implementation.</param>
             public void SaveBytes( string path, Bytes bytes, bool? local = null )
             {
-                if (GameInfo.IsMobile)
-                {
-                    ((dynamic)file).saveBytes(path, bytes, local);
-                }
-                else
-                {
-                    ((dynamic)file).saveBytes(path, bytes);
-                }
+                Platform.FileUtils.SaveFileBytes(file, path, bytes, local);
             }
         }
     }

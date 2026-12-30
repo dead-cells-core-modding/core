@@ -4,6 +4,7 @@ using dc.hl.types;
 using dc.hxd;
 using dc.libs.data;
 using HaxeProxy.Runtime;
+using ModCore.Abstractions;
 using ModCore.Events;
 using ModCore.Events.Interfaces;
 using ModCore.Events.Interfaces.Game;
@@ -29,14 +30,7 @@ namespace ModCore.Modules
 
         private dc.String GetString(dc.String str, object? dict )
         {
-            if (GameInfo.IsMobile)
-            {
-                return ((dynamic)Lang.Class.t).get(str, dict, str);
-            }
-            else
-            {
-                return ((dynamic)Lang.Class.t).get(str, dict);
-            }
+            return Platform.TextUtils.TranslateText(str, dict);
         }
 
         /// <summary>
@@ -136,18 +130,7 @@ namespace ModCore.Modules
                 var texts = reader.parse();
                 foreach (var k in texts.GetKeys())
                 {
-                    var str = (dc.String) texts.get(k.AsHaxeString());
-                    unsafe
-                    {
-                        if (GameInfo.IsMobile)
-                        {
-                            // Encypt
-                            var buffer = Bytes.Class.alloc(str.length * 2);
-                            new ReadOnlySpan<byte>((void*)str.bytes, str.length * 2).CopyTo(buffer.AsSpan());
-                            ((dynamic)reader).decrypt(buffer);
-                            str = new string((char*)buffer.b).AsHaxeString();
-                        }
-                    }
+                    var str = Platform.TextUtils.DecodeMoString(reader, (dc.String) texts.get(k.AsHaxeString()));
                     self.texts.set(k.AsHaxeString(), str);
                 }
             }

@@ -343,13 +343,24 @@ public sealed class BuildCoreTask : FrostingTask<BuildContext>
     /// <inheritdoc/>
     public override void Run(BuildContext context)
     {
-        context.DotNetBuild(context.SourceRoot.Combine("DCCMShell").FullPath, new DotNetBuildSettings
+        var settings = new DotNetBuildSettings
         {
             Configuration = context.BuildConfiguration,
             MSBuildSettings = new DotNetMSBuildSettings()
                 .WithProperty("DCCMTargetPlatform", context.TargetPlatform)
                 .WithProperty("DCCMTargetArch", context.TargetArchPlatform)
-        });
+        };
+
+        context.DotNetBuild(context.SourceRoot.Combine("ModCore.Desktop").FullPath, settings);
+        context.DotNetBuild(context.SourceRoot.Combine("ModCore.Mobile").FullPath, settings);
+        context.DotNetBuild(context.SourceRoot.Combine("DCCMShell").FullPath, settings);
+
+        // The desktop host does not reference ModCore.Mobile; copy it next to the host so
+        // DCCM_FORCE_PLATFORM=Android can load the mobile platform modules on a desktop host.
+        var mobileBin = context.SourceRoot.Combine($"ModCore.Mobile/bin/{context.BuildConfiguration}/net11.0");
+        context.EnsureDirectoryExists(context.HostBinRoot);
+        context.CopyFile(mobileBin.CombineWithFilePath("ModCore.Mobile.dll").FullPath,
+            context.HostBinRoot.CombineWithFilePath("ModCore.Mobile.dll").FullPath);
     }
 }
 

@@ -7,7 +7,8 @@ namespace ModCore.Modules.Internals.Mobile
 {
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important,
         CoreModuleAttribute.SupportOSKind.Android)]
-    internal class HlbootMobileModule : CoreModule<HlbootMobileModule>, IOnFindingHlboot
+    internal class HlbootMobileModule : CoreModule<HlbootMobileModule>,
+        IOnFindingHlboot
     {
         public override int Priority => ModulePriorities.Hlboot;
 
@@ -20,13 +21,19 @@ namespace ModCore.Modules.Internals.Mobile
                 return new EventResult<ReadOnlyMemory<byte>>(ContextConfig.Config.hlbcOverride.Value);
             }
 
-            var hlcPath = FolderInfo.CurrentNativeRoot.GetFilePath("libnative-lib.so");
+            var hlcPath = Environment.GetEnvironmentVariable("DCCM_ANDROID_HLC_NATIVE_PATH");
+
+            if (string.IsNullOrEmpty(hlcPath) || !File.Exists(hlcPath))
+            {
+                hlcPath = FolderInfo.CurrentNativeRoot.GetFilePath("libnative-lib.so");
+            }
 
             var hlcData = File.ReadAllBytes(hlcPath);
 
             cachedMetadataHlboot.UpdateMetadata("hlc", hlcData);
+            cachedMetadataHlboot.UpdateMetadata("core_ver", Core.Version);
 
-            if(!cachedMetadataHlboot.TryGetCache(out var hlboot))
+            if (!cachedMetadataHlboot.TryGetCache(out var hlboot))
             {
                 var code = HlcMetadataExtractor.Extract(hlcPath, new() { NormalizeAnonymousEnums = true });
                 hlboot = code.ToBytes();
