@@ -15,11 +15,13 @@ namespace ModCore.Mobile.Modules
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important,
         SupportOSKind.Android)]
     internal class HlbootMobileModule : CoreModule<HlbootMobileModule>,
-        IOnFindingHlboot
+        IOnFindingHlboot,
+        IOnHashlinkVMReady
     {
         public override int Priority => ModulePriorities.Hlboot;
-
         public GameCodeInfo GameCodeInfo { get; set; } = null!;
+
+        private byte[]? hlcData;
 
         private readonly CacheFile cachedMetadataHlboot = new("hlboot.metadata.dat");
         private readonly CacheFile cachedHLCData = new("gamecode.dat");
@@ -39,7 +41,9 @@ namespace ModCore.Mobile.Modules
                 hlcPath = FolderInfo.CurrentNativeRoot.GetFilePath("libnative-lib.so");
             }
 
-            var hlcData = File.ReadAllBytes(hlcPath);
+            Logger.Information("Game Code: {path}", hlcPath);
+
+            hlcData = File.ReadAllBytes(hlcPath);
 
             var hlcHash = SHA384.HashData(hlcData);
 
@@ -48,15 +52,33 @@ namespace ModCore.Mobile.Modules
 
             cachedHLCData.UpdateMetadata("hlc", hlcHash);
 
-            cachedGameCodeInfo.UpdateMetadata("hlc", hlcHash);
-            cachedGameCodeInfo.UpdateMetadata("core_ver", Core.Version);
-
             if (!cachedHLCData.IsValid)
             {
                 cachedHLCData.UpdateCache(hlcData);
             }
 
-            if(!cachedGameCodeInfo.TryGetCache(out var gameCodeInfoData))
+            if (!cachedMetadataHlboot.TryGetCache(out var hlboot))
+            {
+                Logger.Information("Generating metadata hlboot");
+                var code = HlcMetadataExtractor.Extract(hlcPath, new() { NormalizeAnonymousEnums = true });
+                hlboot = code.ToBytes();
+                cachedMetadataHlboot.UpdateCache(hlboot.Span);
+                return hlboot;
+            }
+            else
+            {
+                return hlboot;
+            }
+        }
+
+        void IOnHashlinkVMReady.OnHashlinkVMReady()
+        {
+            Debug.Assert(hlcData != null);
+
+            cachedGameCodeInfo.UpdateMetadata("hlc", hlcData);
+            cachedGameCodeInfo.UpdateMetadata("core_ver", Core.Version);
+
+            if (!cachedGameCodeInfo.TryGetCache(out var gameCodeInfoData))
             {
                 var info = new GameCodeInfo();
 
@@ -77,18 +99,6 @@ namespace ModCore.Mobile.Modules
 
 
             GameCodeInfo = gameCodeInfo;
-
-            if (!cachedMetadataHlboot.TryGetCache(out var hlboot))
-            {
-                var code = HlcMetadataExtractor.Extract(hlcPath, new() { NormalizeAnonymousEnums = true });
-                hlboot = code.ToBytes();
-                cachedMetadataHlboot.UpdateCache(hlboot.Span);
-                return hlboot;
-            }
-            else
-            {
-                return hlboot;
-            }
         }
     }
 }

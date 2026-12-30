@@ -79,9 +79,7 @@ namespace ModCore
         }
 
         /// <summary>
-        /// Loads the core modules of the requested kind from every assembly in the current AppDomain
-        /// that references this core assembly (the core assembly itself, its platform assemblies and
-        /// other core add-ins).
+        /// Loads the core modules of the requested kind from every assembly loaded in the current AppDomain.
         /// </summary>
         /// <param name="kind">The module kind to load.</param>
         public static void LoadCoreModules( CoreModuleAttribute.CoreModuleKind kind )
@@ -89,17 +87,8 @@ namespace ModCore
             var disabledModules = new HashSet<string>(Environment.GetEnvironmentVariable("DCCM_DISABLE_CORE_MODULES")?.Split(';') ?? []);
 
             var os = CurrentPlatformOS;
-            var coreAssembly = typeof(Core).Assembly;
-            var coreAssemblyName = coreAssembly.GetName().Name;
-
             foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
             {
-                if (asm.IsDynamic || (asm != coreAssembly &&
-                    !asm.GetReferencedAssemblies().Any(x => x.Name == coreAssemblyName)))
-                {
-                    continue;
-                }
-
                 foreach (var type in asm.SafeGetAllTypes())
                 {
                     if (type == null)
