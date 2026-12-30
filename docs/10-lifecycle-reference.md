@@ -30,12 +30,12 @@ Host start
                       IOnGameProxyLoaded          (internal)        ← construct Mod instances
                       IOnModifyingHlCode                          ← mixins patch bytecode
               hl_module_init
-              IOnNativeEvent(HL_EV_VM_READY)
+              IOnNativeVMReady
                   IOnHashlinkVMReady              (Once)
                       HaxeProxyManager.Initialize
                       LoadCoreModules(Normal)
                       IOnAdvancedModuleInitializing (Once, internal)
-              IOnNativeEvent(HL_EV_START_GAME)
+              IOnStartGame
                   GameStartup → run Haxe entry closure
           → _Boot.main
               IOnBeforeGameInit                   (Once)  ← Mod.Initialize()
@@ -65,28 +65,23 @@ Host start
 | `IOnModifyingHlCode` | `void OnModifyingHlCode(HlCode code)` | — | `HaxeProxyGeneratorModule` | Apply bytecode mixins/edits |
 | `IOnInjectingGameProxyMetadata` | `void OnInjectingGameProxyMetadata(Data)` | —, internal | `HaxeProxyGeneratorModule` | Inject cache metadata before validity check |
 | `IOnConfiguringGameProxyCompiler` | `void OnConfiguringGameProxyCompiler(Data)` | —, internal | `HaxeProxyGeneratorModule` | Adjust `CompileConfig` before generation |
-| `IOnHashlinkVMReady` | `void OnHashlinkVMReady()` | Once | `HashlinkVM` (`HL_EV_VM_READY`) | VM ready; `HaxeProxyManager` available |
-| `IOnNativeEvent` | `void OnNativeEvent(Event ev)` | — | native bridge | Raw native events (`EventId` enum) |
-| `IOnResolveNativeLib` | `EventResult<nint> OnResolveNativeLib(string name)` | — | `HashlinkVM` | Resolve a native library |
-| `IOnResolveNativeFunction` | `EventResult<nint> OnResolveNativeFunction(NativeFunctionInfo)` | — | `HashlinkVM` | Resolve a native function |
+| `IOnNativeVMReady` | `void OnNativeVMReady(nint context)` | Once | `Native.InitializeGame` | VM initialized; `context` is `VMContext*` |
+| `IOnHashlinkVMReady` | `void OnHashlinkVMReady()` | Once | `HashlinkVM` (from `IOnNativeVMReady`) | VM ready; `HaxeProxyManager` available |
+| `IOnStartGame` | `void OnStartGame(nint context)` | Once | `Startup` | Run the Haxe entry closure |
+| `IOnResolveNativeLib` | `EventResult<nint> OnResolveNativeLib(string name)` | — | native `Hook_resolve_library` | Resolve a native library |
+| `IOnResolveNativeFunction` | `EventResult<nint> OnResolveNativeFunction(NativeFunctionInfo)` | — | native `Hook_hl_module_init_natives` | Resolve a native function |
 | `IOnSaveConfig` | `void OnSaveConfig()` | — | `ProcessExit` / `hl_sys_exit` | Persist configuration |
 | `IOnAfterLoadingAssets` | `void OnAfterLoadingAssets()` | — | `FsPak` | Load custom paks |
 
-### `IOnNativeEvent.EventId`
+### Native GC Events
 
-| Value | Name | Data |
-|---|---|---|
-| 1 | `HL_EV_BEGORE_GC` | — |
-| 2 | `HL_EV_AFTER_GC` | — |
-| 3 | `HL_EV_VM_READY` | `VMContext*` |
-| 4 | `HL_EV_GC_CALL_FINALIZER` | — |
-| 5 | `HL_EV_GC_FREE_PAGE` | — |
-| 6 | `HL_EV_GC_BEFORE_MARK` | — |
-| 7 | `HL_EV_GC_AFTER_MARK` | — |
-| 9 | `HL_EV_ERR_NET_CAUGHT` | — |
-| 10 | `HL_EV_START_GAME` | — |
-| 11 | `HL_EV_RESOLVE_NATIVE` | `HLEV_native_resolve_event*` |
-| 12 | `HL_EV_GC_SEARCH_ROOT` | — |
+| Event | Signature | Trigger | Purpose |
+|---|---|---|---|
+| `IOnBeforeGC` | `void OnBeforeGC()` | before `hl_gc_major` | Observe a major GC start |
+| `IOnAfterGC` | `void OnAfterGC()` | after `hl_gc_major` | Observe a major GC end |
+| `IOnBeforeGCMark` | `void OnBeforeGCMark()` | before `gc_mark` | Update thread stack information |
+| `IOnAfterGCMark` | `void OnAfterGCMark()` | after `gc_mark` | Observe the end of marking |
+| `IOnGCSearchRoot` | `void OnGCSearchRoot(ref GCRoots roots)` | during managed root scanning | Supply managed roots to the GC |
 
 ## 3. Game Lifecycle Events
 

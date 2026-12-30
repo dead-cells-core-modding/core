@@ -1,7 +1,7 @@
 using Hashlink.Proxy;
 using Hashlink.Proxy.Objects;
 using ModCore.Events;
-using ModCore.Events.Interfaces;
+using ModCore.Events.Interfaces.VM;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Numerics;
@@ -90,14 +90,14 @@ namespace Hashlink.Marshaling.ObjHandle
             EventSystem.AddReceiver(new NativeEventReceiver());
         }
 
-        private class NativeEventReceiver : IEventReceiver, IOnNativeEvent
+        private class NativeEventReceiver : IEventReceiver, IOnBeforeGC, IOnAfterGC, IOnGCSearchRoot
         {
             int IEventReceiver.Priority => -9999;
 
             private static nint[] rootsArray = [];
             private static int rootsCount;
 
-            private static void SearchRoots( ref IOnNativeEvent.Event_gc_roots data )
+            private static void SearchRoots( ref IOnGCSearchRoot.GCRoots data )
             {
                 int freeCount = 0;
                 rootsCount = currentPageStartIndex + currentIndex;
@@ -238,25 +238,22 @@ namespace Hashlink.Marshaling.ObjHandle
                 }
             }
 
-            void IOnNativeEvent.OnNativeEvent( IOnNativeEvent.Event ev )
+            void IOnBeforeGC.OnBeforeGC()
             {
-                if (ev.EventId == IOnNativeEvent.EventId.HL_EV_BEFORE_GC)
-                {
-                    gcLock.EnterWriteLock();
-                    GC.Collect(1, GCCollectionMode.Optimized, true);
-                }
-                else if (ev.EventId == IOnNativeEvent.EventId.HL_EV_AFTER_GC)
-                {
-                    CleanStrongRef();
-                    Debug.Assert(GetObjHandle(gcTrapObj.Handle!.handleIndex).strongRef != null);
-                    gcLock.ExitWriteLock();
+                gcLock.EnterWriteLock();
+                GC.Collect(1, GCCollectionMode.Optimized, true);
+            }
 
-                }
-                else if (ev.EventId == IOnNativeEvent.EventId.HL_EV_GC_SEARCH_ROOT)
-                {
-                    var r = (IOnNativeEvent.Event_gc_roots*)ev.Data;
-                    SearchRoots(ref Unsafe.AsRef<IOnNativeEvent.Event_gc_roots>(r));
-                }
+            void IOnAfterGC.OnAfterGC()
+            {
+                CleanStrongRef();
+                Debug.Assert(GetObjHandle(gcTrapObj.Handle!.handleIndex).strongRef != null);
+                gcLock.ExitWriteLock();
+            }
+
+            void IOnGCSearchRoot.OnGCSearchRoot( ref IOnGCSearchRoot.GCRoots roots )
+            {
+                SearchRoots(ref roots);
             }
         }
 

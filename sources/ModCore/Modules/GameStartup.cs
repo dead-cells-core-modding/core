@@ -9,12 +9,12 @@ using dc.ui;
 using Hashlink.Marshaling;
 using Hashlink.Proxy.Clousre;
 using HaxeProxy.Runtime;
-using ModCore.Events.Interfaces;
+using ModCore.Events.Interfaces.VM;
 
 namespace ModCore.Modules
 {
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Normal | CoreModuleAttribute.CoreModuleKind.Important)]
-    internal unsafe class GameStartup : CoreModule<GameStartup>, IOnNativeEvent
+    internal unsafe class GameStartup : CoreModule<GameStartup>, IOnStartGame
     {
         private void StartGame()
         {
@@ -29,21 +29,18 @@ namespace ModCore.Modules
             action();
         }
 
-        void IOnNativeEvent.OnNativeEvent( IOnNativeEvent.Event ev )
+        void IOnStartGame.OnStartGame( nint context )
         {
-            if (ev.EventId == IOnNativeEvent.EventId.HL_EV_START_GAME)
+            try
             {
-                try
-                {
-                    StartGame();
-                }
-                catch (Exception ex)
-                {
-                    Logger.Fatal(ex, "Fatal Error");
-                    System.Console.Error.WriteLine("[DCCM_FORCE_SHOW_ERROR_REPORT]");
-                    Environment.Exit(-1);
-                    throw;
-                }
+                StartGame();
+            }
+            catch (Exception ex)
+            {
+                Logger.Fatal(ex, "Fatal Error");
+                System.Console.Error.WriteLine("[DCCM_FORCE_SHOW_ERROR_REPORT]");
+                Environment.Exit(-1);
+                throw;
             }
         }
     }

@@ -24,13 +24,6 @@ namespace Hashlink
         MEM_ALIGN_DOUBLE = 128,
         MEM_ZERO = 256
     }
-    [StructLayout(LayoutKind.Sequential)]
-    public unsafe struct HLEV_native_resolve_event
-    {
-        public byte* libName;
-        public byte* functionName;
-        public void* result;
-    }
     public enum TypeKind
     {
         HVOID = 0,

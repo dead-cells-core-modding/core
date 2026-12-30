@@ -1,6 +1,6 @@
 using Hashlink.Events.Interfaces;
 using ModCore.Events;
-using ModCore.Events.Interfaces;
+using ModCore.Events.Interfaces.VM;
 using ModCore.Native;
 using System.Runtime.CompilerServices;
 
@@ -15,11 +15,11 @@ namespace Hashlink
         private static ulong temp_die_stack = 0;
 
         private class EventListener( HashlinkThread thread ) : IEventReceiver,
-            IOnNativeEvent
+            IOnBeforeGCMark
         {
             public int Priority => 0;
 
-            public void OnNativeEvent( IOnNativeEvent.Event ev )
+            void IOnBeforeGCMark.OnBeforeGCMark()
             {
                 if (thread.NativeInfo == null)
                 {
@@ -34,14 +34,12 @@ namespace Hashlink
                     EventSystem.RemoveReceiver(this);
                     return;
                 }
-                if (ev.EventId == IOnNativeEvent.EventId.HL_EV_GC_BEFORE_MARK)
-                {
-                    Native.Current.FixThreadCurrentStackFrame(thread.NativeInfo);
 
-                    if (thread.NativeInfo->stack_cur == null)
-                    {
-                        thread.NativeInfo->stack_cur = thread.NativeInfo->stack_top = Unsafe.AsPointer(ref temp_die_stack);
-                    }
+                Native.Current.FixThreadCurrentStackFrame(thread.NativeInfo);
+
+                if (thread.NativeInfo->stack_cur == null)
+                {
+                    thread.NativeInfo->stack_cur = thread.NativeInfo->stack_top = Unsafe.AsPointer(ref temp_die_stack);
                 }
             }
         }

@@ -20,7 +20,7 @@ namespace ModCore.Modules
     public unsafe class HashlinkVM : CoreModule<HashlinkVM>,
         IOnCoreModuleInitializing,
         IOnHashlinkVMReady,
-        IOnNativeEvent,
+        IOnNativeVMReady,
         IOnResolveNativeFunction
     {
         /// <inheritdoc/>
@@ -102,53 +102,15 @@ namespace ModCore.Modules
 
         void IOnHashlinkVMReady.OnHashlinkVMReady()
         {
-            var tinfo = hl_get_thread();
-
-            Context = (Native.Native.VMContext*)tinfo->stack_top;
-
             Logger.Information("Initializing Haxe Utils Utils");
 
             HashlinkMarshal.Initialize(Context->m, HaxeProxyGeneratorModule.Instance.Code);
         }
 
-        void IOnNativeEvent.OnNativeEvent( IOnNativeEvent.Event ev )
+        void IOnNativeVMReady.OnNativeVMReady( nint context )
         {
-            if (ev.EventId == IOnNativeEvent.EventId.HL_EV_VM_READY)
-            {
-                Context = (Native.Native.VMContext*)ev.Data;
-                EventSystem.BroadcastEvent<IOnHashlinkVMReady>();
-            }
-            else if (ev.EventId == IOnNativeEvent.EventId.HL_EV_RESOLVE_NATIVE)
-            {
-                var data = (HLEV_native_resolve_event*)ev.Data;
-                if (data->functionName == null)
-                {
-                    var result = EventSystem.BroadcastEvent<IOnResolveNativeLib, string, nint>(
-                        Marshal.PtrToStringAnsi((nint)data->libName)!
-                        );
-                    if (result.HasValue)
-                    {
-                        data->result = (void*)result.Value;
-                        return;
-                    }
-                }
-                else
-                {
-                    var result = EventSystem.BroadcastEvent<IOnResolveNativeFunction,
-                        IOnResolveNativeFunction.NativeFunctionInfo, nint>(
-                            new()
-                            {
-                                libname = Marshal.PtrToStringAnsi((nint)data->libName)!,
-                                name = Marshal.PtrToStringAnsi((nint)data->functionName)!
-                            }
-                            );
-                    if (result.HasValue)
-                    {
-                        data->result = (void*)result.Value;
-                        return;
-                    }
-                }
-            }
+            Context = (Native.Native.VMContext*)context;
+            EventSystem.BroadcastEvent<IOnHashlinkVMReady>();
         }
 
         EventResult<nint> IOnResolveNativeFunction.OnResolveNativeFunction( IOnResolveNativeFunction.NativeFunctionInfo info )

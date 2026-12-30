@@ -1,6 +1,5 @@
 using Hashlink;
 using ModCore.Events;
-using ModCore.Events.Interfaces;
 using ModCore.Events.Interfaces.VM;
 using ModCore.Native.Events.Interfaces;
 using ModCore.Storage;
@@ -248,23 +247,18 @@ namespace ModCore.Native
         [UnmanagedCallersOnly]
         protected static void Hook_gc_mark()
         {
-
-
-            EventSystem.BroadcastEvent<IOnNativeEvent, IOnNativeEvent.Event>(
-                new(IOnNativeEvent.EventId.HL_EV_GC_BEFORE_MARK, 0));
+            EventSystem.BroadcastEvent<IOnBeforeGCMark>();
 
             ((delegate* unmanaged< void >)orig_gc_mark)();
 
-            EventSystem.BroadcastEvent<IOnNativeEvent, IOnNativeEvent.Event>(
-                new(IOnNativeEvent.EventId.HL_EV_GC_AFTER_MARK, 0));
+            EventSystem.BroadcastEvent<IOnAfterGCMark>();
         }
         private static nint orig_gc_allocator_after_mark;
         [UnmanagedCallersOnly]
         protected static void Hook_gc_allocator_after_mark()
         {
-            IOnNativeEvent.Event_gc_roots roots = new();
-            EventSystem.BroadcastEvent<IOnNativeEvent, IOnNativeEvent.Event>(
-                new(IOnNativeEvent.EventId.HL_EV_GC_SEARCH_ROOT, (nint)(&roots)));
+            IOnGCSearchRoot.GCRoots roots = new();
+            EventSystem.BroadcastEvent<IOnGCSearchRoot, IOnGCSearchRoot.GCRoots>( ref roots );
 
             Current.GcScanManagedRef(new(roots.roots, roots.nroots));
 
@@ -278,13 +272,11 @@ namespace ModCore.Native
             {
                 return;
             }
-            EventSystem.BroadcastEvent<IOnNativeEvent, IOnNativeEvent.Event>(
-                new(IOnNativeEvent.EventId.HL_EV_BEFORE_GC, 0));
+            EventSystem.BroadcastEvent<IOnBeforeGC>();
 
             ((delegate* unmanaged< void >)orig_gc_major)();
 
-            EventSystem.BroadcastEvent<IOnNativeEvent, IOnNativeEvent.Event>(
-                new(IOnNativeEvent.EventId.HL_EV_AFTER_GC, 0));
+            EventSystem.BroadcastEvent<IOnAfterGC>();
         }
 
         private static nint orig_gc_mark_stack;
@@ -308,15 +300,12 @@ namespace ModCore.Native
         [UnmanagedCallersOnly]
         protected static nint Hook_resolve_library( byte* lib, int is_opt )
         {
-            HLEV_native_resolve_event ev = new()
+            var result = EventSystem.BroadcastEvent<IOnResolveNativeLib, string, nint>(
+                Marshal.PtrToStringAnsi((nint)lib)!
+                );
+            if (result.HasValue)
             {
-                libName = lib,
-            };
-            EventSystem.BroadcastEvent<IOnNativeEvent, IOnNativeEvent.Event>(new(
-                IOnNativeEvent.EventId.HL_EV_RESOLVE_NATIVE, (nint)(&ev)));
-            if (ev.result != null)
-            {
-                return (nint)ev.result;
+                return result.Value;
             }
             return ((delegate* unmanaged< byte*, int, nint >)orig_resolve_library)(lib, is_opt);
         }
@@ -330,17 +319,17 @@ namespace ModCore.Native
             for (int i = 0; i < m->code->nnatives; i++)
             {
                 var native = m->code->natives + i;
-
-                HLEV_native_resolve_event ev = new()
+                var result = EventSystem.BroadcastEvent<IOnResolveNativeFunction,
+                    IOnResolveNativeFunction.NativeFunctionInfo, nint>(
+                        new()
+                        {
+                            libname = Marshal.PtrToStringAnsi((nint)native->lib)!,
+                            name = Marshal.PtrToStringAnsi((nint)native->name)!
+                        }
+                        );
+                if (result.HasValue)
                 {
-                    libName = native->lib,
-                    functionName = native->name
-                };
-                EventSystem.BroadcastEvent<IOnNativeEvent, IOnNativeEvent.Event>(new(
-                    IOnNativeEvent.EventId.HL_EV_RESOLVE_NATIVE, (nint)(&ev)));
-                if (ev.result != null)
-                {
-                    m->functions_ptrs[native->findex] = ev.result;
+                    m->functions_ptrs[native->findex] = (void*)result.Value;
                 }
             }
         }
@@ -810,8 +799,7 @@ namespace ModCore.Native
                     RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? asm_custom_longjump : 0
                     );
 
-            EventSystem.BroadcastEvent<IOnNativeEvent, IOnNativeEvent.Event>(
-                    new(IOnNativeEvent.EventId.HL_EV_VM_READY, (nint)ctx));
+            EventSystem.BroadcastEvent<IOnNativeVMReady, nint>((nint)ctx);
 
 
             ctx->c.fun = ctx->m->functions_ptrs[ctx->m->code->entrypoint];

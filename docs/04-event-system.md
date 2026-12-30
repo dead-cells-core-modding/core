@@ -245,6 +245,7 @@ To add `IOnAfterSomething`:
 | Save | `Events/Interfaces/Game/Save/` | `IOnBeforeSavingSave`, `IOnAfterLoadingSave`, `IOnBeforeSavingModdedSave`, `IOnAfterLoadingModdedSave` |
 | CDB/Pak/language | `Events/Interfaces/Game/` | `IOnAfterLoadingCDB`, `IOnLoadedPak`, `IOnUpdatedPakRecord`, `IOnLoadingLanguage` |
 | Mod discovery | `Events/Interfaces/Mods/` | `IOnFindingMods`, `IOnRegisterModsType`, `IOnCollectedModInfo`, `IOnPostprocessModInfos` |
-| VM/native | `Events/Interfaces/VM/` + `ModCore.Common` | `IOnCodeLoading`, `IOnHashlinkVMReady`, `IOnResolveNativeLib`, `IOnResolveNativeFunction`, `IOnNativeEvent`, `IOnModifyingHlCode` |
+| VM/native | `Events/Interfaces/VM/` + `ModCore.Common` | `IOnCodeLoading`, `IOnHashlinkVMReady`, `IOnNativeVMReady`, `IOnStartGame`, `IOnResolveNativeLib`, `IOnResolveNativeFunction`, `IOnModifyingHlCode` |
+| GC | `ModCore.Common/Events/Interfaces/VM/` | `IOnBeforeGC`, `IOnAfterGC`, `IOnBeforeGCMark`, `IOnAfterGCMark`, `IOnGCSearchRoot` |
 
 See [10-lifecycle-reference.md](10-lifecycle-reference.md) for the full table.

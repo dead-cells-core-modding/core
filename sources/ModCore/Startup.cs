@@ -84,8 +84,7 @@ namespace ModCore
 
                 logger.Information("Starting game");
 
-                EventSystem.BroadcastEvent<IOnNativeEvent, IOnNativeEvent.Event>(
-                    new(IOnNativeEvent.EventId.HL_EV_START_GAME, (nint)Unsafe.AsPointer(ref ctx)));
+                EventSystem.BroadcastEvent<IOnStartGame, nint>((nint)Unsafe.AsPointer(ref ctx));
                 return 0;
 
             }

@@ -186,36 +186,36 @@ Mechanisms:
 - Managed exceptions are wrapped as `HashlinkNETExceptionObj` on the HL side and restored via
   `ExceptionDispatchInfo` on the C# side (see `WrapperHelper.exception.cs`).
 
-## 4. Native Events (`IOnNativeEvent`)
+## 4. Native Events
 
-The native layer emits events into managed code, declared in `ModCore.Common`:
+The native layer emits dedicated event interfaces into managed code instead of a single
+enum-tagged event. The interfaces are declared in `ModCore.Common` under
+`Events/Interfaces/VM/`:
 
-```csharp
-[Event]
-public unsafe interface IOnNativeEvent
-{
-    public enum EventId
-    {
-        HL_EV_BEGORE_GC = 1, HL_EV_AFTER_GC = 2, HL_EV_VM_READY = 3,
-        HL_EV_GC_CALL_FINALIZER = 4, HL_EV_GC_FREE_PAGE = 5,
-        HL_EV_GC_BEFORE_MARK = 6, HL_EV_GC_AFTER_MARK = 7,
-        HL_EV_ERR_NET_CAUGHT = 9, HL_EV_START_GAME = 10,
-        HL_EV_RESOLVE_NATIVE = 11, HL_EV_GC_SEARCH_ROOT = 12
-    }
-    public record class Event(EventId EventId, nint Data);
-    public void OnNativeEvent(Event ev);
-}
-```
+| Event | Trigger | Signature |
+|---|---|---|
+| `IOnBeforeGC` | before `hl_gc_major` | `void OnBeforeGC()` |
+| `IOnAfterGC` | after `hl_gc_major` | `void OnAfterGC()` |
+| `IOnBeforeGCMark` | before `gc_mark` | `void OnBeforeGCMark()` |
+| `IOnAfterGCMark` | after `gc_mark` | `void OnAfterGCMark()` |
+| `IOnGCSearchRoot` | during managed root scanning | `void OnGCSearchRoot(ref GCRoots roots)` |
+| `IOnNativeVMReady` | after `hl_module_init` | `void OnNativeVMReady(nint context)` |
+| `IOnStartGame` | after VM initialization | `void OnStartGame(nint context)` |
+| `IOnResolveNativeLib` | resolving a library | `EventResult<nint> OnResolveNativeLib(string name)` |
+| `IOnResolveNativeFunction` | resolving a function | `EventResult<nint> OnResolveNativeFunction(NativeFunctionInfo info)` |
+
+`IOnNativeVMReady` and `IOnStartGame` are one-shot events; `context` is a `VMContext*`.
+`IOnGCSearchRoot` exposes the `GCRoots` buffer (`roots` pointer and `nroots` count) by
+reference so receivers can fill managed roots.
 
 Consumers:
 
-- `HashlinkVM`: `HL_EV_VM_READY` → broadcast `IOnHashlinkVMReady`;
-  `HL_EV_RESOLVE_NATIVE` → route to `IOnResolveNativeLib` / `IOnResolveNativeFunction`.
-- `HashlinkThread`: `HL_EV_GC_BEFORE_MARK` → fix stack top; dead-thread cleanup.
-- `Startup` / `GameStartup`: `HL_EV_START_GAME` → invoke the Haxe entry closure.
-
-Events 11 (`RESOLVE_NATIVE`) carry `HLEV_native_resolve_event*`; 3 (`VM_READY`) carries the
-`VMContext*`.
+- `HashlinkVM`: `IOnNativeVMReady` → capture the VM context and broadcast
+  `IOnHashlinkVMReady`; `IOnResolveNativeFunction` → handle `std.sys_print` / `std.sys_exit`.
+- `HashlinkThread`: `IOnBeforeGCMark` → fix stack top; dead-thread cleanup.
+- `HashlinkObjManager`: `IOnBeforeGC` / `IOnAfterGC` → enter and leave the GC lock;
+  `IOnGCSearchRoot` → fill managed roots.
+- `Startup` / `GameStartup`: `IOnStartGame` → invoke the Haxe entry closure.
 
 ## 5. Native Hooks Revisited
 
@@ -239,8 +239,8 @@ These are framework-level hooks; mods should not re-hook them.
 
 - `HashlinkObj` handles are roots; `MarkStateful()` prevents reclamation.
 - `HashlinkThread` keeps per-thread stack/return information so the GC can scan stacks.
-- GC phase events (`BEGORE_GC`, `BEFORE_MARK`, `AFTER_MARK`, `SEARCH_ROOT`, `FREE_PAGE`, …)
-  let the framework observe/assist collection.
+- GC phase events (`IOnBeforeGC`, `IOnAfterGC`, `IOnBeforeGCMark`, `IOnAfterGCMark`,
+  `IOnGCSearchRoot`) let the framework observe and assist collection.
 - Dead threads are removed with `modcorenative_unregister_hl_thread`.
 
 ## 7. Build Notes

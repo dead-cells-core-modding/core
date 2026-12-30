@@ -56,7 +56,7 @@ flavour and declares the platform interfaces in the `ModCore.Abstractions` names
 
 Note that `ModCore.Common` does **not** depend on any concrete VM implementation; it only
 contains the event bus, collections, and context config. This lets `HashlinkSharp` use it
-in reverse (e.g. `HashlinkThread` listens to GC via `IOnNativeEvent`).
+in reverse (e.g. `HashlinkThread` listens to GC via `IOnBeforeGCMark`).
 
 ## 2. Key Types
 
@@ -104,7 +104,7 @@ in reverse (e.g. `HashlinkThread` listens to GC via `IOnNativeEvent`).
 5. Broadcast `IOnFindingHlboot`; `HlbootModule` handles it with `hlboot.dat`
    (or `DCCM_HLBOOT_PATH`, `hlbcOverride`, or extracting it from `deadcells_gl.exe`).
 6. `Native.InitializeCore()` + `Native.InitializeGame(codeData, out ctx)` to start the HL VM.
-7. Broadcast `IOnNativeEvent(HL_EV_START_GAME)`.
+7. Broadcast `IOnStartGame`.
 
 ### 3.3 VM and proxy loading
 
@@ -113,7 +113,7 @@ The internal order of `Native.InitializeGame` (`ModCore.Native/Native.cs`) is ro
 ```
 hl_global_init → hl_code_read (raises IOnCodeLoading) → hl_sys_init
 → hl_register_thread → hl_module_alloc (Hook_hl_module_alloc)
-→ hl_module_init → broadcast IOnNativeEvent(HL_EV_VM_READY)
+→ hl_module_init → broadcast IOnNativeVMReady
 ```
 
 Where:
@@ -122,7 +122,7 @@ Where:
   `HaxeProxyGeneratorModule` parses the bytecode here, generates/loads `GameProxy.dll` as
   needed, broadcasts `IOnGameProxyLoaded`, broadcasts `IOnModifyingHlCode` (mixins take
   effect here), and finally hands the modified bytecode `code.ToBytes()` back to the VM.
-- **`HL_EV_VM_READY`** is captured by `HashlinkVM`, which then broadcasts
+- **`IOnNativeVMReady`** is captured by `HashlinkVM`, which then broadcasts
   `IOnHashlinkVMReady`. Receivers run in priority order: `HashlinkVM` (priority `-1000`)
   calls `HashlinkMarshal.Initialize(Context->m, code)` first; then
   `HaxeProxyGeneratorModule` (priority `10000`) calls
@@ -170,7 +170,7 @@ Shell.StartFromShell
        │    │         ├─ Broadcast IOnGameProxyLoaded  ← construct Mod instances
        │    │         └─ Broadcast IOnModifyingHlCode ← mixins rewrite bytecode
        │    ├─ hl_module_init
-       │    └─ Broadcast IOnNativeEvent(HL_EV_VM_READY)
+       │    └─ Broadcast IOnNativeVMReady
        │         └─ HashlinkVM → Broadcast IOnHashlinkVMReady
        │              ├─ HashlinkMarshal.Initialize
        │              ├─ HaxeProxyManager.Initialize
@@ -178,7 +178,7 @@ Shell.StartFromShell
        │              └─ Broadcast IOnAdvancedModuleInitializing
        │                   ├─ Game hooks mainLoop/render/Hero
        │                   └─ GameBootModule hooks Boot
-       └─ Broadcast IOnNativeEvent(HL_EV_START_GAME)
+       └─ Broadcast IOnStartGame
             └─ GameStartup → run Haxe entry
                  ↓ game runs
             IOnBeforeGameInit → IOnGameInit

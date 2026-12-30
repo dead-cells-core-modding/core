@@ -207,7 +207,7 @@ Key points:
 - **Every managed thread entering HL must be registered** (otherwise `hl_get_thread()` is
   null and the GC breaks).
 - `HashlinkThread`'s constructor sets up TLS, allocates the `hl2cs_return_pointers` buffer, and
-  registers an `IOnNativeEvent` listener to fix the stack top at `HL_EV_GC_BEFORE_MARK` and
+  registers an `IOnBeforeGCMark` listener to fix the stack top and
   clean up when the native thread dies.
 - `hl_blocking(true/false)` pauses GC marking inside native callbacks.
 - Main-thread constraint: `Core.MainThread` / `Core.ThrowIfNotMainThread()`.
@@ -234,7 +234,7 @@ Native.InitializeGame(data)
    │                └─ data = code.ToBytes()     // re-serialize
    │  hl_module_alloc(code)  ← Hook_hl_module_alloc
    │  hl_module_init(m)
-   └─ Broadcast IOnNativeEvent(HL_EV_VM_READY)
+   └─ Broadcast IOnNativeVMReady
 ```
 
 `IOnModifyingHlCode` modifies **bytecode**, while GameProxy was generated before the
@@ -243,8 +243,8 @@ bytecode, or the proxy and VM will mismatch (see [07-patch-system.md](07-patch-s
 
 ## 8. Native Library and Function Resolution
 
-When the VM loads a native module, `HashlinkVM` listens for
-`IOnNativeEvent(HL_EV_RESOLVE_NATIVE)` and translates it into two interceptable events:
+When the VM loads a native module, the native hooks broadcast two interceptable events
+directly:
 
 ```csharp
 // resolve a whole library

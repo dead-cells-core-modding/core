@@ -4,7 +4,6 @@ using Hashlink.Proxy.Objects;
 using Hashlink.Reflection.Members;
 using ModCore.Collections;
 using ModCore.Events;
-using ModCore.Events.Interfaces;
 using ModCore.Native;
 using ModCore.Native.Events.Interfaces;
 using System.Diagnostics;
@@ -41,19 +40,10 @@ namespace Hashlink.Wrapper
             public void* outErrorTable;
         }
         private class ExceptionEventHandler : IEventReceiver,
-            IOnNativeEvent,
             IOnPrepareExceptionReturn
         {
 
             public int Priority => 0;
-            [StackTraceHidden]
-            public void OnNativeEvent( IOnNativeEvent.Event ev )
-            {
-                if (ev.EventId == IOnNativeEvent.EventId.HL_EV_ERR_NET_CAUGHT)
-                {
-                    throw new NotImplementedException("Handling HL_EV_ERR_NET_CAUGHT native events is not implemented.");
-                }
-            }
             [StackTraceHidden]
             public EventResult<nint> OnPrepareExceptionReturn( nint data )
             {
