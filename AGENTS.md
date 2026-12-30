@@ -235,6 +235,7 @@ bin/core/
 ### General
 
 - Readability first. Prefer direct, linear code; do not stack branches, abstractions, or wrappers for theoretical edge cases. Keep the code easy for humans and AI to understand, locate, and modify.
+- Do not omit braces for `if`, `while`, or `for`; always use `{}` even for a single-statement body.
 - Use mature libraries instead of reinventing them, unless the dependency's size or complexity is clearly not worth it.
 - Prefer modern .NET/C# features. When a thread gate is needed, use `System.Threading.Lock` instead of `object`.
 - Do not add overloads only for compatibility. The project is in fast development and has no ABI stability guarantee for external consumers; extend the method with optional parameters and default values instead, and update every call site in the same change.
