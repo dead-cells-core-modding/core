@@ -18,9 +18,10 @@ namespace ModCore.Mods
         public required string Type { get; set; }
         /// <summary>
         /// Gets or sets the target platform of the mod: <c>desktop</c>, <c>mobile</c>, or <c>all</c>.
+        /// Defaults to <c>desktop</c> for mods that omit the field.
         /// </summary>
         [JsonProperty("platform")]
-        public string Platform { get; set; } = "all";
+        public string Platform { get; set; } = "desktop";
         [JsonProperty("dependencies")]
         public List<string> Dependencies { get; set; } = [];
         [JsonProperty("repositoryUrl")]

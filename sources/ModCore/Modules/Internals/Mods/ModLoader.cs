@@ -94,7 +94,7 @@ namespace ModCore.Modules.Internals.Mods
                                 info.Name, info.DCCMVersion);
                         }
                     }
-                    var targetPlatform = string.IsNullOrEmpty(info.Platform) ? "all" : info.Platform.ToLowerInvariant();
+                    var targetPlatform = string.IsNullOrEmpty(info.Platform) ? "desktop" : info.Platform.ToLowerInvariant();
                     if (targetPlatform is not ("all" or "desktop" or "mobile"))
                     {
                         Logger.Warning("Mod {name} declares unknown platform '{platform}', expected 'desktop', 'mobile' or 'all'.",
