@@ -26,7 +26,6 @@
 
     <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..'))</RepoRoot>
     <DccmNativeDir>$(RepoRoot)\bin\core\native\android-arm64</DccmNativeDir>
-    <DccmMobileNativeDir>$(RepoRoot)\mobile_native</DccmMobileNativeDir>
     <DccmAssetDir>$(BaseIntermediateOutputPath)$(Configuration)\dccm-assets\</DccmAssetDir>
   </PropertyGroup>
 
@@ -61,7 +60,7 @@
   </ItemGroup>
 
   <!--
-    Stage mobile native modules, nativemembers and the game code library as APK assets.
+    Stage mobile native modules and nativemembers as APK assets.
     AndroidAsset items must be added before _ComputeAndroidAssetsPaths runs.
   -->
   <Target Name="ValidateAndroidDccmTarget" BeforeTargets="PrepareDccmNativeAssets">
@@ -75,17 +74,11 @@
 
     <ItemGroup>
       <_DccmNativeModule Include="$(DccmNativeDir)\*.hdll" />
-      <_DccmGameCode Include="$(DccmMobileGameCode)" Condition="'$(DccmMobileGameCode)' != ''" />
-      <_DccmGameCode Include="$(DccmMobileNativeDir)\*.so" Condition="'$(DccmMobileGameCode)' == ''" />
     </ItemGroup>
-
-    <Error Condition="'@(_DccmGameCode)' == ''" Text="No mobile game code found. Put the game's libnative-lib.so under $(DccmMobileNativeDir) (for example mobile_native/bilibili_3.5.17.so), or set DccmMobileGameCode." />
-    <Error Condition="$([System.String]::Copy('@(_DccmGameCode)').Contains(';'))" Text="Multiple mobile_native/*.so files were found. Set DccmMobileGameCode to choose one." />
 
     <RemoveDir Directories="$(DccmAssetDir)" />
     <MakeDir Directories="$(DccmAssetDir)" />
     <Copy SourceFiles="$(DccmNativeDir)\nativemembers.json" DestinationFiles="$(DccmAssetDir)\nativemembers.json" />
-    <Copy SourceFiles="@(_DccmGameCode)" DestinationFiles="$(DccmAssetDir)\libnative-lib.bin" />
     <Copy SourceFiles="@(_DccmNativeModule)" DestinationFolder="$(DccmAssetDir)" />
 
     <ItemGroup>

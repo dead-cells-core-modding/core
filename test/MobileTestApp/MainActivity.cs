@@ -130,7 +130,6 @@ namespace DccmMobileTestApp
 
             var nativeRoot = Path.Combine(AppContext.BaseDirectory, "core", "native", "android-arm64");
             Directory.CreateDirectory(nativeRoot);
-            CopyAsset("dccm/libnative-lib.bin", Path.Combine(nativeRoot, "libnative-lib.so"));
             CopyAsset("dccm/nativemembers.json", Path.Combine(nativeRoot, "nativemembers.json"));
 
             var assetNames = Assets!.List("dccm") ?? [];

@@ -16,18 +16,11 @@ the cache while the game version and APK file-name list stay unchanged. The cach
 - .NET 11 SDK with the `net11.0-android` workload
 - Android SDK and JDK
 - The Android native output from `BuildNative --platform=android` under `bin/core/native/android-arm64`
-- The game's mobile code native library under `mobile_native/`, for example `mobile_native/bilibili_3.5.17.so`
 - The MDK reference assemblies, normally created by the Android `BuildCore` pipeline
 
-`mobile_native/` is the external game-code input directory: it holds the HL/C compiled
-`libnative-lib.so` from the Android game (ignored by Git). The build picks the only
-`mobile_native/*.so` file; when several versions are present, select one explicitly with
-`DccmMobileGameCode`:
-
-```powershell
-dotnet build test/MobileTestApp/DccmMobileTestApp.csproj -c Release `
-  -p:DccmMobileGameCode=.\mobile_native\bilibili_3.5.17.so
-```
+`mobile_native/` is only an input for generating the mobile metadata hlboot and the
+mobile `GameProxy` during the full build. The test app does not bundle game code; it
+unpacks the original game APK supplied by the host at runtime.
 
 ## Build
 
@@ -96,7 +89,7 @@ load-only test.
 
 - `libhl.so`, `libhljit.so`, `libmodcorenative.so`, `libSDL3.so`, `libopenal.so` and `libc++_shared.so` are packaged as Android native libraries from `bin/core/native/android-arm64`.
 - `*.hdll` modules and `nativemembers.json` are packaged as raw assets and copied into the app's `core/native/android-arm64` directory before startup.
-- The game's `mobile_native/*.so` is packaged as `libnative-lib.bin` (the Android asset packager treats a `.so` under `Assets` as a native library) and copied back to `libnative-lib.so` at runtime as a fallback. The primary game code source is the original game APK unpacked by DCCM.
+- No game code library is packaged in the APK. The host supplies the original game APK path through `DCCM_ANDROID_GAME_APK`, and DCCM uses the `libnative-lib.so` unpacked from that APK.
 - The `org/haxe` and `org/libsdl/app` Java classes are minimal JNI stubs for the empty host app. The real game already contains `HashLinkActivity` and the SDL classes; without them `libhl.so` and `libSDL3.so` abort during `JNI_OnLoad`.
 
 ## Original game APK requirements

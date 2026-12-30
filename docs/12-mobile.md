@@ -42,9 +42,9 @@ modules (`*.hdll`), and `nativemembers.json`. It is **not** the source of the ga
 `libnative-lib.so`. A `libnative-lib.so` copied into that output directory is not a
 build input for the mobile test app and must not be treated as one.
 
-Because `mobile_native/` is user-provided, a build with no `.so` fails with a clear
-error. `test/MobileTestApp` accepts `DccmMobileGameCode` when several versions are
-present; otherwise it uses the only `mobile_native/*.so`.
+Because `mobile_native/` is user-provided, a full mobile build with no `.so` fails with
+a clear error. `test/MobileTestApp` does not package `mobile_native/*.so`; it obtains
+the game code at runtime from the original game APK passed by the host.
 
 ## 2. Mobile boot path
 
@@ -134,6 +134,6 @@ initialization and the normal HLC path continues into the game main. The desktop
 The manual test host is `test/MobileTestApp`. It directly references `ModCore` /
 `ModCore.Mobile` and calls `Startup.StartGame()`, uses the prebuilt Android native
 output, locates the installed original game APK through `PackageManager`, and sets
-`DCCM_ANDROID_GAME_APK`. Its staged `mobile_native` `.so` remains only as a fallback.
-The test host declares `MANAGE_EXTERNAL_STORAGE` and package-visibility queries. It
-disables `ModCore.Mobile.Modules.GameStartup` so the run ends after the loading stage.
+`DCCM_ANDROID_GAME_APK`. The APK contains no game-code library. The test host declares
+`MANAGE_EXTERNAL_STORAGE` and package-visibility queries. It disables
+`ModCore.Mobile.Modules.GameStartup` so the run ends after the loading stage.
