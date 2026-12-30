@@ -23,6 +23,7 @@ namespace ModCore.Mobile.Modules
         public GameCodeInfo GameCodeInfo { get; set; } = null!;
 
         private const string GameCodeInfoVersion = "1";
+        private const string GameCodePatchVersion = "1";
 
         private byte[]? hlcData;
         private byte[]? patchedHLCData;
@@ -61,6 +62,7 @@ namespace ModCore.Mobile.Modules
 
             cachedPatchHLCData.UpdateMetadata("hlc", hlcHash);
             cachedPatchHLCData.UpdateMetadata("core_ver", Core.Version);
+            cachedPatchHLCData.UpdateMetadata("patch_ver", GameCodePatchVersion);
 
             if (!cachedPatchHLCData.TryGetCache(out var gameCode))
             {
