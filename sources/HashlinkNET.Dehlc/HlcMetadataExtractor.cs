@@ -18,7 +18,8 @@ public sealed class HlcExtractionOptions
 /// Recovers a metadata-only Hashlink bytecode image from the AArch64 shared library
 /// produced by HL/C (hlc). The returned <see cref="HlCode"/> contains the full type
 /// graph, function and native tables and the global table; every non-native function
-/// carries a single <c>Ret r0</c> placeholder instead of its original body.
+/// carries the argument registers, a return register typed like the function's return
+/// type, and a single <c>Ret</c> of that return register instead of its original body.
 /// Extraction is pure managed code and needs no native disassembler library.
 /// </summary>
 public static class HlcMetadataExtractor

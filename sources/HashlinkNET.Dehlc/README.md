@@ -55,10 +55,12 @@ Options: `-i|--input` (required), `-o|--output` (required), `--normalize-enums`
 | Natives | 486 native entries, split from the function table (Haxe functions are identified by proto/binding references, class-name prefixes and closure naming). `lib`/`name` come from the C symbol `<lib>_<name>` (`hl` → `std`). |
 | Globals | 3,818 globals in original `hl_init_roots` order, typed from `hl_type_obj.global_value` links, `fun$init` enum/interface casts, and name rules; `GlobalValue` is set on 2,491 types. |
 
-Not recovered: function bodies, local registers, constants, debug info. Every non-native
-function is emitted with a single `Ret r0` placeholder instruction. Type indices are
-synthetic (the original HLC image has no bytecode type table); function findexes and
-global order are original.
+Not recovered: function bodies, constants, debug info. Every non-native function is
+emitted with the argument registers followed by one return register typed as the
+function's return type, and a single `Ret rN` placeholder that returns that register
+(`void` functions include a `void` return register). Type indices are synthetic (the
+original HLC image has no bytecode type table); function findexes and global order are
+original.
 
 ## How it works
 
@@ -77,7 +79,8 @@ global order are original.
    (offset 0x18), `fun$init` `Type_initEnum`/`hl_dyn_castp` constructor initialisation,
    and name rules for the few remaining interface/core globals.
 6. Build an `HlCode` (HLB v4) with `Types`, `Functions`, `Natives`, `Globals` and
-   `GlobalValue` set; no opcodes, locals or debug data.
+   `GlobalValue` set; each function gets argument locals, a return-typed local and a
+   `Ret` of it, with no debug data.
 
 ## Validation
 

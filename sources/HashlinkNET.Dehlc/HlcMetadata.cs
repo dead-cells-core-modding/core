@@ -163,7 +163,18 @@ internal sealed class HlcMetadata
                 continue;
             }
 
-            code.Functions.Add(new HlFunction(f.Index, R(f.Type), [], [new HlOpcode(HlOpcodeKind.Ret, 0)]));
+            var ft = Types[f.Type];
+            var locals = new HlTypeRef[ft.Args.Length + 1];
+            for (var i = 0; i < ft.Args.Length; i++)
+            {
+                locals[i] = R(ft.Args[i]);
+            }
+
+            // The last register is a dedicated return slot typed like the function
+            // return type (void included), so Ret has the correct register type.
+            locals[^1] = R(ft.Ret);
+            code.Functions.Add(new HlFunction(f.Index, R(f.Type), locals,
+                [new HlOpcode(HlOpcodeKind.Ret, ft.Args.Length)]));
             code.FunctionIndexes[f.Index] = code.Functions.Count - 1;
         }
 
