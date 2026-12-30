@@ -1,8 +1,9 @@
 using ModCore.Events;
 using ModCore.Events.Interfaces.VM;
+using ModCore.Modules;
 using ModCore.Storage;
 
-namespace ModCore.Modules.Internals.Desktop
+namespace ModCore.Desktop.Modules
 {
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important,
         CoreModuleAttribute.SupportOSKind.Desktop)]

@@ -3,8 +3,9 @@ using dc.pr;
 using dc.ui;
 using HaxeProxy.Runtime;
 using ModCore.Events.Interfaces;
+using ModCore.Modules;
 
-namespace ModCore.Modules.Internals.Desktop
+namespace ModCore.Desktop.Modules
 {
     /// <summary>
     /// Keeps the desktop mod bitmap in the game HUD visible.

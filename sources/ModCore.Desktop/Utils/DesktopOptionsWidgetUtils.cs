@@ -4,7 +4,7 @@ using dc.hl.types;
 using dc.ui;
 using HaxeProxy.Runtime;
 
-namespace ModCore.Desktop
+namespace ModCore.Desktop.Utils
 {
     /// <summary>
     /// Implements the desktop option widget constructors for the shared core.

@@ -1,5 +1,5 @@
 using ModCore.Abstractions;
-namespace ModCore.Desktop
+namespace ModCore.Desktop.Utils
 {
     /// <summary>
     /// Implements the desktop splash screen class names for the shared core.

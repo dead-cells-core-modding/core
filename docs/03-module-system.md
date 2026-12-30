@@ -230,8 +230,10 @@ implementation of each feature. The platform core module in `ModCore.Desktop` or
 `ModCore.Mobile` (`DesktopPlatformModule` / `MobilePlatformModule`) calls
 `Platform.Register<T>()` for each implementation class; `Platform.Get<T>()` creates
 the instance on first use, and the `Platform.*` properties are shortcuts for
-`Get<T>()`. The implementations live in the matching platform project and use that
-project's own `GameProxy` reference.
+`Get<T>()`. The implementations live in the matching platform project under the
+`ModCore.Desktop.Utils` or `ModCore.Mobile.Utils` namespace and use that project's
+own `GameProxy` reference. The platform modules live in the `ModCore.Desktop.Modules`
+or `ModCore.Mobile.Modules` namespace, separate from the utility implementations.
 
 The platform module registers the implementations whose types only use non-`dc`
 types (`IPlatformUtils`, `ISplashUtils`) during the Preload stage. The remaining

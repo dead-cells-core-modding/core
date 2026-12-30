@@ -9,7 +9,7 @@ using Hashlink.Reflection.Types;
 using Hashlink.Virtuals;
 using HaxeProxy.Runtime;
 
-namespace ModCore.Mobile
+namespace ModCore.Mobile.Utils
 {
     /// <summary>
     /// Implements the mobile option widget constructors for the shared core.

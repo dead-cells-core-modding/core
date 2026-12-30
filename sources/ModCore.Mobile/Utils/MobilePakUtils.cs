@@ -2,7 +2,7 @@ using ModCore.Abstractions;
 using ModCore.Modules;
 using ModCore.Utilities;
 
-namespace ModCore.Mobile
+namespace ModCore.Mobile.Utils
 {
     /// <summary>
     /// Implements the mobile pak file system hooks for the shared core.

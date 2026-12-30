@@ -1,7 +1,7 @@
 using ModCore.Abstractions;
 using dc.libs.data;
 
-namespace ModCore.Desktop
+namespace ModCore.Desktop.Utils
 {
     /// <summary>
     /// Implements the desktop text translation and language file decoding for the shared core.

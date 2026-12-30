@@ -1,7 +1,7 @@
 using ModCore.Abstractions;
 using HashlinkNET.Bytecode;
 
-namespace ModCore.Desktop
+namespace ModCore.Desktop.Utils
 {
     /// <summary>
     /// Implements the desktop platform identity for the shared core.

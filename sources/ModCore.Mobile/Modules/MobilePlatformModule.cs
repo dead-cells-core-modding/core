@@ -1,8 +1,9 @@
 using ModCore.Abstractions;
+using ModCore.Mobile.Utils;
 using ModCore.Events.Interfaces.VM;
 using ModCore.Modules;
 
-namespace ModCore.Mobile
+namespace ModCore.Mobile.Modules
 {
     /// <summary>
     /// Registers the mobile platform implementations for the shared core.

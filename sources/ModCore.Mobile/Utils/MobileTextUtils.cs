@@ -3,7 +3,7 @@ using dc.haxe.io;
 using dc.libs.data;
 using ModCore.Utilities;
 
-namespace ModCore.Mobile
+namespace ModCore.Mobile.Utils
 {
     /// <summary>
     /// Implements the mobile text translation and language file decoding for the shared core.

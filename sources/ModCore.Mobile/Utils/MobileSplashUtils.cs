@@ -1,5 +1,5 @@
 using ModCore.Abstractions;
-namespace ModCore.Mobile
+namespace ModCore.Mobile.Utils
 {
     /// <summary>
     /// Implements the mobile splash screen class names for the shared core.

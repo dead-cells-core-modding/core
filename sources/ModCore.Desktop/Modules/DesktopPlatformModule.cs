@@ -1,8 +1,9 @@
 using ModCore.Abstractions;
+using ModCore.Desktop.Utils;
 using ModCore.Events.Interfaces.VM;
 using ModCore.Modules;
 
-namespace ModCore.Desktop
+namespace ModCore.Desktop.Modules
 {
     /// <summary>
     /// Registers the desktop platform implementations for the shared core.

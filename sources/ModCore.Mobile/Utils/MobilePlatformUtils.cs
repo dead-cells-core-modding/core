@@ -1,7 +1,7 @@
 using ModCore.Abstractions;
 using HashlinkNET.Bytecode;
 
-namespace ModCore.Mobile
+namespace ModCore.Mobile.Utils
 {
     /// <summary>
     /// Implements the mobile platform identity for the shared core.

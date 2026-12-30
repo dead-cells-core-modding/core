@@ -1,9 +1,10 @@
 using HashlinkNET.Dehlc;
 using ModCore.Events;
 using ModCore.Events.Interfaces.VM;
+using ModCore.Modules;
 using ModCore.Storage;
 
-namespace ModCore.Modules.Internals.Mobile
+namespace ModCore.Mobile.Modules
 {
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important,
         CoreModuleAttribute.SupportOSKind.Android)]
