@@ -57,7 +57,10 @@ namespace ModCore
 
             Environment.SetEnvironmentVariable("SteamAPPId", "588650");
 
-            Console.Title = "Dead Cells with Core Modding";
+            if (!OperatingSystem.IsAndroid())
+            {
+                Console.Title = "Dead Cells with Core Modding";
+            }
             Core.Initialize();
 
             var logger = Log.Logger.ForContext(typeof(Startup));
