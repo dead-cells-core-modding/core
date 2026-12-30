@@ -210,7 +210,12 @@ namespace ModCore.Mobile.Modules
                         preservedGlobals++;
                     }
 
-                    *oldType = *newType;
+                    // Copy only the original hl_type prefix. The latest HL_type
+                    // also has mark_bits after vobj_table, while the game's old
+                    // type allocations only reserve the vobj_proto-sized prefix.
+                    oldType->kind = newType->kind;
+                    oldType->data = newType->data;
+                    oldType->vobj_table = newType->vobj_table;
                     copiedTypes++;
                 }
 
