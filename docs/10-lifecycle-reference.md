@@ -60,7 +60,7 @@ Host start
 | `IOnCoreModuleInitializing` | `void OnCoreModuleInitializing()` | Once, internal | `Core.Initialize` | All `Preload` modules ready |
 | `IOnAdvancedModuleInitializing` | `void OnAdvancedModuleInitializing()` | Once, internal | `HaxeProxyGeneratorModule` | All `Normal` modules ready; install hooks/patches |
 | `IOnCodeLoading` | `void OnCodeLoading(ref ReadOnlySpan<byte> data)` | Once | `Native.Hook_hl_code_read` | Inspect/replace bytecode before VM load |
-| `IOnFindingHlboot` | `EventResult<ReadOnlyMemory<byte>> OnFindingHlboot(string hlbootPath)` | — | `HlbootModule` | Provide the hlboot bytecode before VM load |
+| `IOnFindingHlboot` | `EventResult<ReadOnlyMemory<byte>> OnFindingHlboot()` | — | `HlbootModule` | Provide the hlboot bytecode before VM load |
 | `IOnGameProxyLoaded` | `void OnGameProxyLoaded()` | —, internal | `HaxeProxyGeneratorModule` | Proxy loaded; construct mods (broadcast once in practice) |
 | `IOnModifyingHlCode` | `void OnModifyingHlCode(HlCode code)` | — | `HaxeProxyGeneratorModule` | Apply bytecode mixins/edits |
 | `IOnInjectingGameProxyMetadata` | `void OnInjectingGameProxyMetadata(Data)` | —, internal | `HaxeProxyGeneratorModule` | Inject cache metadata before validity check |

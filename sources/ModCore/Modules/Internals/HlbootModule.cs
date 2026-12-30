@@ -28,7 +28,7 @@ namespace ModCore.Modules.Internals
                 hlbootPath = FolderInfo.GameRoot.GetFilePath("hlboot.dat");
             }
 
-            var result = EventSystem.BroadcastEvent<IOnFindingHlboot, string, ReadOnlyMemory<byte>>(hlbootPath);
+            var result = EventSystem.BroadcastEvent<IOnFindingHlboot, int, ReadOnlyMemory<byte>>(0);
             if (result.HasValue)
             {
                 return result.Value.Span;
