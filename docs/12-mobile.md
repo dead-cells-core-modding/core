@@ -131,7 +131,9 @@ initialization and the normal HLC path continues into the game main. The desktop
 - `android`: asset lookups and reads are served from the extracted APK cache under
   `DCCM_ANDROID_GAME_CACHE_ROOT/assets`, including the file-descriptor API.
 - `mobile`: version, locale, memory, network, persistent-path and utility helpers come
-  from the managed implementation instead of the empty hdll stubs.
+  from the managed implementation instead of the empty hdll stubs. The persistent path
+  is needed by `tool_DLC_loadRevocation`; with a valid path, `hxd.Save.load` catches the
+  missing save file and the revocation check returns normally instead of hanging.
 - `util` and `userprefs`: renderer/platform helpers and in-memory preference storage.
 - `bilibili`: temporary startup behavior. `init` and `login` report success,
   `is_sdk_init`, `is_game_owner` and `is_dlc_owner` return true, and the other calls
@@ -140,11 +142,6 @@ initialization and the normal HLC path continues into the game main. The desktop
 - `std.regexp_new_options`: a managed wrapper sanitizes malformed Haxe option strings
   before forwarding to the bundled libhl, avoiding a locale-parsing crash while the
   HLC string bridge is being stabilized.
-
-For the temporary startup diagnosis, `DccmHostRunner` sets
-`DCCM_MOBILE_SKIP_DLC_REVOCATION=1` when `startGame` is enabled. This bypasses the
-missing-save exception in `tool_DLC_loadRevocation` and must be removed once the save
-exception path is fixed.
 
 ## 4. Native packaging and host requirements
 

@@ -99,8 +99,6 @@ load-only test.
   `SDLSurface` and keeps the SDL thread alive. `DccmHostService` runs the C# DCCM startup
   in the same process. `dccm_start_game` is forwarded from the launcher intent to the
   service.
-- When `dccm_start_game` is true, the current startup diagnosis temporarily sets
-  `DCCM_MOBILE_SKIP_DLC_REVOCATION=1` to bypass the missing-save exception.
 
 ## Original game APK requirements
 

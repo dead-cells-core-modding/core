@@ -262,7 +262,6 @@ namespace ModCore.Mobile.Modules
                 ((delegate* unmanaged[Cdecl]<nint, void>)hlInitTypesOriginal)(argument);
                 var (gotTypes, copiedTypes) = Instance.ApplyStoredTypes();
                 var hlHooks = Instance.InstallPendingHlHooks();
-                Instance.HookDlcRevocationSkip();
                 Logger.Information(
                     "Re-applied game code types after hl_init_types: replaced {gotTypes} type GOT pointers and copied {copiedTypes} type bodies; hooked {hlHooks} hl functions to libhl",
                     gotTypes,
@@ -274,33 +273,6 @@ namespace ModCore.Mobile.Modules
                 Logger.Fatal(ex, "Failed to apply game code types after hl_init_types");
                 Environment.Exit(-1);
             }
-        }
-
-        private NativeHooks.HookHandle? dlcSkipHook;
-
-        private void HookDlcRevocationSkip()
-        {
-            if (dlcSkipHook != null ||
-                Environment.GetEnvironmentVariable("DCCM_MOBILE_SKIP_DLC_REVOCATION") != "1" ||
-                gameCodeInfo == null ||
-                !gameCodeInfo.SymTable.TryGetValue("tool_DLC_loadRevocation", out var relative) ||
-                relative == 0)
-            {
-                return;
-            }
-
-            var source = unchecked((nint)((ulong)gameCodeBase + (ulong)relative));
-            dlcSkipHook = NativeHooks.Instance.CreateHook(
-                source,
-                (nint)(delegate* unmanaged[Cdecl]<void>)&Hook_skip_dlc_revocation,
-                applyByDefault: true);
-            detours.Add(dlcSkipHook);
-            Logger.Information("Skipping tool_DLC_loadRevocation for the startup test");
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Hook_skip_dlc_revocation()
-        {
         }
 
         public nint GetGameCodeSymbol( string name )

@@ -116,12 +116,6 @@ namespace DccmMobileTestApp
                     ? "ModCore.Desktop.Modules.GameStartup"
                     : "ModCore.Desktop.Modules.GameStartup;ModCore.Mobile.Modules.GameStartup");
             LogLine($"startGame={startGame}");
-            if (Environment.GetEnvironmentVariable("DCCM_MOBILE_SKIP_DLC_REVOCATION") == null &&
-                startGame)
-            {
-                // Diagnostic startup test until the missing-save exception path is fixed.
-                Environment.SetEnvironmentVariable("DCCM_MOBILE_SKIP_DLC_REVOCATION", "1");
-            }
 
             var nativeRoot = Path.Combine(AppContext.BaseDirectory, "core", "native", "android-arm64");
             Directory.CreateDirectory(nativeRoot);
