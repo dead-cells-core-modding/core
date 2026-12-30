@@ -7,6 +7,7 @@ using ModCore.Modules;
 using ModCore.Storage;
 using Newtonsoft.Json;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -25,6 +26,7 @@ namespace ModCore.Mobile.Modules
 
         private readonly CacheFile cachedMetadataHlboot = new("hlboot.metadata.dat");
         private readonly CacheFile cachedHLCData = new("gamecode.dat");
+        private readonly CacheFile cachedPatchHLCData = new("gamecode.patch.dat");
         private readonly CacheFile cachedGameCodeInfo = new("gamecode.info.json");
 
         EventResult<ReadOnlyMemory<byte>> IOnFindingHlboot.OnFindingHlboot()
@@ -96,9 +98,47 @@ namespace ModCore.Mobile.Modules
 
             Debug.Assert(gameCodeInfo != null);
 
-
-
             GameCodeInfo = gameCodeInfo;
+
+            cachedPatchHLCData.UpdateMetadata("hlc", hlcData);
+            cachedPatchHLCData.UpdateMetadata("core_ver", Core.Version);
+
+            if (!cachedPatchHLCData.TryGetCache(out var gameCode))
+            {
+                using var patchStream = new MemoryStream(hlcData, writable: false);
+                var patchElf = ElfFile.Read(patchStream);
+
+                EventSystem.BroadcastEvent<IOnPatchingGameCode, IOnPatchingGameCode.GameCodeContext>(
+                    new() { Elf = patchElf, Raw = hlcData, Info = GameCodeInfo });
+
+                using var patchedStream = new MemoryStream();
+                patchElf.Write(patchedStream);
+                gameCode = patchedStream.ToArray();
+                cachedPatchHLCData.UpdateCache(gameCode.Span);
+            }
+
+            var patchedRoot = FolderInfo.CurrentNativeRoot.GetFilePath("hlc_patch");
+
+            Directory.CreateDirectory(patchedRoot);
+
+            var patchedPath = Path.Combine(patchedRoot, "patch_gamecode.so");
+
+            File.WriteAllBytes(patchedPath, gameCode.Span);
+
+            var gcHandle = NativeLibrary.Load(patchedPath);
+            var gcBase = Native.Native.Current.GetModuleBaseAddress(gcHandle, Path.GetFileName(patchedPath));
+
+            using var runtimeElfStream = new MemoryStream(gameCode.ToArray(), writable: false);
+            var runtimeElf = ElfFile.Read(runtimeElfStream);
+            EventSystem.BroadcastEvent<IOnPatchingRuntimeGameCode, IOnPatchingRuntimeGameCode.GameCodeContext>(
+                new()
+                {
+                    Elf = runtimeElf,
+                    Raw = gameCode,
+                    Handle = gcHandle,
+                    BaseAddress = gcBase,
+                    Info = GameCodeInfo,
+                });
         }
 
     }
