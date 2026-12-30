@@ -111,6 +111,10 @@ game code has been loaded. It applies permanent native detours through the
 - All non-native function pointers are copied from the game code's
   `hl_functions_ptrs` into `hl_module->functions_ptrs`, so the metadata module calls
   the actual HL/C-compiled game functions.
+- The Android host keeps the bundled latest `libhl` but bridges its string-buffer
+  entry points to the older Haxe calling convention used by the game's embedded
+  runtime: old `toString` functions return Haxe String objects rather than raw UTF-16
+  pointers, so `hl_buffer_val` / `hl_buffer_str` unwrap those objects before appending.
 - The game code's `hl_type` GOT slots are repointed to the new metadata `hl_code`'s
   `hl_type*` values, and the old game-code type bodies are overwritten with the new
   `hl_type` contents. The game-code `hl_init_types` is detoured so these type writes
