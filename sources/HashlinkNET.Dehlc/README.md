@@ -50,7 +50,7 @@ Options: `-i|--input` (required), `-o|--output` (required), `--normalize-enums`
 
 | Table | Contents |
 |---|---|
-| Types | Complete `hl_type` graph: Obj/Struct with fields, prototypes and bindings; Fun/Method signatures; Enum constructs; Virtual fields; Ref/Null/Packed parameters; Abstract names from symbols. 24,975 types for the tested mobile build. |
+| Types | Complete `hl_type` graph: Obj/Struct with fields, prototypes and bindings; Fun/Method signatures; Enum constructs; Virtual fields; Ref/Null/Packed parameters; Abstract names from symbols. Duplicate `hlt_*`/`t$_*` aliases of primitive, array and dynobj kinds are collapsed into one entry. 24,965 types for the tested mobile build. |
 | Functions | 38,070 `hl_functions_ptrs` entries in original findex order. |
 | Natives | 486 native entries, split from the function table (Haxe functions are identified by proto/binding references, class-name prefixes and closure naming). `lib`/`name` come from the C symbol `<lib>_<name>` (`hl` → `std`). |
 | Globals | 3,818 globals in original `hl_init_roots` order, typed from `hl_type_obj.global_value` links, `fun$init` enum/interface casts, and name rules; `GlobalValue` is set on 2,491 types. |
@@ -86,12 +86,14 @@ original.
 
 On `libnative-lib.so` (3.5.14-bilibili, arm64-v8a):
 
-- 24,975 types, 37,584 functions + 486 natives, 3,818 globals, 23,581 strings;
+- 24,965 types (10 primitives, one Array and one DynObj), 37,584 functions + 486 natives,
+  3,818 globals, 23,581 strings;
   no invalid type references, no unknown global types.
 - Result matches the Python reference extraction used during the investigation except
-  for one intentional correction: the shared Array class-object global
-  (`g$_hl_types_ArrayBase`) is typed as `hl.types.$ArrayBase` (matching the PC hlboot)
-  instead of a sibling's companion type.
+  for two intentional corrections: duplicate primitive/Array/DynObj aliases are collapsed
+  to one type entry, and the shared Array class-object global (`g$_hl_types_ArrayBase`) is
+  typed as `hl.types.$ArrayBase` (matching the PC hlboot) instead of a sibling's companion
+  type.
 - `HashlinkCompiler` compiles the normalized output to a GameProxy with 62,433 types,
   335,215 methods, 78,341 fields and 2,491 `Class` properties (one per type with a
   `GlobalValue`).

@@ -72,7 +72,11 @@ namespace HaxeProxy.Runtime.Internals
                         continue;
                     }
 
-                    if(!type2typeId.TryAdd(v.Type, v.TypeIndex) && ht.TypeKind != TypeKind.HFUN)
+                    // Closures with the same signature and virtual types with the same
+                    // fields share one managed proxy type; mapping them to the first
+                    // type index is enough.
+                    if (!type2typeId.TryAdd(v.Type, v.TypeIndex) &&
+                        ht.TypeKind is not (TypeKind.HFUN or TypeKind.HVIRTUAL))
                     {
                         throw new InvalidProgramException();
                     }

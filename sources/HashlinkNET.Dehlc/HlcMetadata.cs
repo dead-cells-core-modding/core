@@ -80,7 +80,34 @@ internal sealed class HlcMetadata
             Strings = new List<string>()
         };
 
-        foreach (var t in Types)
+        // The ELF exports primitive, array and dynobj types under both their hlt_*
+        // symbols and the t$_* aliases. Keep one entry per aliasable kind and remap
+        // every reference to it; duplicate entries otherwise bind the same proxy type
+        // twice (primitives, arrays and dynobjs all share a single managed proxy type).
+        var typeIdMap = new int[Types.Count];
+        var canonicalTypeIds = new int[(int)HlTypeKind.Last];
+        Array.Fill(canonicalTypeIds, -1);
+        var keptTypes = new List<HlcTypeInfo>(Types.Count);
+        for (var i = 0; i < Types.Count; i++)
+        {
+            var t = Types[i];
+            var aliasable = t.Kind <= (int)HlTypeKind.Dyn ||
+                t.Kind == (int)HlTypeKind.Array || t.Kind == (int)HlTypeKind.DynObj;
+            if (aliasable && canonicalTypeIds[t.Kind] >= 0)
+            {
+                typeIdMap[i] = canonicalTypeIds[t.Kind];
+                continue;
+            }
+
+            typeIdMap[i] = keptTypes.Count;
+            if (aliasable)
+            {
+                canonicalTypeIds[t.Kind] = keptTypes.Count;
+            }
+            keptTypes.Add(t);
+        }
+
+        foreach (var t in keptTypes)
         {
             code.Types.Add(new HlType((HlTypeKind)t.Kind));
         }
@@ -92,12 +119,12 @@ internal sealed class HlcMetadata
                 throw new InvalidDataException($"Invalid type reference {index}.");
             }
 
-            return code.GetHlTypeRef(index);
+            return code.GetHlTypeRef(typeIdMap[index]);
         }
 
-        for (var i = 0; i < Types.Count; i++)
+        for (var i = 0; i < keptTypes.Count; i++)
         {
-            var t = Types[i];
+            var t = keptTypes[i];
             var kind = (HlTypeKind)t.Kind;
             HlType nt;
             switch (kind)
