@@ -41,6 +41,7 @@
       "name": "$(ModName)",
       "version": "$(Version)",
       "type": "$(ModType)",
+      "platform": "$(DCCMPlatform)",
       "tags": [
         @(ModTag -> '"%(Identity)"', ',')
       ]

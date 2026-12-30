@@ -94,6 +94,22 @@ namespace ModCore.Modules.Internals.Mods
                                 info.Name, info.DCCMVersion);
                         }
                     }
+                    var targetPlatform = string.IsNullOrEmpty(info.Platform) ? "all" : info.Platform.ToLowerInvariant();
+                    if (targetPlatform is not ("all" or "desktop" or "mobile"))
+                    {
+                        Logger.Warning("Mod {name} declares unknown platform '{platform}', expected 'desktop', 'mobile' or 'all'.",
+                            name, info.Platform);
+                    }
+                    else
+                    {
+                        var currentPlatform = GameInfo.IsMobile ? "mobile" : "desktop";
+                        if (targetPlatform != "all" && targetPlatform != currentPlatform)
+                        {
+                            Logger.Warning("Mod {name} targets {target} platform, but the current platform is {current}.",
+                                name, targetPlatform, currentPlatform);
+                        }
+                    }
+                    info.Platform = targetPlatform;
                     info.ModRoot = new("ModRoot_" + name, dir);
                     info.ModDataRoot = new("ModDataRoot_" + name, "{CORE_DATA}/" + name);
                     modInfos.Add(name, info);
