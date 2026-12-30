@@ -6,6 +6,14 @@ public class HashLinkActivity
 {
     public static Context getContext()
     {
-        return null;
+        try
+        {
+            Class<?> activityThread = Class.forName("android.app.ActivityThread");
+            return (Context) activityThread.getMethod("currentApplication").invoke(null);
+        }
+        catch (Throwable ignored)
+        {
+            return null;
+        }
     }
 }
