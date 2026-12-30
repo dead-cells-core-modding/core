@@ -109,14 +109,7 @@ namespace ModCore.Modules.Internals.Game
         private void Hook__Sdl_onGlContextError( Hook__Sdl.orig_onGlContextError orig )
         {
             Logger.Fatal("Failed to create opengl context!");
-
-            var devices = Sdl.Class.getDevices();
-
-            foreach (dc.String device in devices)
-            {
-                Logger.Warning("Graphics Device: {name}", device.ToString());
-            }
-
+            Logger.Warning("SDL error: {error}", SDL3.SDL.GetError());
             throw new InvalidOperationException("Failed to create opengl context");
         }
 

@@ -13,8 +13,11 @@ namespace ModCore.Modules.Internals
 {
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Normal)]
     internal class AtlasRefresherModule : CoreModule<AtlasRefresherModule>,
-        IOnUpdatedPakRecord
+        IOnUpdatedPakRecord,
+        IOnGameInit
     {
+        private static bool gameInitialized;
+
         private record class CachedAtlasId( string Name );
         private static readonly Dictionary<string, CachedAtlasId> cachedAtlas = new()
         {
@@ -29,6 +32,12 @@ namespace ModCore.Modules.Internals
 
         void IOnUpdatedPakRecord.OnUpdatedPakRecord( string path )
         {
+            // On Android the game proxy cannot access Assets statics during the
+            // early pak-loading phase of Boot.init.
+            if (OperatingSystem.IsAndroid() && !gameInitialized)
+            {
+                return;
+            }
             if (!Assets.Class.initDone || !Core.Config.Value.AutoRefreshFxAtlas)
             {
                 return;
@@ -57,6 +66,11 @@ namespace ModCore.Modules.Internals
             {
                 Assets.Class.dynamicAtlasByAtlasId.set(new DynamicLoadAtlas.Lore(), null);
             }
+        }
+
+        void IOnGameInit.OnGameInit()
+        {
+            gameInitialized = true;
         }
     }
 }
