@@ -190,6 +190,8 @@ object? r = closure.DynamicInvoke(arg1, arg2);   // dynamic invocation
   the original exception on the C# side (`ExceptionDispatchInfo`).
 - The native side uses a custom `longjmp` (`hl_set_custom_longjmp`) plus a trap magic number
   (`WrapperHelper`) to propagate exceptions safely between HL and C#.
+- Nested boundary crossings keep one saved context per call depth, so a hook that calls back
+  into HL can unwind across each boundary without corrupting an outer call frame.
 
 ## 6. Thread Model
 
