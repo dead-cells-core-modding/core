@@ -54,9 +54,14 @@ namespace ModCore
         public static PlatformKind Platform { get; internal set; } = PlatformKind.Unknown;
 
         /// <summary>
-        /// Gets a value indicating whether the game is running with mobile bytecode.
+        /// Gets a value indicating whether the game is running with mobile platform.
         /// </summary>
         public static bool IsMobile => OperatingSystem.IsAndroid();
+
+        /// <summary>
+        /// Gets a value indicating whether the game is running with desktop platform.
+        /// </summary>
+        public static bool IsDesktop => !IsMobile;
 
         /// <summary>
         /// Gets the computed HLBoot hash value as a byte array.

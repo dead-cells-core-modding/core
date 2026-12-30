@@ -97,13 +97,16 @@ namespace ModCore.Modules.Internals
 
             EventSystem.BroadcastEvent<IOnGameProxyLoaded>();
 
-            EventSystem.BroadcastEvent<IOnModifyingHlCode, HlCode>(code);
-            data = code.ToBytes();
-
-            hlbootPatchedCache.UpdateMetadata("data", data);
-            if(!hlbootPatchedCache.IsValid)
+            if (GameInfo.IsDesktop)
             {
-                hlbootPatchedCache.UpdateCache(data);
+                EventSystem.BroadcastEvent<IOnModifyingHlCode, HlCode>(code);
+                data = code.ToBytes();
+
+                hlbootPatchedCache.UpdateMetadata("data", data);
+                if (!hlbootPatchedCache.IsValid)
+                {
+                    hlbootPatchedCache.UpdateCache(data);
+                }
             }
 
             GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;

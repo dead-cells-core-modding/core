@@ -74,6 +74,7 @@ namespace ModCore
             {
                 throw new FileNotFoundException(null, "hlboot.dat");
             }
+
             var codeData = hlboot.Value.Span;
             try
             {

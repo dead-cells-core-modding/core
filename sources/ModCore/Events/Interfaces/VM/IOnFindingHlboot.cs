@@ -3,7 +3,7 @@ namespace ModCore.Events.Interfaces.VM
     /// <summary>
     /// An event raised when the framework searches for the hlboot bytecode.
     /// </summary>
-    [Event(false)]
+    [Event(true)]
     public interface IOnFindingHlboot
     {
         /// <summary>

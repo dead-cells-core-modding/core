@@ -11,6 +11,7 @@ using System.Reflection;
 using System.Runtime;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using static Hashlink.HashlinkNative;
 
 namespace ModCore.Native
@@ -791,6 +792,8 @@ namespace ModCore.Native
 
         public abstract void MakePageWritable( nint ptr, out int old );
         public abstract void RestorePageProtect( nint ptr, int val );
+
+        [SupportedOSPlatform("windows")]
         public abstract ReadOnlySpan<byte> GetHlbootDataFromExe( string exePath );
         public abstract bool IsBadPtr( nint ptr );
         public abstract bool IsBadReadPtr( nint ptr );

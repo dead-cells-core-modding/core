@@ -1,4 +1,6 @@
 using Newtonsoft.Json;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -134,7 +136,25 @@ namespace ModCore.Storage
         /// </summary>
         /// <param name="data">The cache file contents when the cache is valid.</param>
         /// <returns>A value indicating whether the cache is valid</returns>
+        [OverloadResolutionPriority(-1)]
         public bool TryGetCache( out ReadOnlySpan<byte> data )
+        {
+            if(TryGetCache(out var memory))
+            {
+                data = memory.Span;
+                return true;
+            }
+            data = default;
+            return false;
+        }
+
+        /// <summary>
+        /// Try to get the cache file contents.
+        /// </summary>
+        /// <param name="data">The cache file contents when the cache is valid.</param>
+        /// <returns>A value indicating whether the cache is valid</returns>
+        [PreserveBaseOverrides]
+        public bool TryGetCache( out ReadOnlyMemory<byte> data )
         {
             if (!isValid)
             {

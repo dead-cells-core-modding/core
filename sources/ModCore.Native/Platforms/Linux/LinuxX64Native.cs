@@ -372,41 +372,7 @@ namespace ModCore.Native
 
         public override ReadOnlySpan<byte> GetHlbootDataFromExe( string exePath )
         {
-            // 1) Try a loose hlboot.dat next to the executable.
-            string dir = Path.GetDirectoryName(exePath) ?? ".";
-            string datPath = Path.Combine(dir, "hlboot.dat");
-            if (File.Exists(datPath))
-            {
-                return File.ReadAllBytes(datPath);
-            }
-
-            // 2) Try to find it via a known ELF section name.
-            //    Hashlink's build pipeline often uses ".hlboot" or
-            //    ".rodata" with a known magic prefix.
-            try
-            {
-                using var fs = new FileStream(exePath, FileMode.Open,
-                                              FileAccess.Read, FileShare.Read);
-                // Look for the Hashlink bytecode magic "HLB" at offset 0
-                // of an embedded blob — scan the whole binary.
-                byte[] buf = new byte[fs.Length];
-                fs.ReadExactly(buf);
-
-                // The Hashlink bytecode starts with the magic bytes "HLB".
-                // Search backward from the end (common for appended data).
-                var span = buf.AsSpan();
-                for (int i = span.Length - 4; i >= 0; i--)
-                {
-                    if (span[i] == 'H' && span[i + 1] == 'L' && span[i + 2] == 'B')
-                    {
-                        // Found — return the slice from here to end.
-                        return span[i..].ToArray();
-                    }
-                }
-            }
-            catch { }
-
-            return default;
+            throw new NotImplementedException();
         }
 
         // ── ASM: TLS data pointer helper ────────────────────────────────

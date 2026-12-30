@@ -2,10 +2,11 @@ using ModCore.Events;
 using ModCore.Events.Interfaces.VM;
 using ModCore.Storage;
 
-namespace ModCore.Modules.Internals
+namespace ModCore.Modules.Internals.Desktop
 {
-    [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important)]
-    internal class HlbootModule : CoreModule<HlbootModule>, IOnFindingHlboot
+    [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important,
+        CoreModuleAttribute.SupportOSKind.Desktop)]
+    internal class HlbootDesktopModule : CoreModule<HlbootDesktopModule>, IOnFindingHlboot
     {
         public override int Priority => ModulePriorities.Hlboot;
 
@@ -28,19 +29,17 @@ namespace ModCore.Modules.Internals
                 return new EventResult<ReadOnlyMemory<byte>>(File.ReadAllBytes(hlbootPath));
             }
 
-            if (GameInfo.IsDesktop)
+            if (OperatingSystem.IsWindows())
             {
-                if (OperatingSystem.IsWindows())
+                var exeName = "deadcells_gl.exe";
+                Logger.Information("Loading hlboot.dat from {name}", exeName);
+                var data = Native.Native.Current.GetHlbootDataFromExe(FolderInfo.GameRoot.GetFilePath(exeName));
+                if (!data.IsEmpty)
                 {
-                    var exeName = "deadcells_gl.exe";
-                    Logger.Information("Loading hlboot.dat from {name}", exeName);
-                    var data = Native.Native.Current.GetHlbootDataFromExe(FolderInfo.GameRoot.GetFilePath(exeName));
-                    if (!data.IsEmpty)
-                    {
-                        return new EventResult<ReadOnlyMemory<byte>>(data.ToArray());
-                    }
+                    return new EventResult<ReadOnlyMemory<byte>>(data.ToArray());
                 }
             }
+
             return default;
         }
     }

@@ -34,7 +34,7 @@ namespace ModCore.Modules.Internals.Mods
 
             if (modsPathStr == null && lastLoadedExtraMods.TryGetCache(out var modsPathStrBytes))
             {
-                modsPathStr = Encoding.UTF8.GetString(modsPathStrBytes);
+                modsPathStr = Encoding.UTF8.GetString(modsPathStrBytes.Span);
             }
 
             if (!string.IsNullOrWhiteSpace(modsPathStr))

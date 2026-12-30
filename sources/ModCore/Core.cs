@@ -41,9 +41,25 @@ namespace ModCore
             var disabledModules = new HashSet<string>(Environment.GetEnvironmentVariable("DCCM_DISABLE_CORE_MODULES")?.Split(';') ?? []);
 
             // Resolve the set of OS flags active on this platform.
-            var os = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                ? CoreModuleAttribute.SupportOSKind.Windows
-                : CoreModuleAttribute.SupportOSKind.Linux;
+            CoreModuleAttribute.SupportOSKind os;
+
+            if(OperatingSystem.IsWindows())
+            {
+                os = CoreModuleAttribute.SupportOSKind.Windows;
+            }
+            else if(OperatingSystem.IsAndroid())
+            {
+                os = CoreModuleAttribute.SupportOSKind.Android;
+            }
+            else if(OperatingSystem.IsLinux())
+            {
+                os = CoreModuleAttribute.SupportOSKind.Linux;
+            }
+            else
+            {
+                throw new PlatformNotSupportedException();
+            }
+
             foreach (var type in asm.SafeGetAllTypes())
             {
                 if (type == null)

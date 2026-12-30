@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\mdk\GameRes.Core\GameRes.Core.csproj" />
     <ProjectReference Include="..\3rd\MonoMod\src\MonoMod.RuntimeDetour\MonoMod.RuntimeDetour.csproj" />
     <ProjectReference Include="..\HashlinkNET.Compiler\HashlinkNET.Compiler.csproj" />
+    <ProjectReference Include="..\HashlinkNET.Dehlc\HashlinkNET.Dehlc.csproj" />
     <ProjectReference Include="..\HashlinkSharp\HashlinkSharp.csproj" />
     <ProjectReference Include="..\HaxeProxy\HaxeProxy.csproj" />
     <ProjectReference Include="..\ModCore.Common\ModCore.Common.csproj" />
