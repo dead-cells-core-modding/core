@@ -9,9 +9,28 @@ namespace ModCore.Mobile
     public class GameCodeInfo
     {
         /// <summary>
-        /// Gets or sets the native symbol table of the game code.
+        /// Gets or sets the virtual relative address of each defined game-code symbol.
+        /// Add the module load base to reach the symbol in memory.
         /// </summary>
         public Dictionary<string, nint> SymTable { get; set; } = [];
+        /// <summary>
+        /// Gets or sets the GOT slot address of each type's <c>hl_type*</c>, indexed by the
+        /// type index of the metadata recovered by HashlinkNET.Dehlc. Add the module load
+        /// base to reach the slot; the slot holds the native <c>hl_type*</c> pointer.
+        /// A zero entry means the type has no GOT slot.
+        /// </summary>
+        public nint[] TypeGOTSlots { get; set; } = [];
+        /// <summary>
+        /// Gets or sets the target virtual relative address of each entry in
+        /// <c>hl_functions_ptrs</c>, indexed by the Hashlink function index.
+        /// Add the module load base to call the function.
+        /// </summary>
+        public nint[] FunctionPtrs { get; set; } = [];
+        /// <summary>
+        /// Gets or sets the virtual relative address of each Hashlink internal (native)
+        /// function, keyed by the Hashlink function index.
+        /// </summary>
+        public Dictionary<int, nint> NativeFunctions { get; set; } = [];
         /// <summary>
         /// Gets or sets extra data stored by game code processors, keyed by processor-defined names.
         /// </summary>

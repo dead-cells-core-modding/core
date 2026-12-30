@@ -40,6 +40,8 @@ internal sealed class HlcMetadata
     public List<HlcFunctionInfo> Functions { get; set; } = new();
     public List<HlcNativeInfo> Natives { get; set; } = new();
     public List<int> Globals { get; set; } = new();
+    public List<ulong> TypeGOTSlots { get; set; } = new();
+    public List<ulong> FunctionPtrs { get; set; } = new();
 
     /// <summary>
     /// Renames anonymous arrow-function context enums so the current HlCode compiler
@@ -56,7 +58,9 @@ internal sealed class HlcMetadata
         }
     }
 
-    public HlCode ToHlCode()
+    public HlCode ToHlCode() => ToHlCode(out _);
+
+    public HlCode ToHlCode( out int[] typeIdMap )
     {
         var nativeIndexes = Natives.Select(n => n.FIndex).ToHashSet();
         var code = new HlCode
@@ -74,7 +78,7 @@ internal sealed class HlcMetadata
         // symbols and the t$_* aliases. Keep one entry per aliasable kind and remap
         // every reference to it; duplicate entries otherwise bind the same proxy type
         // twice (primitives, arrays and dynobjs all share a single managed proxy type).
-        var typeIdMap = new int[Types.Count];
+        var typeIdMapLocal = new int[Types.Count];
         var canonicalTypeIds = new int[(int)HlTypeKind.Last];
         Array.Fill(canonicalTypeIds, -1);
         var keptTypes = new List<HlcTypeInfo>(Types.Count);
@@ -85,11 +89,11 @@ internal sealed class HlcMetadata
                 t.Kind == (int)HlTypeKind.Array || t.Kind == (int)HlTypeKind.DynObj;
             if (aliasable && canonicalTypeIds[t.Kind] >= 0)
             {
-                typeIdMap[i] = canonicalTypeIds[t.Kind];
+                typeIdMapLocal[i] = canonicalTypeIds[t.Kind];
                 continue;
             }
 
-            typeIdMap[i] = keptTypes.Count;
+            typeIdMapLocal[i] = keptTypes.Count;
             if (aliasable)
             {
                 canonicalTypeIds[t.Kind] = keptTypes.Count;
@@ -109,7 +113,7 @@ internal sealed class HlcMetadata
                 throw new InvalidDataException($"Invalid type reference {index}.");
             }
 
-            return code.GetHlTypeRef(typeIdMap[index]);
+            return code.GetHlTypeRef(typeIdMapLocal[index]);
         }
 
         for (var i = 0; i < keptTypes.Count; i++)
@@ -207,6 +211,7 @@ internal sealed class HlcMetadata
             code.Globals.Add(R(globalType));
         }
 
+        typeIdMap = typeIdMapLocal;
         return code;
     }
 }

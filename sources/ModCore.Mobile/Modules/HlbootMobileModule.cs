@@ -22,6 +22,8 @@ namespace ModCore.Mobile.Modules
         public override int Priority => ModulePriorities.Hlboot;
         public GameCodeInfo GameCodeInfo { get; set; } = null!;
 
+        private const string GameCodeInfoVersion = "1";
+
         private byte[]? hlcData;
 
         private readonly CacheFile cachedMetadataHlboot = new("hlboot.metadata.dat");
@@ -79,6 +81,7 @@ namespace ModCore.Mobile.Modules
 
             cachedGameCodeInfo.UpdateMetadata("hlc", hlcData);
             cachedGameCodeInfo.UpdateMetadata("core_ver", Core.Version);
+            cachedGameCodeInfo.UpdateMetadata("info_ver", GameCodeInfoVersion);
 
             if (!cachedGameCodeInfo.TryGetCache(out var gameCodeInfoData))
             {

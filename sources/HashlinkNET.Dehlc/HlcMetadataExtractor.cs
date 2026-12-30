@@ -63,6 +63,24 @@ public static class HlcMetadataExtractor
         Action<string>? progress = null)
         => Extract(data, options, progress).ToBytes();
 
+    /// <summary>Extracts bytecode together with its native table layout from an AArch64 ELF file.</summary>
+    /// <param name="binaryPath">Path to the HL/C output.</param>
+    /// <param name="options">Optional extraction options.</param>
+    /// <param name="progress">Optional callback receiving short progress messages.</param>
+    /// <returns>The recovered bytecode and native table addresses.</returns>
+    public static HlcGameCodeLayout ExtractLayout(string binaryPath, HlcExtractionOptions? options = null,
+        Action<string>? progress = null)
+        => ExtractLayoutCore(HlcExtractor.Extract(File.ReadAllBytes(binaryPath), progress), options);
+
+    /// <summary>Extracts bytecode together with its native table layout from an in-memory ELF image.</summary>
+    /// <param name="data">The raw ELF image bytes.</param>
+    /// <param name="options">Optional extraction options.</param>
+    /// <param name="progress">Optional callback receiving short progress messages.</param>
+    /// <returns>The recovered bytecode and native table addresses.</returns>
+    public static HlcGameCodeLayout ExtractLayout(byte[] data, HlcExtractionOptions? options = null,
+        Action<string>? progress = null)
+        => ExtractLayoutCore(HlcExtractor.Extract(data, progress), options);
+
     private static HlCode ExtractCore(HlcMetadata metadata, HlcExtractionOptions? options)
     {
         if (options?.NormalizeAnonymousEnums == true)
@@ -71,5 +89,41 @@ public static class HlcMetadataExtractor
         }
 
         return metadata.ToHlCode();
+    }
+
+    private static HlcGameCodeLayout ExtractLayoutCore(HlcMetadata metadata, HlcExtractionOptions? options)
+    {
+        if (options?.NormalizeAnonymousEnums == true)
+        {
+            metadata.NormalizeAnonymousEnums();
+        }
+
+        var code = metadata.ToHlCode(out var typeIdMap);
+        var typeGOTSlots = new ulong[code.Types.Count];
+        for (var i = 0; i < typeIdMap.Length; i++)
+        {
+            var typeIndex = typeIdMap[i];
+            if (typeIndex >= 0 && typeGOTSlots[typeIndex] == 0)
+            {
+                typeGOTSlots[typeIndex] = metadata.TypeGOTSlots[i];
+            }
+        }
+
+        var nativeFunctions = metadata.Natives.Select(n => new HlcNativeFunctionInfo
+        {
+            Lib = n.Lib,
+            Name = n.Name,
+            FunctionIndex = n.FIndex,
+            TypeIndex = n.Type >= 0 ? typeIdMap[n.Type] : -1,
+            Address = metadata.FunctionPtrs[n.FIndex],
+        }).ToArray();
+
+        return new HlcGameCodeLayout
+        {
+            Code = code,
+            TypeGOTSlots = typeGOTSlots,
+            FunctionPtrs = metadata.FunctionPtrs,
+            NativeFunctions = nativeFunctions,
+        };
     }
 }

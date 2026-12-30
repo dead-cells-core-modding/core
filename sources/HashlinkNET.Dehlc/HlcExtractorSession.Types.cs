@@ -192,6 +192,7 @@ internal sealed partial class HlcExtractorSession
             var f = Resolve(ptrs.Value + (ulong)(i * 8));
             var tv = Resolve(typesSym.Value + (ulong)(i * 8));
             var ti = _addrToIdx.TryGetValue(tv.Value, out var existing) ? existing : GetIdx(tv.Value);
+            _functionPtrs.Add(f.Value);
             list.Add(new HlcFunctionInfo
             {
                 Index = i,
@@ -299,4 +300,3 @@ internal sealed partial class HlcExtractorSession
         return natives;
     }
 }
-

@@ -24,6 +24,34 @@ internal sealed partial class HlcExtractorSession
         return relocations;
     }
 
+    private List<ulong> ResolveTypeGOTSlots()
+    {
+        var gotByType = new Dictionary<ulong, ulong>();
+        foreach (var (slot, relocation) in _relocations)
+        {
+            // R_AARCH64_GLOB_DAT: the GOT slot receives the address of the symbol.
+            if (relocation.Type != 1025
+                || relocation.SymbolIndex == 0
+                || relocation.SymbolIndex >= _symbols.Length)
+            {
+                continue;
+            }
+
+            var typeAddress = _symbols[(int)relocation.SymbolIndex].Value;
+            if (!_addrToIdx.ContainsKey(typeAddress))
+            {
+                continue;
+            }
+
+            if (!gotByType.TryGetValue(typeAddress, out var existing) || slot < existing)
+            {
+                gotByType[typeAddress] = slot;
+            }
+        }
+
+        return _typeAddrs.Select(addr => gotByType.GetValueOrDefault(addr)).ToList();
+    }
+
     private void Log(string message) => _log?.Invoke(message);
 
     private ElfSymbol Need(string name) =>
