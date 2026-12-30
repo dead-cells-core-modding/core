@@ -82,7 +82,17 @@ namespace Hashlink.Wrapper
             public nint target;
             public void* stack_area;
             public ErrorHandle* current;
+            /// <summary>
+            /// Register store used by the architecture-specific context switch
+            /// trampolines. It must not overlap <c>HL_trap_ctx.buf</c>: on bionic
+            /// (and other ABIs) the whole jmp_buf is used by setjmp/longjmp.
+            /// The backends grow this area downward from an 8-byte aligned top;
+            /// arm64 uses 192 of the 256 usable bytes.
+            /// </summary>
+            public fixed byte context[ContextSize + 8];
         }
+        /// <summary>Size of the register-store context area in bytes.</summary>
+        public const int ContextSize = 256;
         public struct ErrorHandle
         {
             public HL_trap_ctx trap_ctx;
@@ -207,7 +217,8 @@ namespace Hashlink.Wrapper
             handle.trap_ctx.tcheck = (HL_vdynamic*)Native.Current.Data->trap_magic_number;
             ti->trap_current = (HL_trap_ctx*)Unsafe.AsPointer(ref handle.trap_ctx);
 
-            prepare_exception_handle_data->buffer = (byte*)Unsafe.AsPointer(ref handle.trap_ctx.buf) + sizeof(C_jmpbuf);
+            var contextStart = (nint)Unsafe.AsPointer(ref prepare_exception_handle_data->context[0]);
+            prepare_exception_handle_data->buffer = (void*)((contextStart + ContextSize + 7) & ~7);
             prepare_exception_handle_data->target = target;
 
             handle.prev = prepare_exception_handle_data->current;

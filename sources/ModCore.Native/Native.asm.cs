@@ -1,10 +1,5 @@
 
 using Hashlink;
-using ModCore.Storage;
-using Serilog;
-using Serilog.Core;
-using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace ModCore.Native
@@ -15,8 +10,6 @@ namespace ModCore.Native
 
         public nint ASM_low;
         public nint ASM_high;
-
-        private AsmAssembler? assembler;
 
         [StructLayout(LayoutKind.Sequential)]
         public struct NativeAsmData
@@ -43,6 +36,12 @@ namespace ModCore.Native
 
         }
 
+        /// <summary>
+        /// Per-thread state looked up through <see cref="NativeAsmData.tls_slot_index"/>.
+        /// The native stubs read <c>hl2cs_return_pointers</c>,
+        /// <c>prev_hl_error_ptr</c> and <c>hl_throw_ptr</c> by their sequential
+        /// offsets (0, 8, 16), so this field order is part of the stub ABI.
+        /// </summary>
         [StructLayout(LayoutKind.Sequential)]
         public struct NativeThreadLocal
         {
@@ -59,88 +58,71 @@ namespace ModCore.Native
         public NativeAsmData* Data { get; } = (NativeAsmData*)NativeMemory.AlignedAlloc(
             (nuint)sizeof(NativeAsmData), 16);
 
-        protected readonly NativeThreadLocal* tls_template = (NativeThreadLocal*)NativeMemory.Alloc(
-            (nuint)sizeof(NativeThreadLocal));
+        /// <summary>
+        /// Binds <c>asm_*</c> to the architecture stubs exported by modcorenative
+        /// and reserves the TLS slot in <see cref="Data"/>.
+        /// </summary>
+        protected abstract void InitializeAsm();
 
-        protected virtual void InitializeAsm()
-        {
-            LoadLibrary(FolderInfo.CurrentNativeRoot.GetFilePath("libtcc"));
-
-            assembler = new();
-
-            *Data = new()
-            {
-                tls_slot_index = AllocTls()
-            };
-            var st = GetType();
-
-            var dict = new Dictionary<string, FieldInfo>();
-
-            assembler.DefineGlobalSymbol("ASM_SYM_Begin");
-
-            foreach (var v in st.GetFields(BindingFlags.Instance | BindingFlags.Public))
-            {
-                if (v.FieldType != typeof(nint) ||
-                    !v.Name.StartsWith("asm_", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-                var generator = st.GetMethod("Generate_" + v.Name, BindingFlags.Instance | BindingFlags.NonPublic);
-
-                Debug.Assert(generator != null);
-
-                var symName = "SYM_" + v.Name;
-                assembler.DefineGlobalSymbol(symName);
-
-                dict.Add(symName, v);
-
-                generator.Invoke(this, [assembler]);
-            }
-            assembler.DefineGlobalSymbol("ASM_SYM_End");
-
-            assembler.Compiler.OnError += Compiler_OnError;
-            assembler.Compile();
-
-            ASM_high = assembler.GetSymbol("ASM_SYM_End");
-            ASM_low = assembler.GetSymbol("ASM_SYM_Begin");
-
-            foreach ((var sym, var f) in dict)
-            {
-                f.SetValue(this, assembler.GetSymbol(sym));
-            }
-
-        }
-
-        private void Compiler_OnError( string? obj )
-        {
-            Debug.WriteLine("[Assembler]" + obj);
-            Log.Error("[Assembler]{msg}", obj);
-        }
-
+        /// <summary>
+        /// Binds the architecture-specific stub exports with the supplied symbol prefix
+        /// (for example <c>dccm_x64_</c> or <c>dccm_arm64_</c>).
+        /// </summary>
+        /// <param name="lib">The modcorenative library handle.</param>
+        /// <param name="prefix">The exported stub symbol prefix.</param>
         public nint asm_empty_method;
-        protected virtual void Generate_asm_empty_method( AsmAssembler c )
-        {
-            c.AddLine("ret");
-        }
         public nint asm_cs_hl_store_context;
         public nint asm_hl2cs_store_return_ptr;
         public nint asm_hl2cs_throw_exception;
         public nint asm_hook_break_on_trap_Entry;
         public nint asm_custom_longjump;
 
-        /// <summary>
+        protected void LoadStubSymbols( nint lib, string prefix )
+        {
+            asm_empty_method = NativeLibrary.GetExport(lib, prefix + "empty_method");
+            asm_cs_hl_store_context = NativeLibrary.GetExport(lib, prefix + "cs_hl_store_context");
+            asm_hl2cs_store_return_ptr = NativeLibrary.GetExport(lib, prefix + "hl2cs_store_return_ptr");
+            asm_hl2cs_throw_exception = NativeLibrary.GetExport(lib, prefix + "hl2cs_throw_exception");
+            asm_hook_break_on_trap_Entry = NativeLibrary.GetExport(lib, prefix + "break_on_trap_hook");
+            asm_custom_longjump = NativeLibrary.GetExport(lib, prefix + "custom_longjump");
+
+            Span<nint> addresses = [asm_empty_method, asm_cs_hl_store_context, asm_hl2cs_store_return_ptr,
+                asm_hl2cs_throw_exception, asm_hook_break_on_trap_Entry, asm_custom_longjump];
+            long low = long.MaxValue;
+            long high = 0;
+            foreach (var address in addresses)
+            {
+                low = Math.Min(low, (long)address);
+                high = Math.Max(high, (long)address);
+            }
+            ASM_low = (nint)low;
+            ASM_high = (nint)(high + 0x100);
+        }
+
+/// <summary>
         /// Size, in bytes, of the architecture-specific stub emitted by
-        /// <see cref="EmitHlToCsCallbackStub"/>. The current value matches the
-        /// x64 backends.
+        /// <see cref="EmitHlToCsCallbackStub"/>. The value matches the
+        /// active backend's machine code.
         /// </summary>
+#if ARM64
+        // stp x29,x30,[sp,#-16]!; movz/movk x16 (storeReturnPtr); blr x16;
+        // ldp x29,x30,[sp],#16; ldr x16 (literal); br x16; nop -> 40 bytes.
+        public const int HlToCsCallbackStubSize = 40;
+#else
         public const int HlToCsCallbackStubSize = 12;
+#endif
 
         /// <summary>
         /// Size, in bytes, of the architecture-specific stub emitted by
-        /// <see cref="EmitCsToHlCallStub"/>. The current value matches the
-        /// x64 backends.
+        /// <see cref="EmitCsToHlCallStub"/>. The value matches the
+        /// active backend's machine code.
         /// </summary>
+#if ARM64
+        // movz/movk x16 (bufferPtr); movz/movk x17 (trampoline); br x17 -> 36 bytes.
+        public const int CsToHlCallStubSize = 36;
+#else
         public const int CsToHlCallStubSize = 23;
+#endif
 
         /// <summary>
         /// Emits an architecture-specific stub that installs a
@@ -159,23 +141,9 @@ namespace ModCore.Native
         /// <param name="bufferPtr">The address of the context buffer to push.</param>
         public abstract void EmitCsToHlCallStub( Span<byte> destination, nint bufferPtr );
 
-        protected void Assert( AsmAssembler c )
-        {
-            var suc = c.CreateLabel();
-            c.je(suc);
-            c.int3();
-            c.Label(ref suc);
-        }
-
         public abstract nint GetCurrentThreadStackBase();
         public abstract void SetTlsValue( int index, nint val );
         public abstract nint GetTlsValue( int index );
         public abstract int AllocTls();
-        protected abstract void AsmGetTlsDataPtrRax<T>( AsmAssembler c, ref T offset );
-        protected abstract void Generate_asm_hl2cs_throw_exception( AsmAssembler c );
-        protected abstract void Generate_asm_hl2cs_store_return_ptr( AsmAssembler c );
-        protected abstract void Generate_asm_hook_break_on_trap_Entry( AsmAssembler c );
-        protected abstract void Generate_asm_cs_hl_store_context( AsmAssembler c );
-        protected abstract void Generate_asm_custom_longjump( AsmAssembler c );
     }
 }

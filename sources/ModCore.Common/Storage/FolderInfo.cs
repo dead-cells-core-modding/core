@@ -16,23 +16,44 @@ namespace ModCore.Storage
         private static readonly Dictionary<string, FolderInfo> folders = [];
         private static readonly string platform_name =
             OperatingSystem.IsWindows() ? "win" :
+            OperatingSystem.IsAndroid() ? "android" :
             OperatingSystem.IsLinux() ? "linux" :
             throw new PlatformNotSupportedException($"Unsupported OS platform: {RuntimeInformation.OSDescription}.");
 
         private static readonly string cpu_name = RuntimeInformation.ProcessArchitecture switch
         {
             Architecture.X64 => "x64",
+            Architecture.Arm64 => "arm64",
             _ => throw new PlatformNotSupportedException($"Unsupported process architecture: {RuntimeInformation.ProcessArchitecture}")
         };
+
+        private static string GetCoreRoot()
+        {
+            var location = typeof(FolderInfo).Assembly.Location;
+            if (!string.IsNullOrEmpty(location))
+            {
+                // <root>/core/host/<assembly>.dll -> <root>
+                var hostDirectory = Path.GetDirectoryName(location);
+                var root = string.IsNullOrEmpty(hostDirectory)
+                    ? null
+                    : Path.GetDirectoryName(Path.GetDirectoryName(hostDirectory));
+                if (!string.IsNullOrEmpty(root))
+                {
+                    return root;
+                }
+            }
+
+            // Assemblies bundled in an assembly store (for example a .NET Android
+            // application) have no file location. On Android AppContext.BaseDirectory
+            // points at the application's private files directory.
+            var baseDirectory = AppContext.BaseDirectory;
+            return string.IsNullOrEmpty(baseDirectory) ? Environment.CurrentDirectory : baseDirectory;
+        }
 
         /// <summary>
         /// A value indicating the folder where the core file is located
         /// </summary>
-        public static FolderInfo CoreRoot { get; } = new("CORE_ROOT",
-            Path.GetDirectoryName(
-                Path.GetDirectoryName(Path.GetDirectoryName(typeof(FolderInfo).Assembly.Location)!)!
-                )!
-            );
+        public static FolderInfo CoreRoot { get; } = new("CORE_ROOT", GetCoreRoot());
         /// <summary>
         /// A value representing the folder where all native files are located
         /// </summary>

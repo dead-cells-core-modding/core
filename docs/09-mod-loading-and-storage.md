@@ -100,9 +100,9 @@ targets the other platform or declares an unknown value. The mod is still loaded
 
 | Property | Token | Default |
 |---|---|---|
-| `CoreRoot` | `CORE_ROOT` | directory three levels above `FolderInfo`'s assembly |
+| `CoreRoot` | `CORE_ROOT` | directory three levels above `FolderInfo`'s assembly; `AppContext.BaseDirectory` when the assembly has no file location (Android assembly store) |
 | `NativeRoot` | `CORE_NATIVE_ROOT` | `{CORE_ROOT}core/native` |
-| `CurrentNativeRoot` | `CORE_CURRENT_NATIVE_ROOT` | `{CORE_NATIVE_ROOT}<win|linux>-x64` |
+| `CurrentNativeRoot` | `CORE_CURRENT_NATIVE_ROOT` | `{CORE_NATIVE_ROOT}<win|linux|android>-<x64|arm64>` |
 | `GameRoot` | `GAME_ROOT` | `{CORE_ROOT}../` |
 | `SaveRoot` | `SAVE_ROOT` | `{GAME_ROOT}/save` |
 | `Logs` | `CORE_LOGS` | `{CORE_ROOT}/logs` |

@@ -19,7 +19,7 @@ talks to the Hashlink VM, and how to extend events, hooks, and bytecode patches.
 | 5 | [05-hashlink-interop.md](05-hashlink-interop.md) | Hashlink interop: marshaling, proxies, closures, threads |
 | 6 | [06-hook-system.md](06-hook-system.md) | Runtime hooks: Hashlink function hooks and native hooks |
 | 7 | [07-patch-system.md](07-patch-system.md) | Bytecode mixins, bytecode editing, Harmony/MonoMod integration |
-| 8 | [08-native-interop.md](08-native-interop.md) | Native bridge, TinyCC/AsmAssembler, cross-boundary exceptions |
+| 8 | [08-native-interop.md](08-native-interop.md) | Native bridge, asm stubs, cross-boundary exceptions |
 | 9 | [09-mod-loading-and-storage.md](09-mod-loading-and-storage.md) | Mod loading, Config, SaveData, Hxbit |
 | 10 | [10-lifecycle-reference.md](10-lifecycle-reference.md) | Lifecycle timeline and event reference |
 | 11 | [11-framework-comparison.md](11-framework-comparison.md) | Comparison with other HashLink modding frameworks (hlmod, HLX) |

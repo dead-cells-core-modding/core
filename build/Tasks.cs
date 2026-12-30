@@ -224,8 +224,6 @@ public sealed class BuildNativeTask : FrostingTask<BuildContext>
     /// <inheritdoc/>
     public override void Run(BuildContext context)
     {
-        context.EnsureDirectoryExists(context.TinyCCBinRoot);
-
         if (context.TargetPlatform == "win" && context.TargetArchPlatform == "arm64")
         {
             throw new PlatformNotSupportedException(
@@ -241,10 +239,6 @@ public sealed class BuildNativeTask : FrostingTask<BuildContext>
             ["cmake", "cmake.exe"],
             $"--build ./out/build/{cmakePreset}",
             settingsCustomization: settings => settings.WithWorkingDirectory(context.NativeSrcRoot));
-
-        context.CopyFile(
-            context.TinyCCRoot.CombineWithFilePath("include/tccdefs.h"),
-            context.TinyCCBinRoot.CombineWithFilePath("tccdefs.h"));
 
         if (context.TargetPlatform == "android")
         {
@@ -288,7 +282,8 @@ public sealed class BuildNativeTask : FrostingTask<BuildContext>
         string[] scanLibraries = context.TargetPlatform switch
         {
             "win" => ["hljit.dll", "libhl.dll"],
-            "linux" or "android" => ["libhl.so", "hljit.so"],
+            "linux" => ["libhl.so", "hljit.so"],
+            "android" => ["libhl.so", "libhljit.so"],
             _ => throw new PlatformNotSupportedException($"Unsupported target OS platform '{context.TargetPlatform}'.")
         };
 

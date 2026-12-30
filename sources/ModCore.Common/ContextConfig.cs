@@ -13,9 +13,11 @@ namespace ModCore
         /// </summary>
         public static ContextConfig Default { get; } = new()
         {
+            // Android builds the Hashlink JIT as libhljit.so so the APK package
+            // manager extracts it (it only extracts lib*.so).
             hashlinkLibraries = [
                 "libhl",
-                "hljit"
+                OperatingSystem.IsAndroid() ? "libhljit" : "hljit"
                 ],
             consoleOutput = true,
             dontStartAsDeadCells = false

@@ -39,7 +39,7 @@ deliberately concentrates them into a few components:
 |---|---|---|
 | Managed ↔ Hashlink objects | `HashlinkSharp` (`HashlinkMarshal`) | Marshaling of objects/values/arrays/closures and reverse wrapping |
 | Managed ↔ Hashlink types | `HaxeProxy` + generated `GameProxy` | Turn Haxe types into strongly typed C# types |
-| Managed ↔ native C | `ModCore.Native` | P/Invoke, native detours, TinyCC trampolines |
+| Managed ↔ native C | `ModCore.Native` | P/Invoke, native detours, static asm bridge stubs |
 | Game code ↔ extension points | `EventSystem` / hooks / mixins | Let mods intervene at the right time and in the right way |
 
 The rule is: **boundary code is centralized and single-sourced; business code only talks to
@@ -139,7 +139,7 @@ surface across version upgrades.
 ## Red Lines (confirm these before modifying the core)
 
 1. **Do not introduce a second bytecode execution path.** Game bytecode only runs through
-   the Hashlink JIT; TinyCC is only used by `AsmAssembler` to build trampolines, and
+   the Hashlink JIT; the managed ↔ native bridge uses static assembly stubs, and
    `HashlinkNET` pseudocode output is debug-only.
 2. **Do not P/Invoke libhl directly from mod/business code.** Go through `HashlinkSharp`
    and `ModCore.Native`.

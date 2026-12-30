@@ -2,6 +2,24 @@
 include_directories (./includes)
 file(GLOB SOURCES ./*.c ./*.cpp)
 
+if(ANDROID AND CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+    enable_language(ASM)
+    list(APPEND SOURCES ./arm64/stubs.c ./arm64/stubs.S)
+endif()
+
+# x64 stubs: one NASM source assembled for ELF64 (Linux) and Win64 (Windows).
+# NASM has no AArch64 backend; arm64/stubs.S is assembled by clang above.
+if(NOT ANDROID AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|amd64|AMD64")
+    find_program(DCCM_NASM_EXECUTABLE NAMES nasm nasm.exe
+        HINTS "C:/Program Files/NASM")
+    if(NOT DCCM_NASM_EXECUTABLE)
+        message(FATAL_ERROR "NASM is required to assemble the x64 stubs (https://www.nasm.us/).")
+    endif()
+    set(CMAKE_ASM_NASM_COMPILER "${DCCM_NASM_EXECUTABLE}" CACHE FILEPATH "NASM assembler for the x64 stubs" FORCE)
+    enable_language(ASM_NASM)
+    list(APPEND SOURCES ./x64/config.c ./x64/stubs.asm)
+endif()
+
 remove_definitions(-DLIBHL_EXPORTS)
 
 # hljit
@@ -27,7 +45,7 @@ add_library(hljit SHARED  ${hl_srcs})
 set_target_properties(hljit PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${DCCM_OUTPUT_DIR}
     LIBRARY_OUTPUT_DIRECTORY ${DCCM_OUTPUT_DIR}
-    PREFIX ""
+    PREFIX "${DCCM_SHARED_PREFIX}"
     INSTALL_RPATH "$ORIGIN"
     BUILD_RPATH "$ORIGIN;${LIBHL_OUTPUT_DIR}"
 )
@@ -37,6 +55,12 @@ target_link_libraries(hljit libhl)
 add_library (modcorenative SHARED ${SOURCES})
 target_link_libraries(modcorenative libhl hljit)
 target_include_directories(modcorenative PRIVATE "./include")
+
+if(WIN32)
+    # Export the x64 stub symbols (dccm_x64_*) alongside dccm_x64_configure so
+    # WindowsX64Native can bind them with NativeLibrary.GetExport.
+    set_target_properties(modcorenative PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS TRUE)
+endif()
 
 target_compile_features(modcorenative PRIVATE cxx_std_20)
 set_target_properties(modcorenative PROPERTIES
@@ -90,7 +114,7 @@ SET_TARGET_PROPERTIES(modcorenative PROPERTIES
         CXX_EXTENSIONS NO
         MSVC_RUNTIME_LIBRARY "MultiThreaded"
         OUTPUT_NAME "modcorenative"
-        PREFIX "")
+        PREFIX "${DCCM_SHARED_PREFIX}")
 
 #Copy vcruntime
 if(MSVC)

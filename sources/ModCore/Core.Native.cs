@@ -30,7 +30,6 @@ namespace ModCore
             catch { }
             phLibhl = NN.Current.LoadLibrary("libhl");
             _ = NN.Current.LoadLibrary(FolderInfo.CurrentNativeRoot.GetFilePath("modcorenative"));
-            _ = NN.Current.LoadLibrary(FolderInfo.CurrentNativeRoot.GetFilePath("libtcc"));
 
 
             foreach (var v in Directory.EnumerateFiles(FolderInfo.CurrentNativeRoot.FullPath, "*.json"))
@@ -66,8 +65,8 @@ namespace ModCore
                     }
 
                     // Resolve the module load base in a platform-appropriate way
-                    // (glibc link_map or Windows HMODULE).
-                    nint baseAddr = NN.Current.GetModuleBaseAddress(lib);
+                    // (glibc link_map, Windows HMODULE, or the BCL module list on Android).
+                    nint baseAddr = NN.Current.GetModuleBaseAddress(lib, member.ModuleName);
 
                     return (nint)member.RVA + baseAddr;
                 }

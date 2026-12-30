@@ -58,14 +58,18 @@ endif()
 if(WIN32)
 set(DCCM_OUTPUT_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}win-${ARCH_NAME})
 add_definitions(-DJIT_CUSTOM_LONGJUMP)
+set(DCCM_SHARED_PREFIX "")
 elseif(ANDROID)
 set(DCCM_OUTPUT_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}android-${ARCH_NAME})
+# Android only extracts native libraries matching lib*.so from the APK.
+set(DCCM_SHARED_PREFIX "lib")
 else()
 set(DCCM_OUTPUT_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}linux-${ARCH_NAME})
+set(DCCM_SHARED_PREFIX "")
 endif()
 
 cmake_host_system_information(RESULT CPU_NUMBER_OF_LOGICAL_CORES QUERY NUMBER_OF_LOGICAL_CORES)
-add_compile_options($<$<CXX_COMPILER_ID:MSVC>:/MP${CPU_NUMBER_OF_LOGICAL_CORES}>)
+add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:$<$<CXX_COMPILER_ID:MSVC>:/MP${CPU_NUMBER_OF_LOGICAL_CORES}>>)
 
 if(MSVC)
 
@@ -76,14 +80,20 @@ add_definitions(-D_CRT_SECURE_NO_WARNINGS=1 -DUNICODE -D_UNICODE)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /Zi /MP${CPU_NUMBER_OF_LOGICAL_CORES}")
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} /Zi /MP${CPU_NUMBER_OF_LOGICAL_CORES}")
 
-add_compile_options(/Ob0 /INCREMENTAL:NO)
+add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/Ob0> $<$<COMPILE_LANGUAGE:C,CXX>:/INCREMENTAL:NO>)
 
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /DEBUG /OPT:ICF")
 set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} /DEBUG /OPT:ICF")
 
 else()
 
-add_compile_options(-fno-inline -fno-inline-functions-called-once -fno-strict-aliasing -fno-delete-null-pointer-checks -fno-omit-frame-pointer -fno-optimize-sibling-calls)
+add_compile_options(
+    $<$<COMPILE_LANGUAGE:C,CXX>:-fno-inline>
+    $<$<COMPILE_LANGUAGE:C,CXX>:-fno-inline-functions-called-once>
+    $<$<COMPILE_LANGUAGE:C,CXX>:-fno-strict-aliasing>
+    $<$<COMPILE_LANGUAGE:C,CXX>:-fno-delete-null-pointer-checks>
+    $<$<COMPILE_LANGUAGE:C,CXX>:-fno-omit-frame-pointer>
+    $<$<COMPILE_LANGUAGE:C,CXX>:-fno-optimize-sibling-calls>)
 
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wno-incompatible-pointer-types -Wno-int-conversion")
 
@@ -110,7 +120,6 @@ list(APPEND CMAKE_MODULE_PATH
 set(BUILD_SHARED_LIBS on)
 
 add_subdirectory ("3rd/hashlink")
-add_subdirectory ("3rd/tinycc")
 
 include_directories("3rd/hashlink/src")
 
@@ -130,7 +139,6 @@ endforeach()
 
 add_subdirectory ("hdlls/libs")
 add_subdirectory ("modcorenative")
-add_subdirectory ("tinycc")
 
 if(WIN32)
 

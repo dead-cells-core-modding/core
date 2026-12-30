@@ -98,13 +98,7 @@ public sealed class BuildContext : FrostingContext
     /// <summary>Gets the Goldberg directory for the target platform.</summary>
     public DirectoryPath GoldbergRoot => RootDirectory.Combine($"3rd/Goldberg/{TargetPlatform}-{TargetArchPlatform}");
 
-    /// <summary>Gets the TinyCC source directory.</summary>
-    public DirectoryPath TinyCCRoot => NativeSrcRoot.Combine("3rd/tinycc");
-
     // Binaries
-
-    /// <summary>Gets the TinyCC output directory.</summary>
-    public DirectoryPath TinyCCBinRoot => NativeBinRoot.Combine("tinycc");
 
     /// <summary>Gets the top-level bin directory.</summary>
     public DirectoryPath BinRoot => RootDirectory.Combine("bin");

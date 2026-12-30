@@ -11,7 +11,7 @@
 | **Version** | `35.17.1` (in `Directory.Build.props`) |
 | **License** | MIT |
 | **Target Framework** | .NET 11 (`net11.0`, `runtime-async=on`) |
-| **Platforms** | Windows x64, Linux x64 |
+| **Platforms** | Windows x64, Linux x64, Android arm64 |
 | **Game Stores** | Steam, GOG |
 | **Repo** | `github.com/dead-cells-core-modding/core` |
 | **Docs** | https://dead-cells-core-modding.github.io/docs/docs |
@@ -71,7 +71,7 @@ Modules implement event interfaces (e.g., `IOnGameInit`, `IOnFrameUpdate`, `IOnB
 | **ModCore.Desktop** | Desktop platform implementations of the `ModCore.Abstractions` feature interfaces, plus desktop-only core modules (`HlbootDesktopModule`, `DesktopHudModule`) |
 | **ModCore.Mobile** | Mobile platform implementations of the `ModCore.Abstractions` feature interfaces, plus mobile-only core modules (`HlbootMobileModule`) |
 | **ModCore.Assets** | Asset bundling (requires MDK installed) |
-| **ModCore.Native** | Native interop — P/Invoke, TinyCC-backed assembly/trampoline codegen (`AsmAssembler`), memory mgmt, platform abstraction |
+| **ModCore.Native** | Native interop — P/Invoke, static bridge stubs (NASM-assembled x64, clang-assembled AArch64), memory mgmt, platform abstraction |
 | **ModCore.Native.Fody** | Fody IL weaver — rewrites `HashlinkNative` P/Invoke stubs into runtime symbol resolution |
 | **DCCMShell** | Bridge DLL called by the launcher; sets up env and invokes `Startup.StartGame()` |
 | **DeadCellsModding** | NativeAOT launcher EXE — uses `nethost` to load .NET runtime and DCCMShell |
@@ -110,8 +110,10 @@ Modules implement event interfaces (e.g., `IOnGameInit`, `IOnFrameUpdate`, `IOnB
 |---|---|
 | `modcorenative/` | Core native library (`modcorenative.dll/.so`) — links Hashlink with .NET nethost and hosts the native bridge |
 | `3rd/hashlink/` | Vendored Hashlink VM source (MIT, git submodule) |
-| `3rd/tinycc/` | Vendored TinyCC JIT compiler (LGPL 2.1, git submodule) |
-| `tinycc/` | Build shim for the bundled TinyCC (`tinycc.c`), used by `AsmAssembler` at runtime |
+| `3rd/tinycc/` | Vendored TinyCC submodule (no longer built or used at runtime) |
+| `tinycc/` | Old TinyCC build shim (not part of the native build) |
+| `modcorenative/x64/` | x64 NASM bridge stubs (`stubs.asm`, shared by Linux ELF64 and Windows Win64) and `config.c` |
+| `modcorenative/arm64/` | AArch64 bridge stubs (`stubs.S`, clang) and `stubs.c` |
 | `hdlls/` | Custom Hashlink DLLs — Steamworks/GOG plugins (git submodule) |
 | `host_lib/` | Host library for NativeAOT linking |
 
@@ -182,7 +184,7 @@ Select targets with repeated `--target=<Name>` (for example `./build.ps1 --targe
 
 | Target | What it does |
 |---|---|
-| `BuildNative` | CMake build of native runtime (modcorenative, hljit, libhl) + TinyCC headers + Goldberg copy + Mesa d3d12 copy + native member scanning via DCCMTool |
+| `BuildNative` | CMake build of native runtime (modcorenative, hljit, libhl) + Goldberg copy + Mesa d3d12 copy + native member scanning via DCCMTool |
 | `GenerateGameProxy` | Runs DCCMTool to generate and separately merge per-boot proxies: `hlboots/desktop/*.dat` → `mdk/bin/ref/desktop/GameProxy.dll`, `hlboots/mobile/*.dat` → `mdk/bin/ref/mobile/GameProxy.dll`, then merges the two into `mdk/bin/ref/all/GameProxy.dll` (common API for target platform `all`) |
 | `GenerateMobileHlboot` | Converts `mobile_native/*.so` HL/C libraries into metadata hlboots under `hlboots/mobile/` via DCCMTool (`dehlc extract`) |
 | `BuildCore` | Builds DCCMShell and the managed core assemblies |
@@ -211,7 +213,7 @@ From root `Directory.Build.props`:
 <Version>35.17.1</Version>
 <TargetFramework>net11.0</TargetFramework>
 <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-<Platforms>AnyCPU;x64</Platforms>
+<Platforms>AnyCPU;x64;arm64</Platforms>
 <EmbedUntrackedSources>true</EmbedUntrackedSources>
 <CETCompat>false</CETCompat>
 <Features>runtime-async=on</Features>
@@ -742,6 +744,6 @@ This project uses OpenCode with custom commands defined in `.opencode/commands/`
 
 13. **HashlinkNET.Compiler builds the `GameProxy` assembly** — `HashlinkNET.Bytecode` parses game HL bytecode and `HashlinkNET.Compiler` emits the C# proxy assembly consumed through `HaxeProxy`; pseudocode output is only an optional debug artifact (`GeneratePseudocodeAssembly`). Keep this context when changing codegen or proxies.
 
-14. **Single JIT execution path** — The VM runs game bytecode only through Hashlink's JIT; there is no separate HLC/pseudocode execution path. TinyCC is used solely by `AsmAssembler` to build native trampolines, and HashlinkNET pseudocode output is debug-only. Native hooks, marshaling, and proxies target this path.
+14. **Single JIT execution path** — The VM runs game bytecode only through Hashlink's JIT; there is no separate HLC/pseudocode execution path. Native bridge stubs are static assembly (`modcorenative/x64/stubs.asm` via NASM, `modcorenative/arm64/stubs.S` via clang), not generated at runtime; TinyCC is no longer used. HashlinkNET pseudocode output is debug-only. Native hooks, marshaling, and proxies target this path.
 
 15. **Never clone dependencies into the project tree** — Dependency source clones must go to a temp directory outside the workspace (for example the OpenCode temp dir), never into the repo. Do not add clone directories, clone manifests, ignore rules, or AGENTS notes for them.

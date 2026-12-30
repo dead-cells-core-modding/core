@@ -17,7 +17,7 @@ you understand both maps, every subsequent subsystem can be located within them.
 │ Framework layer (managed)                                             │
 │   ModCore          : modules/events/hooks/patches/storage/menu/serialization │
 │   ModCore.Common   : EventSystem, collections, storage abstractions, ContextConfig │
-│   ModCore.Native   : P/Invoke, native detours, TinyCC trampolines, GC/TLS bridge │
+│   ModCore.Native   : P/Invoke, native detours, asm bridge stubs, GC/TLS bridge    │
 │   ModCore.Desktop  : desktop IPlatformUtils/ISplashUtils/IPakUtils/ITextUtils/IFileUtils/IOptionsWidgetUtils implementations + desktop modules │
 │   ModCore.Mobile   : mobile IPlatformUtils/ISplashUtils/IPakUtils/ITextUtils/IFileUtils/IOptionsWidgetUtils implementations + mobile modules │
 │   ModCore.Assets   : asset bundling (requires MDK)                    │

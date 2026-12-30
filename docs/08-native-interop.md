@@ -49,14 +49,41 @@ private static Native CreateNative()
 {
     if (OperatingSystem.IsWindows() && x64) return new WindowsX64Native();
     if (OperatingSystem.IsLinux()   && x64) return new LinuxX64Native();
+    if (OperatingSystem.IsAndroid() && arm64) return new AndroidArm64Native();
     throw new PlatformNotSupportedException(...);
 }
 ```
 
 Platform backends (`Platforms/Windows/WindowsX64Native.cs`,
-`Platforms/Linux/LinuxX64Native.cs`) implement the architecture-specific pieces:
+`Platforms/Linux/LinuxX64Native.cs`, `Platforms/Android/AndroidArm64Native.cs`) implement the architecture-specific pieces:
 TLS allocation/get/set, stack-base lookup, `EmitHlToCsCallbackStub`, `EmitCsToHlCallStub`, and
-the `Generate_asm_*` assembly generators.
+`InitializeAsm`, which binds the static bridge stubs and configures them.
+
+Bridge stubs are no longer generated at runtime; they are static assembly in
+`sources/native/modcorenative/`:
+
+| Target | Source | Assembler |
+|---|---|---|
+| Linux x64 | `x64/stubs.asm` (`-f elf64`) | NASM |
+| Windows x64 | `x64/stubs.asm` (`-f win64`) | NASM |
+| Android arm64 | `arm64/stubs.S` | clang integrated assembler (NDK) |
+
+The x64 source is shared by both platforms: NASM's `%ifidn __OUTPUT_FORMAT__, win64`
+selects the MS x64 ABI paths. NASM has no AArch64 backend, so arm64 stays on GNU syntax.
+`x64/config.c` and `arm64/stubs.c` define the small config structs that
+`dccm_x64_configure` / `dccm_arm64_configure` fill from managed code (pthread key or
+TEB TLS slot index, and the `NativeAsmData` field slots). The old runtime
+`AsmAssembler` / `TCCCompiler` and its `libtcc` dependency have been removed. The
+x64-only JIT hooks (`align_function`, `emit_jump_dyn`, `hl_jit_code`) and the x64
+frame-layout stack walk are skipped on other backends (`InitializeJitHooks` is empty,
+`SupportsX64JitFrameLayout` is false).
+
+On Android, bionic `dlopen` returns an opaque handle, so `GetModuleBaseAddress`
+ignores the handle and resolves the module base from `Process.Modules` by module
+name. Android also packages the Hashlink JIT and modcorenative as
+`libhljit.so` / `libmodcorenative.so` (matching the `lib*.so` names the package
+manager extracts from the APK); `ContextConfig.Default.hashlinkLibraries` uses
+those names there.
 
 `Native` also exposes:
 
@@ -93,42 +120,40 @@ public struct NativeThreadLocal {
 Per-thread state stored in a TLS slot is what makes re-entrant HL↔C# calls and exception
 unwinding possible.
 
-### 2.3 The trampoline stack (`AsmAssembler` + TinyCC)
+### 2.3 Bridge stubs (`InitializeAsm`)
 
-`Native.InitializeAsm()` compiles a set of assembly snippets at startup:
+`Native.InitializeAsm()` binds a fixed set of stubs exported by `modcorenative`:
 
 ```csharp
-protected virtual void InitializeAsm()
+protected override void InitializeAsm()
 {
-    LoadLibrary(FolderInfo.CurrentNativeRoot.GetFilePath("libtcc"));
-    assembler = new();
+    var lib = LoadLibrary("modcorenative");
+    LoadStubSymbols(lib, "dccm_x64_");          // or "dccm_arm64_"
     *Data = new() { tls_slot_index = AllocTls() };
-
-    // For every field named "asm_*" with a matching Generate_<name> method,
-    // emit asm into the assembler and bind the resulting symbol.
-    ...
-    assembler.DefineGlobalSymbol("ASM_SYM_Begin");
-    ... generate each asm_* ...
-    assembler.DefineGlobalSymbol("ASM_SYM_End");
-    assembler.Compile();
-    ASM_low  = assembler.GetSymbol("ASM_SYM_Begin");
-    ASM_high = assembler.GetSymbol("ASM_SYM_End");
-    ...
+    configure(
+        (nint)Data,
+        (nint)(&Data->orig_break_on_trap),
+        (nint)(&Data->trap_filter),
+        (nint)(&Data->return_from_managed),
+        /* pthread_getspecific / TLS key (Unix) */);
 }
 ```
 
-- `AsmAssembler` is an **AT&T-syntax x86-64** builder that accumulates lines and compiles them
-  through `TCCCompiler` (TinyCC) into executable memory.
-- The generated symbols include `asm_empty_method`, `asm_cs_hl_store_context`,
-  `asm_hl2cs_store_return_ptr`, `asm_hl2cs_throw_exception`,
-  `asm_hook_break_on_trap_Entry`, and `asm_custom_longjmp`.
-- `ASM_low` / `ASM_high` bound the generated code region, useful for backtrace/debug.
+The bound fields are `asm_empty_method`, `asm_cs_hl_store_context`,
+`asm_hl2cs_store_return_ptr`, `asm_hl2cs_throw_exception`,
+`asm_hook_break_on_trap_Entry` and `asm_custom_longjump`. `LoadStubSymbols` sets
+`ASM_low` / `ASM_high` to the stub range. `InitializeJitHooks` and
+`SupportsX64JitFrameLayout` let a backend opt out of the x64-only JIT hooks and the
+x64 frame-layout stack walk.
 
-`TCCCompiler` is a thin `LibraryImport` wrapper around `libtcc` (`tcc_new`, `tcc_compile_string`,
-`tcc_relocate`, `tcc_get_symbol`, `tcc_add_symbol`, …), output type `MEMORY`.
+`HlToCsCallbackStubSize` and `CsToHlCallStubSize` are architecture-specific constants:
+the per-callback stubs (`EmitHlToCsCallbackStub`, `EmitCsToHlCallStub`) still emit a
+few instructions at runtime because they embed per-instance addresses. Their sizes are
+12 and 23 bytes on x64, and 40 and 36 bytes on arm64.
 
-> Reminder: TinyCC is **only** used to build native trampolines. It does not execute game
-> bytecode. This is the "single JIT execution path" rule from `AGENTS.md`.
+The register-store area used by the context trampolines lives in a dedicated
+`AsmHelperData.context[256]` buffer, not inside `HL_trap_ctx.buf`: the full bionic
+aarch64 `jmp_buf` is used by `setjmp`/`longjmp`.
 
 ### 2.4 Executable memory (`ExecutableMemoryManager<T>`)
 
@@ -221,9 +246,11 @@ These are framework-level hooks; mods should not re-hook them.
 ## 7. Build Notes
 
 - Native code is built with CMake + Ninja; presets `win-x64-{debug,release}` /
-  `linux-x64-{debug,release}`; output under `bin/core/native/<platform>-<arch>/`.
-- `modcorenative` links against Hashlink (`libhl`) and hosts the bridge; `libtcc` is loaded at
-  runtime by `Native.InitializeAsm`.
+  `linux-x64-{debug,release}` and `android-arm64-{debug,release}`; output under
+  `bin/core/native/<platform>-<arch>/`.
+- `modcorenative` links against Hashlink (`libhl`) and hosts the bridge. Its x64 stubs are
+  assembled by NASM during the native build; the Android arm64 stubs are assembled by the
+  NDK clang. Nothing is assembled at runtime.
 - `packages` such as SDL3, Goldberg, Mesa d3d12 are copied next to the native libs.
 
 ## 8. Rules and Pitfalls

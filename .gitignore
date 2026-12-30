@@ -417,3 +417,9 @@ vcpkg_installed/
 /test/Benchmark/results
 /test/Benchmark/*.md
 mobile_native/
+# Native bridge stub sources live in directories named after their architecture
+# (x64/, arm64/), which the build-output patterns above would otherwise ignore.
+!sources/native/modcorenative/x64/
+!sources/native/modcorenative/x64/**
+!sources/native/modcorenative/arm64/
+!sources/native/modcorenative/arm64/**

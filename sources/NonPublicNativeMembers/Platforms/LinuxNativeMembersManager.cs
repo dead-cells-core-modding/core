@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 namespace NonPublicNativeMembers.Platforms
 {
     [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("android")]
     [SupportedOSPlatform("windows")]
     internal unsafe partial class LinuxNativeMembersManager : NativeMembersManager
     {

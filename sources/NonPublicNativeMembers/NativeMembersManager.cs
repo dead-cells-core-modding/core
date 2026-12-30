@@ -30,6 +30,12 @@ namespace NonPublicNativeMembers
             {
                 return new WindowsNativeMembersManager();
             }
+            else if (OperatingSystem.IsAndroid())
+            {
+#pragma warning disable CA1416 // Android shares the ELF loader with Linux
+                return new LinuxNativeMembersManager();
+#pragma warning restore CA1416
+            }
             else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
             {
                 return new LinuxNativeMembersManager();

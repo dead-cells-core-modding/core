@@ -51,6 +51,7 @@ Follow [the guide](https://dead-cells-core-modding.github.io/docs/zh/docs/tutori
 - .NET SDK 11
 - CMake
 - MSVC
+- NASM (assembles the x64 native bridge stubs)
 
 ### Download Additional Dependencies
 
@@ -136,7 +137,7 @@ This project uses the following open source libraries directly (bundled or linke
 | Library | License | Path |
 | --- | --- | --- |
 | [HashLink](https://github.com/HaxeFoundation/hashlink) | MIT | `sources/native/3rd/hashlink/` |
-| [TinyCC](https://repo.or.cz/tinycc.git) | LGPL 2.1 | `sources/native/3rd/tinycc/` |
+| [TinyCC](https://repo.or.cz/tinycc.git) | LGPL 2.1 | `sources/native/3rd/tinycc/` (vendored submodule, no longer built or used at runtime) |
 | [MonoMod](https://github.com/dead-cells-core-modding/MonoMod/tree/android-support) | MIT | `sources/3rd/MonoMod/` |
 | [mbedTLS](https://github.com/Mbed-TLS/mbedtls) | Apache 2.0 / GPL 2.0+ | `sources/native/3rd/hashlink/include/mbedtls/` |
 | [zlib](https://zlib.net/) | zlib | `sources/native/3rd/hashlink/include/zlib/` |

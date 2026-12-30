@@ -25,11 +25,27 @@ namespace ModCore.Native
 
         public HL_setup_t* hl_setup;
 
-        public static Func<string, nint> GetLibhlSymbolFunc = name => NativeLibrary.GetExport(Current?.LoadLibrary("libhl") ?? (
-            RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? NativeLibrary.Load(
-                FolderInfo.CurrentNativeRoot.GetFilePath("libhl.so")
-            ) : NativeLibrary.Load("libhl")
-            ), name);
+        public static Func<string, nint> GetLibhlSymbolFunc = name =>
+        {
+            nint handle;
+            if (Current is not null)
+            {
+                handle = Current.LoadLibrary("libhl");
+            }
+            else if (OperatingSystem.IsAndroid())
+            {
+                handle = NativeLibrary.Load("libhl.so");
+            }
+            else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            {
+                handle = NativeLibrary.Load(FolderInfo.CurrentNativeRoot.GetFilePath("libhl.so"));
+            }
+            else
+            {
+                handle = NativeLibrary.Load("libhl");
+            }
+            return NativeLibrary.GetExport(handle, name);
+        };
 
         public static Native Current { get; private set; } = CreateNative();
 
@@ -44,6 +60,15 @@ namespace ModCore.Native
                 if (RuntimeInformation.ProcessArchitecture == Architecture.X64)
                 {
                     return new WindowsX64Native();
+                }
+#endif
+            }
+            else if (OperatingSystem.IsAndroid())
+            {
+#if ARM64
+                if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
+                {
+                    return new AndroidArm64Native();
                 }
 #endif
             }
@@ -144,12 +169,29 @@ namespace ModCore.Native
             {
                 return handle;
             }
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            if (OperatingSystem.IsAndroid() || RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
             {
                 return NativeLibrary.Load(path + ".so");
             }
             return NativeLibrary.Load(path);
         }
+
+        /// <summary>
+        /// Resolves the load base and installs the JIT-specific hooks. The x64
+        /// backends also hook x64-only JIT internals; other architectures skip them.
+        /// </summary>
+        protected virtual void InitializeJitHooks()
+        {
+            CreateNativeHookForHL("emit_jump_dyn", nameof(Hook_jit_emit_jump_dyn), out orig_jit_emit_jump_dyn);
+            CreateNativeHookForHL("align_function", nameof(Hook_jit_align_function), out orig_jit_align_function);
+            CreateNativeHookForHL("hl_jit_code", nameof(Hook_jit_hl_jit_code), out orig_jit_hl_jit_code);
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether the managed stack-walk helpers may
+        /// interpret Hashlink frames using the x64 frame layout.
+        /// </summary>
+        protected virtual bool SupportsX64JitFrameLayout => true;
 
         private static nint orig_jit_hl_jit_code;
 
@@ -693,13 +735,14 @@ namespace ModCore.Native
             CreateNativeHookForHL("hl_dyn_compare", nameof(Hook_hl_dyn_compare), out orig_hl_dyn_compare);
             CreateNativeHookForHL("hl_safe_cast", nameof(Hook_hl_safe_cast), out orig_hl_safe_cast);
 
-            CreateNativeHookForHL("emit_jump_dyn", nameof(Hook_jit_emit_jump_dyn), out orig_jit_emit_jump_dyn);
-            CreateNativeHookForHL("align_function", nameof(Hook_jit_align_function), out orig_jit_align_function);
-            CreateNativeHookForHL("hl_jit_code", nameof(Hook_jit_hl_jit_code), out orig_jit_hl_jit_code);
+            InitializeJitHooks();
 
             CreateNativeHookForHL("hl_fatal_error", nameof(Hook_hl_fatal_error), out orig_hl_fatal_error);
 
-            CreateNativeHookForHL("hl_module_capture_stack", nameof(Hook_module_capture_stack), out orig_module_capture_stack);
+            if (SupportsX64JitFrameLayout)
+            {
+                CreateNativeHookForHL("hl_module_capture_stack", nameof(Hook_module_capture_stack), out orig_module_capture_stack);
+            }
 
             Data->trap_filter = (nint)(delegate* unmanaged< nint, HL_trap_ctx*, nint, nint >)&Hook_trap_filter;
 
@@ -804,23 +847,87 @@ namespace ModCore.Native
         public abstract bool IsBadReadPtr( nint ptr );
 
         /// <summary>
-        /// Resolve the load base address of a native library handle returned by
+        /// Resolve the load base address of a native library loaded by
         /// <see cref="LoadLibrary(string)"/>.
         /// <para>
-        /// On Windows the handle (HMODULE) is already the module base.
-        /// On glibc Linux <c>dlopen</c> returns a <c>link_map*</c> whose first
-        /// field (<c>l_addr</c>) is the load base.
+        /// On Windows the handle (HMODULE) is already the module base. On glibc Linux
+        /// <c>dlopen</c> returns a <c>link_map*</c> whose first field (<c>l_addr</c>) is
+        /// the load base. On Android bionic, <c>dlopen</c> returns an opaque handle, so
+        /// the base address is looked up through <see cref="Process.Modules"/> instead.
         /// </para>
-        /// Platform backends may override this to provide a correct value.
         /// </summary>
-        public virtual nint GetModuleBaseAddress( nint libHandle )
+        /// <param name="libHandle">The handle returned by <see cref="LoadLibrary(string)"/>.</param>
+        /// <param name="moduleName">
+        /// The module name (for example <c>libhl</c> or <c>libhl.so</c>) to look up on Android,
+        /// where the handle cannot be inspected to find the load base.
+        /// </param>
+        public virtual nint GetModuleBaseAddress( nint libHandle, string? moduleName = null )
         {
             if (OperatingSystem.IsWindows())
             {
                 return libHandle;
             }
+
+            if (OperatingSystem.IsAndroid())
+            {
+                if (string.IsNullOrEmpty(moduleName))
+                {
+                    throw new ArgumentException(
+                        "The module name is required to resolve a native library base address on Android.",
+                        nameof(moduleName));
+                }
+
+                return GetLoadedModuleBaseAddress(moduleName);
+            }
+
             // glibc: first field of link_map is l_addr (the load base).
             return Marshal.ReadIntPtr(libHandle);
+        }
+
+        private static nint GetLoadedModuleBaseAddress( string moduleName )
+        {
+            var expected = GetModuleBaseName(moduleName);
+            var process = Process.GetCurrentProcess();
+            try
+            {
+                foreach (ProcessModule module in process.Modules)
+                {
+                    if (GetModuleBaseName(module.ModuleName ?? string.Empty).Equals(expected, StringComparison.OrdinalIgnoreCase) ||
+                        GetModuleBaseName(module.FileName ?? string.Empty).Equals(expected, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return module.BaseAddress;
+                    }
+                }
+            }
+            finally
+            {
+                process.Dispose();
+            }
+
+            throw new InvalidOperationException($"Native module '{moduleName}' is not loaded in the current process.");
+        }
+
+        private static string GetModuleBaseName( string path )
+        {
+            var name = Path.GetFileName(path);
+
+            if (name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            {
+                return name[..^4];
+            }
+
+            if (name.EndsWith(".so", StringComparison.OrdinalIgnoreCase))
+            {
+                return name[..^3];
+            }
+
+            var versionIndex = name.IndexOf(".so.", StringComparison.OrdinalIgnoreCase);
+            if (versionIndex > 0)
+            {
+                return name[..versionIndex];
+            }
+
+            return name;
         }
     }
 }
