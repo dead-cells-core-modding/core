@@ -190,7 +190,10 @@ namespace ModCore.Native
                 }
             }
 
-            mprotect(pageStart, (nuint)Environment.SystemPageSize, PROT_READ | PROT_WRITE | PROT_EXEC);
+            // Android denies making page mappings executable at runtime (execmod).
+            // The caller only needs write access while patching; restore the original
+            // protection through RestorePageProtect.
+            mprotect(pageStart, (nuint)Environment.SystemPageSize, PROT_READ | PROT_WRITE);
         }
 
         public override void RestorePageProtect( nint ptr, int val )
@@ -208,8 +211,7 @@ namespace ModCore.Native
 
         public override nint GetCurrentThreadStackBase()
         {
-            byte* buffer = stackalloc byte[64];
-            var attr = (nint)buffer;
+            nint* attr = stackalloc nint[8];
             if (pthread_getattr_np(pthread_self(), (nint*)attr) != 0)
             {
                 return 0;
@@ -219,7 +221,7 @@ namespace ModCore.Native
             {
                 nint stackAddr = 0;
                 nuint stackSize = 0;
-                if (pthread_attr_getstack(attr, &stackAddr, &stackSize) != 0)
+                if (pthread_attr_getstack((nint)attr, &stackAddr, &stackSize) != 0)
                 {
                     return 0;
                 }
@@ -227,7 +229,7 @@ namespace ModCore.Native
             }
             finally
             {
-                pthread_attr_destroy(attr);
+                pthread_attr_destroy((nint)attr);
             }
         }
 
