@@ -1,8 +1,14 @@
+using ELFSharp.ELF;
 using HashlinkNET.Dehlc;
 using ModCore.Events;
 using ModCore.Events.Interfaces.VM;
+using ModCore.Mobile.Events.Interfaces;
 using ModCore.Modules;
 using ModCore.Storage;
+using Newtonsoft.Json;
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace ModCore.Mobile.Modules
 {
@@ -13,7 +19,11 @@ namespace ModCore.Mobile.Modules
     {
         public override int Priority => ModulePriorities.Hlboot;
 
+        public GameCodeInfo GameCodeInfo { get; set; } = null!;
+
         private readonly CacheFile cachedMetadataHlboot = new("hlboot.metadata.dat");
+        private readonly CacheFile cachedHLCData = new("gamecode.dat");
+        private readonly CacheFile cachedGameCodeInfo = new("gamecode.info.json");
 
         EventResult<ReadOnlyMemory<byte>> IOnFindingHlboot.OnFindingHlboot()
         {
@@ -31,8 +41,42 @@ namespace ModCore.Mobile.Modules
 
             var hlcData = File.ReadAllBytes(hlcPath);
 
-            cachedMetadataHlboot.UpdateMetadata("hlc", hlcData);
+            var hlcHash = SHA384.HashData(hlcData);
+
+            cachedMetadataHlboot.UpdateMetadata("hlc", hlcHash);
             cachedMetadataHlboot.UpdateMetadata("core_ver", Core.Version);
+
+            cachedHLCData.UpdateMetadata("hlc", hlcHash);
+
+            cachedGameCodeInfo.UpdateMetadata("hlc", hlcHash);
+            cachedGameCodeInfo.UpdateMetadata("core_ver", Core.Version);
+
+            if (!cachedHLCData.IsValid)
+            {
+                cachedHLCData.UpdateCache(hlcData);
+            }
+
+            if(!cachedGameCodeInfo.TryGetCache(out var gameCodeInfoData))
+            {
+                var info = new GameCodeInfo();
+
+                using var elfStream = new MemoryStream(hlcData, writable: false);
+                using var elf = ELFReader.Load<ulong>(elfStream, true);
+
+                EventSystem.BroadcastEvent<IOnProcessingGameCode, IOnProcessingGameCode.GameCodeContext>(
+                    new() { Elf = elf, Raw = hlcData, Info = info });
+
+                gameCodeInfoData = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(info));
+                cachedGameCodeInfo.UpdateCache(gameCodeInfoData.Span);
+            }
+
+            var gameCodeInfo = JsonConvert.DeserializeObject<GameCodeInfo>(Encoding.UTF8.GetString(gameCodeInfoData.Span));
+
+            Debug.Assert(gameCodeInfo != null);
+
+
+
+            GameCodeInfo = gameCodeInfo;
 
             if (!cachedMetadataHlboot.TryGetCache(out var hlboot))
             {
