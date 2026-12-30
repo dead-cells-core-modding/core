@@ -96,7 +96,7 @@ internal class CoreModuleAttribute(CoreModuleKind kind,
 
 1. Reads `DCCM_DISABLE_CORE_MODULES` (`;`-separated, full or short type name) for precise
    disabling.
-2. Computes the OS flag for the current platform.
+2. Computes the OS flag for the current platform, or uses `DCCM_FORCE_PLATFORM` when set.
 3. Iterates assembly types and `Activator.CreateInstance`s any type satisfying **all** of:
    - non-null, a `Module` subclass, non-abstract;
    - carries `[CoreModule]`;
@@ -205,6 +205,11 @@ public class MyMod(ModInfo info) : ModBase(info), IOnGameInit
   `Important` core modules load; all `ModBase`s are skipped.
 - `DCCM_DISABLE_CORE_MODULES` disables specific core modules (full or short name,
   `;`-separated), useful for binary-search debugging.
+- `DCCM_FORCE_PLATFORM` forces the current platform and therefore which
+  `SupportOS`-filtered core modules load, as well as `GameInfo.IsMobile` and
+  `GameInfo.IsDesktop`. Accepted values are `Windows`, `Linux`, `Android`, and
+  `Desktop` (case-insensitive). For example, `DCCM_FORCE_PLATFORM=Android` on a
+  desktop host loads `HlbootMobileModule` instead of `HlbootDesktopModule`.
 - `DCCM_CUSTOM_STARTUP_TYPE` / `DCCM_CUSTOM_STARTUP_METHOD` allow a completely custom entry
   point (see `DCCMShell/Shell.cs`).
 

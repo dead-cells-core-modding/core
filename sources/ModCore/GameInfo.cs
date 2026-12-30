@@ -1,5 +1,6 @@
 using dc;
 using dc.libs;
+using ModCore.Modules;
 
 namespace ModCore
 {
@@ -56,7 +57,8 @@ namespace ModCore
         /// <summary>
         /// Gets a value indicating whether the game is running with mobile platform.
         /// </summary>
-        public static bool IsMobile => OperatingSystem.IsAndroid();
+        public static bool IsMobile =>
+            (Core.CurrentPlatformOS & CoreModuleAttribute.SupportOSKind.Android) != 0;
 
         /// <summary>
         /// Gets a value indicating whether the game is running with desktop platform.

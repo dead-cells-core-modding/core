@@ -34,31 +34,56 @@ namespace ModCore
 
         public static bool InMainThread => Thread.CurrentThread == MainThread;
 
+        private const CoreModuleAttribute.SupportOSKind AllPlatformOS =
+            CoreModuleAttribute.SupportOSKind.Windows |
+            CoreModuleAttribute.SupportOSKind.Linux |
+            CoreModuleAttribute.SupportOSKind.Android;
+
+        private static CoreModuleAttribute.SupportOSKind? currentPlatformOS;
+
+        /// <summary>
+        /// Gets the OS flags for the current platform.
+        /// <c>DCCM_FORCE_PLATFORM</c> overrides auto-detection when set.
+        /// </summary>
+        public static CoreModuleAttribute.SupportOSKind CurrentPlatformOS => currentPlatformOS ??= ResolveCurrentPlatformOS();
+
+        private static CoreModuleAttribute.SupportOSKind ResolveCurrentPlatformOS()
+        {
+            var forced = Environment.GetEnvironmentVariable("DCCM_FORCE_PLATFORM");
+            if (!string.IsNullOrEmpty(forced))
+            {
+                if (!Enum.TryParse<CoreModuleAttribute.SupportOSKind>(forced, true, out var os) ||
+                    os == 0 || (os & ~AllPlatformOS) != 0)
+                {
+                    throw new InvalidOperationException(
+                        $"Invalid DCCM_FORCE_PLATFORM value '{forced}'. Expected one of: Windows, Linux, Android, Desktop.");
+                }
+                Log.Logger.Warning("Current platform is forced to {platform} by DCCM_FORCE_PLATFORM", os);
+                return os;
+            }
+
+            if (OperatingSystem.IsWindows())
+            {
+                return CoreModuleAttribute.SupportOSKind.Windows;
+            }
+            if (OperatingSystem.IsAndroid())
+            {
+                return CoreModuleAttribute.SupportOSKind.Android;
+            }
+            if (OperatingSystem.IsLinux())
+            {
+                return CoreModuleAttribute.SupportOSKind.Linux;
+            }
+            throw new PlatformNotSupportedException();
+        }
+
         public static void LoadCoreModules(
             Assembly asm,
             CoreModuleAttribute.CoreModuleKind kind )
         {
             var disabledModules = new HashSet<string>(Environment.GetEnvironmentVariable("DCCM_DISABLE_CORE_MODULES")?.Split(';') ?? []);
 
-            // Resolve the set of OS flags active on this platform.
-            CoreModuleAttribute.SupportOSKind os;
-
-            if(OperatingSystem.IsWindows())
-            {
-                os = CoreModuleAttribute.SupportOSKind.Windows;
-            }
-            else if(OperatingSystem.IsAndroid())
-            {
-                os = CoreModuleAttribute.SupportOSKind.Android;
-            }
-            else if(OperatingSystem.IsLinux())
-            {
-                os = CoreModuleAttribute.SupportOSKind.Linux;
-            }
-            else
-            {
-                throw new PlatformNotSupportedException();
-            }
+            var os = CurrentPlatformOS;
 
             foreach (var type in asm.SafeGetAllTypes())
             {
