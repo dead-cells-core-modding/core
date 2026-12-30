@@ -2,6 +2,10 @@ package org.dccm.mobiletest;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import org.libsdl.app.SDLActivity;
 
 public class DccmSdlActivity extends SDLActivity
@@ -36,5 +40,21 @@ public class DccmSdlActivity extends SDLActivity
         service.setPackage(getPackageName());
         service.putExtra("dccm_start_game", getIntent().getBooleanExtra("dccm_start_game", false));
         startService(service);
+
+        Handler handler = new Handler(Looper.getMainLooper());
+        handler.postDelayed(new Runnable()
+        {
+            @Override
+            public void run()
+            {
+                View view = getCurrentFocus();
+                InputMethodManager imm = (InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);
+                if (view != null && imm != null)
+                {
+                    imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+                }
+                handler.postDelayed(this, 1000);
+            }
+        }, 5000);
     }
 }
