@@ -1,3 +1,9 @@
+using System.Buffers.Binary;
+using System.Text;
+using ELFSharp;
+using ELFSharp.ELF;
+using ELFSharp.ELF.Sections;
+using ELFSharp.ELF.Segments;
 using HashlinkNET.Bytecode;
 
 namespace HashlinkNET.Dehlc;
@@ -10,14 +16,84 @@ namespace HashlinkNET.Dehlc;
 /// </summary>
 internal static class HlcExtractor
 {
-    public static HlcMetadata Extract(ElfImage elf, Action<string>? progress = null)
-        => new Session(elf, progress).Run();
+    public static HlcMetadata Extract(byte[] data, Action<string>? progress = null)
+    {
+        using var elf = LoadElf(data);
+        return new Session(data, elf, progress).Run();
+    }
+
+    private static ELF<ulong> LoadElf(byte[] data)
+    {
+        var stream = new MemoryStream(data, writable: false);
+        var kind = ELFReader.CheckELFType(stream);
+        if (kind == Class.NotELF)
+        {
+            stream.Dispose();
+            throw new InvalidDataException("Not an ELF file.");
+        }
+        if (kind != Class.Bit64)
+        {
+            stream.Dispose();
+            throw new InvalidDataException("Only 64-bit ELF files are supported.");
+        }
+
+        ELF<ulong> elf;
+        try
+        {
+            elf = ELFReader.Load<ulong>(stream, true);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            stream.Dispose();
+            throw new InvalidDataException("Not a valid ELF file.", ex);
+        }
+
+        try
+        {
+            if (elf.Endianess != Endianess.LittleEndian)
+                throw new InvalidDataException("Only little-endian ELF files are supported.");
+            if (elf.Machine != Machine.AArch64)
+                throw new InvalidDataException("Only AArch64 ELF files are supported.");
+            return elf;
+        }
+        catch
+        {
+            elf.Dispose();
+            throw;
+        }
+    }
+
+    private static Dictionary<ulong, (uint Type, uint SymbolIndex, long Addend)> ReadRelocations(ELF<ulong> elf)
+    {
+        var relocations = new Dictionary<ulong, (uint Type, uint SymbolIndex, long Addend)>();
+        foreach (var section in elf.Sections)
+        {
+            if (section.Type != SectionType.RelocationAddends)
+                continue;
+            var contents = section.GetContents();
+            var count = contents.Length / 24;
+            for (var i = 0; i < count; i++)
+            {
+                var o = i * 24;
+                var rOffset = BinaryPrimitives.ReadUInt64LittleEndian(contents.AsSpan(o));
+                var rInfo = BinaryPrimitives.ReadUInt64LittleEndian(contents.AsSpan(o + 8));
+                var rAddend = BinaryPrimitives.ReadInt64LittleEndian(contents.AsSpan(o + 16));
+                relocations[rOffset] = ((uint)(rInfo & 0xFFFFFFFF), (uint)(rInfo >> 32), rAddend);
+            }
+        }
+        return relocations;
+    }
 
     private sealed class Session
     {
-        private readonly ElfImage _elf;
+        private readonly byte[] _data;
+        private readonly Segment<ulong>[] _segments;
+        private readonly SymbolEntry<ulong>[] _symbols;
+        private readonly Dictionary<ulong, (uint Type, uint SymbolIndex, long Addend)> _relocations;
+        private readonly ulong _textAddress;
+        private readonly ulong _textSize;
         private readonly Action<string>? _log;
-        private readonly Dictionary<string, ElfSymbol> _byName;
+        private readonly Dictionary<string, SymbolEntry<ulong>> _byName;
         private readonly Dictionary<ulong, string> _typeSymbols = new();
         private readonly Dictionary<ulong, (int Reg, long Disp, ulong Back)> _stubs = new();
         private readonly Dictionary<ulong, string?> _pltCache = new();
@@ -31,16 +107,28 @@ internal static class HlcExtractor
         private readonly List<ulong> _badRefs = new();
         private readonly Dictionary<string, int> _typeByName = new(StringComparer.Ordinal);
 
-        public Session(ElfImage elf, Action<string>? log)
+        public Session(byte[] data, ELF<ulong> elf, Action<string>? log)
         {
-            _elf = elf;
+            _data = data;
             _log = log;
-            _byName = new Dictionary<string, ElfSymbol>(StringComparer.Ordinal);
-            foreach (var s in elf.Symbols)
+            _segments = elf.Segments.Where(s => s.Type == SegmentType.Load).ToArray();
+            _symbols = elf.Sections
+                .OfType<SymbolTable<ulong>>()
+                .FirstOrDefault(s => s.Type == SectionType.DynamicSymbolTable)?
+                .Entries.ToArray() ?? [];
+            _relocations = ReadRelocations(elf);
+            if (elf.TryGetSection(".text", out var textSection))
             {
-                if (s.SectionIndex != 0 && s.Value != 0)
+                _textAddress = textSection.LoadAddress;
+                _textSize = textSection.Size;
+            }
+
+            _byName = new Dictionary<string, SymbolEntry<ulong>>(StringComparer.Ordinal);
+            foreach (var s in _symbols)
+            {
+                if (s.PointedSectionIndex != 0 && s.Value != 0)
                     _byName.TryAdd(s.Name, s);
-                if (s.SectionIndex != 0 && s.Value != 0 && s.Size >= 32 &&
+                if (s.PointedSectionIndex != 0 && s.Value != 0 && s.Size >= 32 &&
                     (s.Name.StartsWith("t$", StringComparison.Ordinal) || s.Name.StartsWith("hlt_", StringComparison.Ordinal)))
                 {
                     _typeSymbols[s.Value] = s.Name;
@@ -50,7 +138,7 @@ internal static class HlcExtractor
 
         private void Log(string message) => _log?.Invoke(message);
 
-        private ElfSymbol Need(string name) =>
+        private SymbolEntry<ulong> Need(string name) =>
             _byName.TryGetValue(name, out var s) ? s : throw new InvalidDataException($"ELF symbol '{name}' was not found.");
 
         private static long Sext(long value, int bits)
@@ -60,11 +148,71 @@ internal static class HlcExtractor
         }
 
         private (ulong Value, string? Symbol) Resolve(ulong slot)
-            => _elf.ResolvePointer(slot, _elf.ReadUInt64(slot));
+            => ResolvePointer(slot, ReadUInt64(slot));
 
         private ulong Ptr(ulong addr) => Resolve(addr).Value;
 
-        private string? ReadUtf16(ulong addr) => _elf.ReadUtf16(addr);
+        private bool TryGetOffset(ulong vaddr, out int offset)
+        {
+            foreach (var s in _segments)
+            {
+                if (vaddr >= s.Address && vaddr < s.Address + (ulong)s.FileSize)
+                {
+                    offset = checked((int)((ulong)s.Offset + (vaddr - s.Address)));
+                    return true;
+                }
+            }
+            offset = -1;
+            return false;
+        }
+
+        private bool IsMapped(ulong vaddr)
+        {
+            foreach (var s in _segments)
+            {
+                if (vaddr >= s.Address && vaddr < s.Address + s.Size)
+                    return true;
+            }
+            return false;
+        }
+
+        private uint ReadUInt32(ulong vaddr)
+        {
+            if (!TryGetOffset(vaddr, out var o) || o + 4 > _data.Length)
+                return 0;
+            return BinaryPrimitives.ReadUInt32LittleEndian(_data.AsSpan(o));
+        }
+
+        private ulong ReadUInt64(ulong vaddr)
+        {
+            if (!TryGetOffset(vaddr, out var o) || o + 8 > _data.Length)
+                return 0;
+            return BinaryPrimitives.ReadUInt64LittleEndian(_data.AsSpan(o));
+        }
+
+        private string? ReadUtf16(ulong vaddr)
+        {
+            if (vaddr == 0 || !TryGetOffset(vaddr, out var o))
+                return null;
+            var end = o;
+            while (end + 1 < _data.Length && (_data[end] != 0 || _data[end + 1] != 0))
+                end += 2;
+            return Encoding.Unicode.GetString(_data, o, end - o);
+        }
+
+        private (ulong Value, string? Symbol) ResolvePointer(ulong slot, ulong raw)
+        {
+            if (!_relocations.TryGetValue(slot, out var rel))
+                return (raw, null);
+            if (rel.Type == 1027) // R_AARCH64_RELATIVE
+                return (unchecked((ulong)rel.Addend), null);
+            if (rel.SymbolIndex != 0 && rel.SymbolIndex < _symbols.Length)
+            {
+                var sym = _symbols[(int)rel.SymbolIndex];
+                return (unchecked(sym.Value + (ulong)rel.Addend), sym.Name);
+            }
+            return (unchecked((ulong)rel.Addend), null);
+        }
 
         private static string? NameFromSymbol(string? symbol)
         {
@@ -78,8 +226,8 @@ internal static class HlcExtractor
             if (_pltCache.TryGetValue(a, out var cached))
                 return cached;
             string? name = null;
-            var w0 = _elf.ReadUInt32(a);
-            var w1 = _elf.ReadUInt32(a + 4);
+            var w0 = ReadUInt32(a);
+            var w1 = ReadUInt32(a + 4);
             if ((w0 & 0x9F000000) == 0x90000000 && (w1 & 0xFFC00000) == 0xF9400000)
             {
                 var immlo = (w0 >> 29) & 3u;
@@ -87,9 +235,9 @@ internal static class HlcExtractor
                 var imm = Sext(((long)immhi << 2) | immlo, 21) << 12;
                 var page = (ulong)((long)(a & ~0xFFFUL) + imm);
                 var slot = page + ((w1 >> 10) & 0xFFFu) * 8;
-                if (_elf.Relocations.TryGetValue(slot, out var rel) && rel.SymbolIndex != 0 &&
-                    rel.SymbolIndex < _elf.Symbols.Count)
-                    name = _elf.Symbols[(int)rel.SymbolIndex].Name;
+                if (_relocations.TryGetValue(slot, out var rel) && rel.SymbolIndex != 0 &&
+                    rel.SymbolIndex < _symbols.Length)
+                    name = _symbols[(int)rel.SymbolIndex].Name;
             }
             _pltCache[a] = name;
             return name;
@@ -120,15 +268,15 @@ internal static class HlcExtractor
 
         private void ScanTailStubs()
         {
-            if (_elf.TextSize < 8)
+            if (_textSize < 8)
                 return;
-            var end = _elf.TextAddress + _elf.TextSize;
-            var window = Math.Min(0x1000UL, _elf.TextSize);
+            var end = _textAddress + _textSize;
+            var window = Math.Min(0x1000UL, _textSize);
             var i = (end - window) & ~3UL;
             while (i + 8 <= end)
             {
-                var w1 = _elf.ReadUInt32(i);
-                var w2 = _elf.ReadUInt32(i + 4);
+                var w1 = ReadUInt32(i);
+                var w2 = ReadUInt32(i + 4);
                 var isLdr = (w1 & 0xFFC00000) == 0xF9400000 && (w1 & 31) == ((w1 >> 5) & 31);
                 var isB = (w2 & 0xFC000000) == 0x14000000;
                 if (isLdr && isB)
@@ -164,7 +312,7 @@ internal static class HlcExtractor
             var end = fn.Value + fn.Size;
             for (var pc = fn.Value; pc + 4 <= end; pc += 4)
             {
-                var ins = Arm64Decoder.Decode(_elf.ReadUInt32(pc), pc);
+                var ins = Arm64Decoder.Decode(ReadUInt32(pc), pc);
                 var handled = false;
                 switch (ins.Kind)
                 {
@@ -266,7 +414,7 @@ internal static class HlcExtractor
         {
             if (addr == 0)
                 return -1;
-            if (!_elf.IsMapped(addr) || _elf.ReadUInt32(addr) > 23)
+            if (!IsMapped(addr) || ReadUInt32(addr) > 23)
             {
                 _badRefs.Add(addr);
                 return -1;
@@ -306,7 +454,7 @@ internal static class HlcExtractor
         {
             var t = _types[idx];
             var addr = _typeAddrs[idx];
-            var kind = (int)_elf.ReadUInt32(addr);
+            var kind = (int)ReadUInt32(addr);
             t.Kind = kind;
             var payload = _init.GetValueOrDefault(addr, 0UL);
             switch (kind)
@@ -319,9 +467,9 @@ internal static class HlcExtractor
                         Log($"missing Obj payload for {t.Symbol ?? addr.ToString("x")}");
                         return;
                     }
-                    var nfields = (int)_elf.ReadUInt32(payload);
-                    var nproto = (int)_elf.ReadUInt32(payload + 4);
-                    var nbindings = (int)_elf.ReadUInt32(payload + 8);
+                    var nfields = (int)ReadUInt32(payload);
+                    var nproto = (int)ReadUInt32(payload + 4);
+                    var nbindings = (int)ReadUInt32(payload + 8);
                     t.Name = ReadUtf16(Ptr(payload + 16)) ?? "";
                     t.Super = GetIdx(Ptr(payload + 24));
                     var faddr = Ptr(payload + 32);
@@ -335,15 +483,15 @@ internal static class HlcExtractor
                     for (var j = 0; j < nproto; j++)
                     {
                         var pname = ReadUtf16(Ptr(paddr + (ulong)(j * 24))) ?? "";
-                        var findex = (int)_elf.ReadUInt32(paddr + (ulong)(j * 24 + 8));
-                        var pindex = (int)_elf.ReadUInt32(paddr + (ulong)(j * 24 + 12));
+                        var findex = (int)ReadUInt32(paddr + (ulong)(j * 24 + 8));
+                        var pindex = (int)ReadUInt32(paddr + (ulong)(j * 24 + 12));
                         t.Protos.Add((pname, findex, pindex));
                     }
                     var baddr = Ptr(payload + 48);
                     for (var j = 0; j < nbindings; j++)
                     {
-                        var fid = (int)_elf.ReadUInt32(baddr + (ulong)(j * 8));
-                        var fn = (int)_elf.ReadUInt32(baddr + (ulong)(j * 8 + 4));
+                        var fid = (int)ReadUInt32(baddr + (ulong)(j * 8));
+                        var fn = (int)ReadUInt32(baddr + (ulong)(j * 8 + 4));
                         t.Bindings.Add((fid, fn));
                     }
                     break;
@@ -358,7 +506,7 @@ internal static class HlcExtractor
                     }
                     var argsPtr = Ptr(payload);
                     t.Ret = GetIdx(Ptr(payload + 8));
-                    var nargs = (int)_elf.ReadUInt32(payload + 16);
+                    var nargs = (int)ReadUInt32(payload + 16);
                     var args = new int[nargs];
                     for (var j = 0; j < nargs; j++)
                         args[j] = GetIdx(Ptr(argsPtr + (ulong)(j * 8)));
@@ -373,13 +521,13 @@ internal static class HlcExtractor
                         return;
                     }
                     t.Name = ReadUtf16(Ptr(payload)) ?? "";
-                    var ncon = (int)_elf.ReadUInt32(payload + 8);
+                    var ncon = (int)ReadUInt32(payload + 8);
                     var conAddr = Ptr(payload + 16);
                     for (var j = 0; j < ncon; j++)
                     {
                         var co = conAddr + (ulong)(j * 40);
                         var cname = ReadUtf16(Ptr(co)) ?? "";
-                        var nparams = (int)_elf.ReadUInt32(co + 8);
+                        var nparams = (int)ReadUInt32(co + 8);
                         var paramsPtr = Ptr(co + 16);
                         var ps = new int[nparams];
                         for (var k = 0; k < nparams; k++)
@@ -396,7 +544,7 @@ internal static class HlcExtractor
                         return;
                     }
                     var faddr = Ptr(payload);
-                    var nf = (int)_elf.ReadUInt32(payload + 8);
+                    var nf = (int)ReadUInt32(payload + 8);
                     for (var j = 0; j < nf; j++)
                     {
                         var fname = ReadUtf16(Ptr(faddr + (ulong)(j * 24))) ?? "";
@@ -532,7 +680,7 @@ internal static class HlcExtractor
             var end = fn.Value + fn.Size;
             for (var pc = fn.Value; pc + 4 <= end; pc += 4)
             {
-                var ins = Arm64Decoder.Decode(_elf.ReadUInt32(pc), pc);
+                var ins = Arm64Decoder.Decode(ReadUInt32(pc), pc);
                 var handled = false;
                 switch (ins.Kind)
                 {
@@ -623,7 +771,7 @@ internal static class HlcExtractor
             var end = fn.Value + fn.Size;
             for (var pc = fn.Value; pc + 4 <= end; pc += 4)
             {
-                var ins = Arm64Decoder.Decode(_elf.ReadUInt32(pc), pc);
+                var ins = Arm64Decoder.Decode(ReadUInt32(pc), pc);
                 var handled = false;
                 ulong? castT = null;
                 switch (ins.Kind)
@@ -709,8 +857,8 @@ internal static class HlcExtractor
         private List<HlcGlobalInfo> DecodeGlobals()
         {
             var roots = DecodeRoots();
-            var globalsSym = _elf.Symbols
-                .Where(s => s.SectionIndex != 0 && s.Value != 0 && s.Name.StartsWith("g$", StringComparison.Ordinal))
+            var globalsSym = _symbols
+                .Where(s => s.PointedSectionIndex != 0 && s.Value != 0 && s.Name.StartsWith("g$", StringComparison.Ordinal))
                 .ToList();
             var gByAddr = new Dictionary<ulong, string>();
             foreach (var s in globalsSym)

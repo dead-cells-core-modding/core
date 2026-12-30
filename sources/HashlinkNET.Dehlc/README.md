@@ -7,10 +7,11 @@ This is the productionized form of the mobile investigation: it reads
 `libnative-lib.so` from the Android build of Dead Cells (3.5.14 tested) and produces a
 bytecode image that DCCM's `HashlinkCompiler` can consume to generate a `GameProxy`.
 
-Pure managed implementation: ELF parsing is done directly and a small hand-written
+Pure managed implementation: ELF segments, sections and dynamic symbols are read through
+[ElfSharp](https://github.com/konrad-kruczynski/elfsharp), and a small hand-written
 AArch64 decoder covers the instruction set emitted by hlc for type/global initialisation
 (`adrp`, `add`, `ldr`/`str`, `stp`/`ldp`, `mov`, `bl`, branches, ...). No native
-disassembler library is required, only `HashlinkNET.Bytecode`.
+disassembler library is required, only `HashlinkNET.Bytecode` and `ElfSharp`.
 
 ## Usage
 
@@ -54,13 +55,15 @@ Options: `-i|--input` (required), `-o|--output` (required), `--normalize-enums`
 | Natives | 486 native entries, split from the function table (Haxe functions are identified by proto/binding references, class-name prefixes and closure naming). `lib`/`name` come from the C symbol `<lib>_<name>` (`hl` → `std`). |
 | Globals | 3,818 globals in original `hl_init_roots` order, typed from `hl_type_obj.global_value` links, `fun$init` enum/interface casts, and name rules; `GlobalValue` is set on 2,491 types. |
 
-Not recovered: function bodies, local registers, constants, debug info. Type indices are
+Not recovered: function bodies, local registers, constants, debug info. Every non-native
+function is emitted with a single `Ret r0` placeholder instruction. Type indices are
 synthetic (the original HLC image has no bytecode type table); function findexes and
 global order are original.
 
 ## How it works
 
-1. Parse ELF program/section headers, `.dynsym` and `.rela.dyn` / `.rela.plt`.
+1. Load the ELF with ElfSharp: program segments, `.text`, `.dynsym` and the
+   `.rela.dyn` / `.rela.plt` RELA sections.
    Symbols `t$...`/`hlt_...` of size >= 32 are `hl_type` descriptors (`kind` at offset 0).
 2. Decode `hl_init_types` and `fun$init` linearly with a tiny register tracker:
    `adrp` pages, GOT loads (resolved through relocations), `add` immediates, `mov`,

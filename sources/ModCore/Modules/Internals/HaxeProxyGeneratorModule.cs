@@ -47,8 +47,14 @@ namespace ModCore.Modules.Internals
             var code = Code = HlCode.FromBytes(data);
             var hlboot = data.ToArray();
 
-            GameInfo.IsMobile = code.Types.Any(x => x is HlTypeWithObj obj && obj.Name.StartsWith("dc.mobile."));
-
+            if(GameInfo.IsMobile)
+            {
+                if(code.FindType("dc.pl.BilibiliSDK") is not null)
+                {
+                    GameInfo.Platform = GameInfo.PlatformKind.MobileBilibili;
+                }
+            }
+ 
             EventSystem.BroadcastEvent<IOnInjectingGameProxyMetadata, IOnInjectingGameProxyMetadata.Data>(
                 new(code, hlboot, proxyCache));
 

@@ -17,7 +17,8 @@ public sealed class HlcExtractionOptions
 /// <summary>
 /// Recovers a metadata-only Hashlink bytecode image from the AArch64 shared library
 /// produced by HL/C (hlc). The returned <see cref="HlCode"/> contains the full type
-/// graph, function and native tables and the global table, but no function bodies.
+/// graph, function and native tables and the global table; every non-native function
+/// carries a single <c>Ret r0</c> placeholder instead of its original body.
 /// Extraction is pure managed code and needs no native disassembler library.
 /// </summary>
 public static class HlcMetadataExtractor
@@ -31,7 +32,7 @@ public static class HlcMetadataExtractor
     /// <exception cref="IOException">The file could not be read.</exception>
     public static HlCode Extract(string binaryPath, HlcExtractionOptions? options = null,
         Action<string>? progress = null)
-        => ExtractCore(ElfImage.Load(binaryPath), options, progress);
+        => ExtractCore(HlcExtractor.Extract(File.ReadAllBytes(binaryPath), progress), options);
 
     /// <summary>Extracts metadata from an in-memory AArch64 ELF shared library.</summary>
     /// <param name="data">The raw ELF image bytes.</param>
@@ -41,7 +42,7 @@ public static class HlcMetadataExtractor
     /// <exception cref="InvalidDataException">The input is not a supported ELF image or lacks the Hashlink tables.</exception>
     public static HlCode Extract(byte[] data, HlcExtractionOptions? options = null,
         Action<string>? progress = null)
-        => ExtractCore(ElfImage.Load(data), options, progress);
+        => ExtractCore(HlcExtractor.Extract(data, progress), options);
 
     /// <summary>Extracts metadata from an AArch64 ELF file and serializes it as a metadata-only HLB (v4) file.</summary>
     /// <param name="binaryPath">Path to the HL/C output.</param>
@@ -61,9 +62,8 @@ public static class HlcMetadataExtractor
         Action<string>? progress = null)
         => Extract(data, options, progress).ToBytes();
 
-    private static HlCode ExtractCore(ElfImage elf, HlcExtractionOptions? options, Action<string>? progress)
+    private static HlCode ExtractCore(HlcMetadata metadata, HlcExtractionOptions? options)
     {
-        var metadata = HlcExtractor.Extract(elf, progress);
         if (options?.NormalizeAnonymousEnums == true)
             metadata.NormalizeAnonymousEnums();
         return metadata.ToHlCode();

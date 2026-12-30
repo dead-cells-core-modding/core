@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HashlinkNET.Bytecode\HashlinkNET.Bytecode.csproj" />
+    <PackageReference Include="ElfSharp" Version="2.17.3" />
   </ItemGroup>
 
 </Project>

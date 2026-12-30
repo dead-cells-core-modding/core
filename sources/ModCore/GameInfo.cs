@@ -26,7 +26,12 @@ namespace ModCore
             /// <summary>
             /// Represents GOG
             /// </summary>
-            GOG
+            GOG,
+
+            /// <summary>
+            /// Represents Mobile Bilibili
+            /// </summary>
+            MobileBilibili
         }
         /// <summary>
         /// Gets the current version number of the game.
@@ -51,7 +56,7 @@ namespace ModCore
         /// <summary>
         /// Gets a value indicating whether the game is running with mobile bytecode.
         /// </summary>
-        public static bool IsMobile { get; internal set; } = false;
+        public static bool IsMobile => OperatingSystem.IsAndroid();
 
         /// <summary>
         /// Gets the computed HLBoot hash value as a byte array.

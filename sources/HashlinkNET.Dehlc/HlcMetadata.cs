@@ -153,7 +153,7 @@ internal sealed class HlcMetadata
         {
             if (nativeIndexes.Contains(f.Index))
                 continue;
-            code.Functions.Add(new HlFunction(f.Index, R(f.Type), [], []));
+            code.Functions.Add(new HlFunction(f.Index, R(f.Type), [], [new HlOpcode(HlOpcodeKind.Ret, 0)]));
             code.FunctionIndexes[f.Index] = code.Functions.Count - 1;
         }
 

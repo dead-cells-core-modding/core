@@ -1,5 +1,6 @@
 using Hashlink.UnsafeUtilities;
 using ModCore.Native;
+using MonoMod.Core.Platforms;
 using System.Reflection;
 using System.Runtime.InteropServices;
 
@@ -30,7 +31,10 @@ namespace Hashlink.Wrapper.Callbacks
 
         public nint RedirectTarget {
             get => precode->value.realTarget == realTarget ? 0 : precode->value.realTarget;
-            set => precode->value.realTarget = value == 0 ? realTarget : value;
+            set {
+                precode->value.realTarget = value == 0 ? realTarget : value;
+                PlatformTriple.Current.System.FlushInstructionCache((nint)precode, (nuint) sizeof(PreCode));
+            }
         }
 
         public Delegate? Target {
@@ -53,6 +57,8 @@ namespace Hashlink.Wrapper.Callbacks
                     precode->value.realTarget = realTarget;
 
                     routerPtr = (nint)precode->value.shellcode;
+
+                    PlatformTriple.Current.System.FlushInstructionCache((nint)precode, (nuint)sizeof(PreCode));
                 }
                 return routerPtr;
             }
