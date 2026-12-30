@@ -21,7 +21,7 @@ Host start
           → Core.Initialize
               LoadCoreModules(Preload)
               IOnCoreModuleInitializing          (Once)
-          → read hlboot.dat
+          → HlbootModule.LoadHlbootData()
           → Native.InitializeGame
               hl_code_read
                   IOnCodeLoading(ref bytes)       (Once)

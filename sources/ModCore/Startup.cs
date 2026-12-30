@@ -2,6 +2,7 @@
 using Microsoft.Win32;
 using ModCore.Events;
 using ModCore.Events.Interfaces;
+using ModCore.Modules.Internals;
 using ModCore.Storage;
 using MonoMod.Utils;
 using Serilog;
@@ -9,7 +10,6 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 
 namespace ModCore
 {
@@ -66,46 +66,10 @@ namespace ModCore
             Core.Initialize();
 
             var logger = Log.Logger.ForContext(typeof(Startup));
-            //Load hlboot.dat
 
             Environment.CurrentDirectory = FolderInfo.GameRoot.FullPath;
 
-            var hlbootPath = Environment.GetEnvironmentVariable("DCCM_HLBOOT_PATH");
-            if (string.IsNullOrEmpty(hlbootPath))
-            {
-                hlbootPath = FolderInfo.GameRoot.GetFilePath("hlboot.dat");
-            }
-
-            ReadOnlySpan<byte> codeData;
-            if (ContextConfig.Config.hlbcOverride == null)
-            {
-                logger.Information("Finding hlboot.dat");
-                if (File.Exists(hlbootPath))
-                {
-                    codeData = File.ReadAllBytes(hlbootPath);
-                }
-                else
-                {
-                    if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-                    {
-                        var exeName = "deadcells_gl.exe";
-                        logger.Information("Loading hlboot.dat from {name}", exeName);
-                        codeData = Native.Native.Current.GetHlbootDataFromExe(FolderInfo.GameRoot.GetFilePath(exeName));
-                        if (codeData.IsEmpty)
-                        {
-                            throw new FileNotFoundException(null, "hlboot.dat");
-                        }
-                    }
-                    else
-                    {
-                        throw new FileNotFoundException(null, "hlboot.dat");
-                    }
-                }
-            }
-            else
-            {
-                codeData = ContextConfig.Config.hlbcOverride.Value.Span;
-            }
+            var codeData = HlbootModule.Instance.LoadHlbootData();
             try
             {
                 logger.Information("Initializing game");

@@ -108,7 +108,7 @@ Loading happens in two stages:
 
 | Stage | Trigger | Typical modules |
 |---|---|---|
-| `Preload` | Inside `Core.Initialize` | `HashlinkVM`, `HashlinkHooks`, `NativeHooks`, `HaxeProxyGeneratorModule`, `ModLoader`, `HlDeferredCallModule`, `HarmonyXModule` |
+| `Preload` | Inside `Core.Initialize` | `HashlinkVM`, `HashlinkHooks`, `NativeHooks`, `HlbootModule`, `HaxeProxyGeneratorModule`, `ModLoader`, `HlDeferredCallModule`, `HarmonyXModule` |
 | `Normal` | Inside `IOnHashlinkVMReady` (`HaxeProxyGeneratorModule`) | `Game`, `GameBootModule`, `GameSaveModule`, `GameCDBModule`, `CDBManager`, `FsPak`, `MenuModule`, etc. |
 
 > Why two stages? `Normal` modules usually depend on `dc.*` types from `GameProxy`, which
@@ -124,6 +124,7 @@ core module slots:
 |---|---|---|
 | `Storage` | -1200 | storage-related |
 | `NativeHook` | -1100 | `NativeHooks` |
+| `Hlboot` | -1010 | `HlbootModule` |
 | `HashlinkVM` | -1000 | `HashlinkVM` |
 | `PlatformUtils` | -990 | platform utilities |
 | `HashlinkHook` | -980 | `HashlinkHooks` |
