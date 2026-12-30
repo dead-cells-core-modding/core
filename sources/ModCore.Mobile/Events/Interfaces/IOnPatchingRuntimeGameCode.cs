@@ -8,7 +8,7 @@ namespace ModCore.Mobile.Events.Interfaces
     /// Handlers may patch the loaded native code in place.
     /// </summary>
     [Event(true)]
-    public interface IOnPatchingRuntimeGameCode
+    internal interface IOnPatchingRuntimeGameCode
     {
         /// <summary>
         /// Describes the loaded game code available for runtime patching.

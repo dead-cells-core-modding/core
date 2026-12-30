@@ -8,7 +8,7 @@ namespace ModCore.Mobile.Events.Interfaces
     /// and fill the <see cref="GameCodeInfo"/>; the filled info is cached for subsequent launches.
     /// </summary>
     [Event(true)]
-    public interface IOnProcessingGameCode
+    internal interface IOnProcessingGameCode
     {
         /// <summary>
         /// Describes the game code being processed and the info to fill.
