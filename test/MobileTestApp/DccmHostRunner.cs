@@ -113,7 +113,7 @@ namespace DccmMobileTestApp
             Environment.SetEnvironmentVariable("DCCM_OverridePath_CORE_LOGS", logsDir);
             Environment.SetEnvironmentVariable("DCCM_DISABLE_CORE_MODULES",
                 startGame
-                    ? "ModCore.Desktop.Modules.GameStartup"
+                    ? "ModCore.Desktop.Modules.GameStartup;ModCore.Modules.CDBManager;ModCore.Modules.FsPak;ModCore.Modules.Game;ModCore.Modules.GetText;ModCore.Modules.MenuModule;ModCore.Modules.SaveManager;ModCore.Modules.Internals.AtlasRefresherModule;ModCore.Modules.Internals.HxbitModule;ModCore.Modules.Internals.Game.GameAchievementsModule;ModCore.Modules.Internals.Game.GameBootModule;ModCore.Modules.Internals.Game.GameCDBModule;ModCore.Modules.Internals.Game.GameMiscModule;ModCore.Modules.Internals.Game.GameSaveModule;ModCore.Modules.Internals.Game.GameSplashModule"
                     : "ModCore.Desktop.Modules.GameStartup;ModCore.Mobile.Modules.GameStartup");
             LogLine($"startGame={startGame}");
 
