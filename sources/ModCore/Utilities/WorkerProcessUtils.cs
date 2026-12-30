@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ModCore.Modules;
 
 namespace ModCore.Utilities
 {
@@ -8,7 +9,8 @@ namespace ModCore.Utilities
     /// </summary>
     /// <remarks>WorkerProcessUtils enables launching worker processes with configurable startup parameters,
     /// allowing execution of static methods in designated types. The utilities facilitate inter-process coordination by
-    /// passing configuration through environment variables. All methods are static and thread-safe.</remarks>
+    /// passing configuration through environment variables. All methods are static and thread-safe.
+    /// Worker process utilities are disabled on mobile platforms.</remarks>
     public static class WorkerProcessUtils
     {
         /// <summary>
@@ -61,6 +63,11 @@ namespace ModCore.Utilities
             if (ContextConfig.Config.disableWorkerProcessUtils)
             {
                 throw new InvalidOperationException("Worker process utilities are disabled by configuration.");
+            }
+
+            if ((Core.CurrentPlatformOS & CoreModuleAttribute.SupportOSKind.Android) != 0)
+            {
+                throw new InvalidOperationException("Worker process utilities are disabled on mobile platforms.");
             }
 
             startInfo ??= new();
