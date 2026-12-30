@@ -58,7 +58,8 @@ the platform-specific hooks:
 3. `IOnHashlinkVMReady` → `HlbootMobileModule` writes and loads
    `hlc_patch/patch_gamecode.so`, resolves its load base, and broadcasts
    `IOnPatchingRuntimeGameCode`.
-4. After VM-ready modules, `IOnStartGame` runs the game entry point.
+4. `IOnStartGame` runs desktop or mobile `GameStartup`. Desktop invokes the Haxe entry
+   closure; mobile invokes the HLC game code's `hl_entry_point`.
 
 `HlbootMobileModule` is the mobile counterpart of the desktop `HlbootModule`. Desktop
 uses `hlboot.dat` or the bytecode embedded in the game executable; Android uses the
@@ -80,9 +81,19 @@ game code has been loaded. It applies permanent native detours through the
 - All non-native function pointers are copied from the game code's
   `hl_functions_ptrs` into `hl_module->functions_ptrs`, so the metadata module calls
   the actual HL/C-compiled game functions.
+- The game code's `hl_type` GOT slots are repointed to the new metadata `hl_code`'s
+  `hl_type*` values, and the old game-code type bodies are overwritten with the new
+  `hl_type` contents. The game-code `hl_init_types` is detoured so these type writes
+  are re-applied immediately after `hl_init_types` finishes; the trampoline calls the
+  original `hl_init_types` first and never restores the detour.
 
 Native hooks run before the `hl_*` hook pass, so entries in the native table keep their
 resolved native pointer instead of being replaced by the generic `libhl` export.
+
+The mobile `GameStartup` (`ModCore.Mobile.Modules.GameStartup`) calls the loaded game
+code's `hl_entry_point` directly. HLC's `fun$init` performs the pre-main global
+initialization and the normal HLC path continues into the game main. The desktop
+`GameStartup` remains in `ModCore.Desktop`.
 
 ## 4. Native packaging and host requirements
 
@@ -97,4 +108,4 @@ resolved native pointer instead of being replaced by the generic `libhl` export.
 The manual test host is `test/MobileTestApp`. It directly references `ModCore` /
 `ModCore.Mobile` and calls `Startup.StartGame()`, uses the prebuilt Android native
 output, and takes its game-code `.so` from `mobile_native/`. It disables
-`ModCore.Modules.GameStartup` so the run ends after the loading stage.
+`ModCore.Mobile.Modules.GameStartup` so the run ends after the loading stage.

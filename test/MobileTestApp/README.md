@@ -2,7 +2,7 @@
 
 An Android arm64 host application for manually testing the DCCM mobile loading flow on a real device.
 
-The app directly references `ModCore` / `ModCore.Mobile` and calls `Startup.StartGame()`. DCCM native libraries are prebuilt and packaged into the APK. The flow is stopped after loading by disabling the `ModCore.Modules.GameStartup` core module, so the empty host app does not try to enter the game entry point.
+The app directly references `ModCore` / `ModCore.Mobile` and calls `Startup.StartGame()`. DCCM native libraries are prebuilt and packaged into the APK. The flow is stopped after loading by disabling the `ModCore.Mobile.Modules.GameStartup` core module, so the empty host app does not try to enter the game entry point.
 
 ## Requirements
 
@@ -75,6 +75,15 @@ DCCM's log is written to the app's external files directory:
 ```
 
 It should contain the `Core.Version` / core module loading lines, `HlbootMobileModule` game-code patching and metadata generation, Haxe proxy generation and loading, and `ModCore.Startup Starting game`. The test disables `GameStartup` before calling `Startup.StartGame()`, so the final `IOnStartGame` event has no game-entry receiver and the call returns `0`.
+
+To let the mobile `GameStartup` call the HLC `hl_entry_point` after the runtime patch, launch with:
+
+```powershell
+adb shell am start -n dev.dccm.mobiletest/crc6460de1def1bd676ed.MainActivity --ez dccm_start_game true
+```
+
+The default launch keeps both desktop and mobile `GameStartup` modules disabled for the
+load-only test.
 
 ## Native and Java assets
 

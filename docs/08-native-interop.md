@@ -218,7 +218,9 @@ Consumers:
 - `HashlinkThread`: `IOnBeforeGCMark` → fix stack top; dead-thread cleanup.
 - `HashlinkObjManager`: `IOnBeforeGC` / `IOnAfterGC` → enter and leave the GC lock;
   `IOnGCSearchRoot` → fill managed roots.
-- `Startup` / `GameStartup`: `IOnStartGame` → invoke the Haxe entry closure.
+- `Startup` / desktop `GameStartup`: `IOnStartGame` → invoke the Haxe entry closure.
+- Mobile `GameStartup`: `IOnStartGame` → invoke the HLC `hl_entry_point` after the
+  runtime game-code hooks are installed.
 
 ## 5. Native Hooks Revisited
 

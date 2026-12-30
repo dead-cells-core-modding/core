@@ -1,32 +1,21 @@
-
-using dc;
-using dc.haxe;
-using dc.hxd;
-using dc.hxd.res;
-using dc.libs.heaps.slib;
-using dc.pr;
-using dc.ui;
+using Hashlink;
 using Hashlink.Marshaling;
-using Hashlink.Proxy.Clousre;
-using HaxeProxy.Runtime;
 using ModCore.Events.Interfaces.VM;
+using ModCore.Modules;
 
-namespace ModCore.Modules
+namespace ModCore.Mobile.Modules
 {
-    [CoreModule(CoreModuleAttribute.CoreModuleKind.Normal | CoreModuleAttribute.CoreModuleKind.Important)]
+    [CoreModule(CoreModuleAttribute.CoreModuleKind.Normal | CoreModuleAttribute.CoreModuleKind.Important,
+        SupportOSKind.Android)]
     internal unsafe class GameStartup : CoreModule<GameStartup>, IOnStartGame
     {
         private void StartGame()
         {
             HashlinkMarshal.EnsureThreadRegistered();
 
-            var entry = (HashlinkClosure)HashlinkMarshal.ConvertHashlinkObject(
-                    &HashlinkVM.Instance.Context->c
-                    )!;
-            hl_blocking(true);
-
-            var action = entry.CreateDelegate<Action>();
-            action();
+            var entry = GameCodeRuntimePatchModule.Instance.GetGameCodeSymbol("hl_entry_point");
+            HashlinkNative.hl_blocking(true);
+            ((delegate* unmanaged[Cdecl]<void>)entry)();
         }
 
         void IOnStartGame.OnStartGame( nint context )

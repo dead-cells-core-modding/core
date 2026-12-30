@@ -55,7 +55,12 @@ namespace DccmMobileTestApp
             // Keep the device logs accessible to adb and stop after the loading flow, before
             // GameStartup would invoke the game entry point in this empty host app.
             Environment.SetEnvironmentVariable("DCCM_OverridePath_CORE_LOGS", logsDir);
-            Environment.SetEnvironmentVariable("DCCM_DISABLE_CORE_MODULES", "ModCore.Modules.GameStartup");
+            var startGame = Intent?.GetBooleanExtra("dccm_start_game", false) == true;
+            Environment.SetEnvironmentVariable("DCCM_DISABLE_CORE_MODULES",
+                startGame
+                    ? "ModCore.Desktop.Modules.GameStartup"
+                    : "ModCore.Desktop.Modules.GameStartup;ModCore.Mobile.Modules.GameStartup");
+            LogLine($"startGame={startGame}");
 
             var nativeRoot = Path.Combine(AppContext.BaseDirectory, "core", "native", "android-arm64");
             Directory.CreateDirectory(nativeRoot);
