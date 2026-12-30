@@ -80,7 +80,7 @@ It should contain the `Core.Version` / core module loading lines, `HlbootMobileM
 To let the mobile `GameStartup` call the HLC `hl_entry_point` after the runtime patch, launch with:
 
 ```powershell
-adb shell am start -n dev.dccm.mobiletest/crc6460de1def1bd676ed.MainActivity --ez dccm_start_game true
+adb shell am start -n dev.dccm.mobiletest/org.dccm.mobiletest.DccmSdlActivity --ez dccm_start_game true
 ```
 
 The default launch keeps both desktop and mobile `GameStartup` modules disabled for the
@@ -94,12 +94,13 @@ load-only test.
 - `org/haxe/HashLinkActivity.java` is a minimal JNI bridge for the empty host. The
   `org/libsdl/app` Java files are the official SDL 3.5.2 sources from
   `SDL3-3.5.2.aar` (`classes-sources.jar`), not hand-written stubs. They are compiled
-  with `Bind=false`. The host calls `SDL.setupJNI`, `SDL.initialize` and
-  `SDL.setContext` before starting DCCM.
-- The test host's Activity is a C# `Activity`, so no official `SDLActivity` instance
-  exists yet and no `SDLSurface` is attached. Full SDL window creation therefore needs
-  the host to use `SDLActivity` or an `SDLActivity` subclass (or an equivalent surface
-  lifecycle).
+  with `Bind=false`.
+- The launcher is the Java `DccmSdlActivity extends SDLActivity`. It owns the official
+  `SDLSurface` and keeps the SDL thread alive. `DccmHostService` runs the C# DCCM startup
+  in the same process. `dccm_start_game` is forwarded from the launcher intent to the
+  service.
+- When `dccm_start_game` is true, the current startup diagnosis temporarily sets
+  `DCCM_MOBILE_SKIP_DLC_REVOCATION=1` to bypass the missing-save exception.
 
 ## Original game APK requirements
 

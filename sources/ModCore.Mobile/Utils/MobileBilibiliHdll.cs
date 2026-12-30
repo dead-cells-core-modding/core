@@ -19,6 +19,7 @@ namespace ModCore.Mobile.Utils
         {
             authCallback = callback;
             Logger.Information("Temporary Bilibili SDK init succeeded");
+            HaxeClosureInvoker.InvokeAuthSuccess(callback);
             return 1;
         }
 
@@ -39,12 +40,14 @@ namespace ModCore.Mobile.Utils
         public static void Login()
         {
             Logger.Information("Temporary Bilibili SDK login accepted");
+            HaxeClosureInvoker.InvokeAuthSuccess(authCallback);
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)], EntryPoint = "delete_account")]
         public static void DeleteAccount( nint callback )
         {
             asyncCallback = callback;
+            HaxeClosureInvoker.InvokeAsyncSuccess(callback);
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)], EntryPoint = "is_game_owner")]
@@ -57,6 +60,7 @@ namespace ModCore.Mobile.Utils
         public static void PurchaseGame( int flag, nint callback )
         {
             asyncCallback = callback;
+            HaxeClosureInvoker.InvokeAsyncSuccess(callback);
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)], EntryPoint = "create_role")]
@@ -68,12 +72,14 @@ namespace ModCore.Mobile.Utils
         public static void ShowPrivacyPolicy( nint callback )
         {
             asyncCallback = callback;
+            HaxeClosureInvoker.InvokeAsyncSuccess(callback);
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)], EntryPoint = "show_user_agreement")]
         public static void ShowUserAgreement( nint callback )
         {
             asyncCallback = callback;
+            HaxeClosureInvoker.InvokeAsyncSuccess(callback);
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)], EntryPoint = "add_product")]
@@ -85,12 +91,14 @@ namespace ModCore.Mobile.Utils
         public static void RestorePurchases( nint callback )
         {
             asyncCallback = callback;
+            HaxeClosureInvoker.InvokeAsyncSuccess(callback);
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)], EntryPoint = "purchase_dlc")]
         public static void PurchaseDlc( nint product, nint callback )
         {
             asyncCallback = callback;
+            HaxeClosureInvoker.InvokeAsyncSuccess(callback);
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)], EntryPoint = "is_dlc_owner")]
@@ -103,6 +111,7 @@ namespace ModCore.Mobile.Utils
         public static void OpenCloudManager( nint product, nint callback )
         {
             asyncCallback = callback;
+            HaxeClosureInvoker.InvokeAsyncSuccess(callback);
         }
     }
 }

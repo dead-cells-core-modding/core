@@ -135,8 +135,16 @@ initialization and the normal HLC path continues into the game main. The desktop
 - `util` and `userprefs`: renderer/platform helpers and in-memory preference storage.
 - `bilibili`: temporary startup behavior. `init` and `login` report success,
   `is_sdk_init`, `is_game_owner` and `is_dlc_owner` return true, and the other calls
-  are accepted without starting a real payment or account flow. The Android SDK
-  callbacks are not forwarded while this temporary mode is active.
+  are accepted without starting a real payment or account flow. The registered Haxe
+  auth/async closures are invoked with success results through `HaxeClosureInvoker`.
+- `std.regexp_new_options`: a managed wrapper sanitizes malformed Haxe option strings
+  before forwarding to the bundled libhl, avoiding a locale-parsing crash while the
+  HLC string bridge is being stabilized.
+
+For the temporary startup diagnosis, `DccmHostRunner` sets
+`DCCM_MOBILE_SKIP_DLC_REVOCATION=1` when `startGame` is enabled. This bypasses the
+missing-save exception in `tool_DLC_loadRevocation` and must be removed once the save
+exception path is fixed.
 
 ## 4. Native packaging and host requirements
 
@@ -146,17 +154,11 @@ initialization and the normal HLC path continues into the game main. The desktop
   `<CurrentNativeRoot>` before startup.
 - An empty Android host app needs `org.haxe.HashLinkActivity` for JNI and the SDL3
   Java classes because `libhl.so` and `libSDL3.so` call into their Java classes during
-  `JNI_OnLoad`. `test/MobileTestApp` now uses the official SDL 3.5.2 Java sources from
-  `SDL3-3.5.2.aar` (`classes-sources.jar`), not handwritten SDL stubs; the host calls
-  `SDL.setupJNI`, `SDL.initialize` and `SDL.setContext` before starting DCCM. The real
-  game already contains these classes.
-
-The empty test host still does not create an `SDLSurface` because its launcher is a
-C# `Activity`, not an `SDLActivity` instance. `SDL_CreateWindow` therefore reaches the
-empty surface path and crashes at window creation; a full host must use `SDLActivity`
-or an `SDLActivity` subclass as its Activity (or provide an equivalent Java surface
-lifecycle). This is a host-integration limitation, separate from the managed game-code
-and hdll layer.
+  `JNI_OnLoad`. `test/MobileTestApp` uses the official SDL 3.5.2 Java sources from
+  `SDL3-3.5.2.aar` (`classes-sources.jar`), not handwritten SDL stubs.
+- The test host launches a Java `org.dccm.mobiletest.DccmSdlActivity` subclass of
+  `SDLActivity`. It keeps SDL's `SDLSurface` and SDL thread alive, while the DCCM
+  runtime is started by the C# `DccmHostService` in the same process.
 
 The manual test host is `test/MobileTestApp`. It directly references `ModCore` /
 `ModCore.Mobile` and calls `Startup.StartGame()`, uses the prebuilt Android native
@@ -164,4 +166,5 @@ output, locates the installed original game APK through `PackageManager`, unpack
 with `AlphaOmega.ApkReader`, and passes the extracted paths through the environment
 variables above. The APK contains no game-code library. The test host declares
 `MANAGE_EXTERNAL_STORAGE` and package-visibility queries. It disables
-`ModCore.Mobile.Modules.GameStartup` so the run ends after the loading stage.
+`ModCore.Mobile.Modules.GameStartup` when `dccm_start_game` is not set, so the default
+run ends after the loading stage.

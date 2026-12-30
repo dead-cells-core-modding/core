@@ -1,54 +1,20 @@
-using Android.App;
+using Android.Content;
 using Android.Util;
 using ModCore;
 
-[assembly: UsesPermission("android.permission.MANAGE_EXTERNAL_STORAGE")]
+[assembly: Android.App.UsesPermission("android.permission.MANAGE_EXTERNAL_STORAGE")]
 
 namespace DccmMobileTestApp
 {
-    [Activity(Label = "DCCM Mobile Test", MainLauncher = true)]
-    public class MainActivity : Activity
+    internal static class DccmHostRunner
     {
-        private const string Tag = "DccmMobileTest";
-        private static int started;
+        public const string Tag = "DccmMobileTest";
 
-        protected override void OnCreate(Bundle? savedInstanceState)
-        {
-            base.OnCreate(savedInstanceState);
-            if (Interlocked.Exchange(ref started, 1) != 0)
-            {
-                return;
-            }
-            InitializeSdlJava();
-            new Thread(Run).Start();
-        }
-
-        private void InitializeSdlJava()
+        public static void Run( Context context, bool startGame )
         {
             try
             {
-                Java.Lang.JavaSystem.LoadLibrary("SDL3");
-                var sdlClass = Java.Lang.Class.ForName("org.libsdl.app.SDL");
-                var setup = sdlClass.GetMethod("setupJNI", new Java.Lang.Class[0]);
-                setup.Invoke(null, new Java.Lang.Object[0]);
-                var initialize = sdlClass.GetMethod("initialize", new Java.Lang.Class[0]);
-                initialize.Invoke(null, new Java.Lang.Object[0]);
-                var activityClass = Java.Lang.Class.ForName("android.app.Activity");
-                var setContext = sdlClass.GetMethod("setContext", new[] { activityClass });
-                setContext.Invoke(null, new Java.Lang.Object[] { this });
-                Log.Info(Tag, "sdl.javaInit=ok");
-            }
-            catch (Exception ex)
-            {
-                Log.Info(Tag, "sdl.javaInit=FAIL " + ex);
-            }
-        }
-
-        private void Run()
-        {
-            try
-            {
-                RunCore();
+                RunCore(context, startGame);
             }
             catch (Exception ex)
             {
@@ -56,19 +22,22 @@ namespace DccmMobileTestApp
             }
         }
 
-        private static void LogLine(string text) => Log.Info(Tag, "mobiletest." + text);
-
-        private static (string Apk, string? Version)? FindOriginalGameApk()
+        private static void LogLine( string text )
         {
-            var pm = Application.Context.PackageManager;
+            Log.Info(Tag, "mobiletest." + text);
+        }
+
+        private static (string Apk, string? Version)? FindOriginalGameApk( Context context )
+        {
+            var pm = context.PackageManager;
             if (pm == null)
             {
                 return null;
             }
 
             var packages = new HashSet<string>(StringComparer.Ordinal);
-            var intent = new Android.Content.Intent(Android.Content.Intent.ActionMain);
-            intent.AddCategory(Android.Content.Intent.CategoryLauncher);
+            var intent = new Intent(Intent.ActionMain);
+            intent.AddCategory(Intent.CategoryLauncher);
             var activities = pm.QueryIntentActivities(intent, 0);
             if (activities != null)
             {
@@ -121,17 +90,17 @@ namespace DccmMobileTestApp
             return null;
         }
 
-        private void CopyAsset(string assetName, string destination)
+        private static void CopyAsset( Context context, string assetName, string destination )
         {
-            using var input = Assets!.Open(assetName);
+            using var input = context.Assets!.Open(assetName);
             using var output = File.Create(destination);
             input.CopyTo(output);
         }
 
-        private void RunCore()
+        private static void RunCore( Context context, bool startGame )
         {
-            var filesDir = FilesDir!.AbsolutePath;
-            var externalFiles = GetExternalFilesDir(null)?.AbsolutePath ?? filesDir;
+            var filesDir = context.FilesDir!.AbsolutePath;
+            var externalFiles = context.GetExternalFilesDir(null)?.AbsolutePath ?? filesDir;
             var logsDir = Path.Combine(externalFiles, "logs");
             Directory.CreateDirectory(logsDir);
 
@@ -140,32 +109,36 @@ namespace DccmMobileTestApp
             LogLine($"externalFiles={externalFiles}");
             LogLine($"externalStorageManager={OperatingSystem.IsAndroidVersionAtLeast(30) && Android.OS.Environment.IsExternalStorageManager}");
 
-            // Keep the device logs accessible to adb and stop after the loading flow, before
-            // GameStartup would invoke the game entry point in this empty host app.
+            // Keep the device logs accessible to adb and optionally stop after the loading flow.
             Environment.SetEnvironmentVariable("DCCM_OverridePath_CORE_LOGS", logsDir);
-            var startGame = Intent?.GetBooleanExtra("dccm_start_game", false) == true;
             Environment.SetEnvironmentVariable("DCCM_DISABLE_CORE_MODULES",
                 startGame
                     ? "ModCore.Desktop.Modules.GameStartup"
                     : "ModCore.Desktop.Modules.GameStartup;ModCore.Mobile.Modules.GameStartup");
             LogLine($"startGame={startGame}");
+            if (Environment.GetEnvironmentVariable("DCCM_MOBILE_SKIP_DLC_REVOCATION") == null &&
+                startGame)
+            {
+                // Diagnostic startup test until the missing-save exception path is fixed.
+                Environment.SetEnvironmentVariable("DCCM_MOBILE_SKIP_DLC_REVOCATION", "1");
+            }
 
             var nativeRoot = Path.Combine(AppContext.BaseDirectory, "core", "native", "android-arm64");
             Directory.CreateDirectory(nativeRoot);
-            CopyAsset("dccm/nativemembers.json", Path.Combine(nativeRoot, "nativemembers.json"));
+            CopyAsset(context, "dccm/nativemembers.json", Path.Combine(nativeRoot, "nativemembers.json"));
 
-            var assetNames = Assets!.List("dccm") ?? [];
+            var assetNames = context.Assets!.List("dccm") ?? [];
             foreach (var assetName in assetNames)
             {
                 if (assetName.EndsWith(".hdll", StringComparison.OrdinalIgnoreCase))
                 {
-                    CopyAsset("dccm/" + assetName, Path.Combine(nativeRoot, assetName));
+                    CopyAsset(context, "dccm/" + assetName, Path.Combine(nativeRoot, assetName));
                 }
             }
 
             LogLine($"nativeRoot={nativeRoot}");
 
-            var gameApk = FindOriginalGameApk();
+            var gameApk = FindOriginalGameApk(context);
             if (gameApk != null)
             {
                 Environment.SetEnvironmentVariable("DCCM_ANDROID_GAME_APK", gameApk.Value.Apk);

@@ -22,6 +22,7 @@ namespace ModCore.Mobile.Modules
             resolver.RegisterType("android", typeof(MobileAndroidHdll));
             resolver.RegisterType("util", typeof(MobileUtilHdll));
             resolver.RegisterType("userprefs", typeof(MobileUserPrefsHdll));
+            resolver.RegisterType("std", typeof(MobileRegexpHdll));
         }
     }
 }
