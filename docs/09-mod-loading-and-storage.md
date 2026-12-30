@@ -141,7 +141,7 @@ Behavior:
 
 `CoreConfig` fields include `GeneratePseudocodeAssembly`, `AllowCloseConsole`,
 `UseGameCDBManager`, `AllowLockCursor`, `EnableGoldberg`, `AutoRefreshFxAtlas`,
-`SkipLogoSplash`, `EnableMesaD3D12`, `UseOldSFX`, etc.
+`SkipLogoSplash`, `EnableMesaD3D12`, etc.
 
 ## 6. Modded Save Data (`SaveData<T>`)
 

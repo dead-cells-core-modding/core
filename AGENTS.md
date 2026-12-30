@@ -94,7 +94,7 @@ Modules implement event interfaces (e.g., `IOnGameInit`, `IOnFrameUpdate`, `IOnB
 | `Events/Interfaces/Mods/` | Mod discovery/registration events |
 | `Events/Interfaces/VM/` | Hashlink VM and native resolution events |
 | `Modules/` | Core framework services (`Game`, `GameStartup`, `HashlinkHooks`, `HashlinkVM`, `CDBManager`, `SaveManager`, `StorageManager`, `MenuModule`, `FsPak`, `GetText`, `NativeHooks`) plus `CoreModule<T>`, `CoreModuleAttribute`, and `ModulePriorities` |
-| `Modules/Internals/` | Internal modules (`HaxeProxyGeneratorModule`, `HxbitModule`, `HarmonyXModule`, `NativeModuleResolverModule`, `SFXModule`, `LegacySFXModule`, `AtlasRefresherModule`, `HlDeferredCallModule`), with subfolders `Game/` (boot, CDB, save, splash, achievements, misc), `Mods/` (`ModLoader`, `DefaultModLoader`, `SideResModLoader`), and `Fix/` |
+| `Modules/Internals/` | Internal modules (`HaxeProxyGeneratorModule`, `HxbitModule`, `HarmonyXModule`, `NativeModuleResolverModule`, `SFXModule`, `AtlasRefresherModule`, `HlDeferredCallModule`), with subfolders `Game/` (boot, CDB, save, splash, achievements, misc), `Mods/` (`ModLoader`, `DefaultModLoader`, `SideResModLoader`), and `Fix/` |
 | `Modules/Platforms/` | Platform-specific core modules (`SteamPlatformModule`) |
 | `Hooks/` | `HashlinkHookManager`, `HashlinkFunctionPatcher`, `HookOrigClosure` — dynamic IL adapters for game hooks |
 | `Mixin/` | Bytecode Mixin API (`HlMixin`, `HlPatchAttribute`, `HlInjectAttribute`, `HlOverwriteAttribute`, `HlReturnAttribute`, `HlInjectionPoint`, deferred calls) |

@@ -59,14 +59,6 @@ msgid ""
 "Use D3D12 as the rendering backend to avoid certain issues caused by OpenGL"
 msgstr "使用 D3D12 作为渲染后端以避免 OpenGL 造成的一些问题"
 
-#: Modules/MenuModule.cs:140
-msgid "Using legacy game audio effects"
-msgstr "使用旧版游戏音频效果"
-
-#: Modules/MenuModule.cs:141
-msgid "Takes effect after restarting the game"
-msgstr "重启游戏后生效"
-
 #: Modules/MenuModule.cs:148
 msgid "Skip the splash logo"
 msgstr "跳过启动画面中的徽标"

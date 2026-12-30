@@ -119,14 +119,6 @@ namespace ModCore.Modules
 
                     }, Ref<int>.In(5), flow);
 
-                options.AddToggleWidget(GetString("Using legacy game audio effects"),
-                    GetString("Takes effect after restarting the game"), () =>
-                    {
-                        Core.Config.Value.UseOldSFX = !Core.Config.Value.UseOldSFX;
-                        Core.Config.Save();
-                        return Core.Config.Value.UseOldSFX;
-                    }, Ref<bool>.In(Core.Config.Value.UseOldSFX), flow);
-
                 options.AddToggleWidget(GetString("Skip the splash logo"),
                     GetString(""), () =>
                     {

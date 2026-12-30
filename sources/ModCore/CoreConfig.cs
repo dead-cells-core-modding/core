@@ -19,6 +19,5 @@ namespace ModCore
         public bool AutoRefreshFxAtlas { get; set; } = true;
         public bool SkipLogoSplash { get; set; } = false;
         public bool DontStartAsDeadCells { get; set; } = false;
-        public bool UseOldSFX { get; set; } = true;
     }
 }

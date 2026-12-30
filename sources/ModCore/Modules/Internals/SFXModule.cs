@@ -23,12 +23,6 @@ stereo-encoding = basic
             File.WriteAllText(alsoftini, ALSOFT_INI_CONTENT);
 
             Environment.SetEnvironmentVariable("ALSOFT_CONF", alsoftini);
-
-
-            if (Core.Config.Value.UseOldSFX)
-            {
-                new LegacySFXModule().Init();
-            }
         }
     }
 }
