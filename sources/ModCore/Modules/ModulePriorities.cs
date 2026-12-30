@@ -8,7 +8,7 @@ namespace ModCore.Modules
 
         public const int HashlinkVM = -1000;
 
-        public const int Hlboot = -1010;
+        public const int Hlboot = 10000;
 
         public const int PlatformUtils = -990;
 

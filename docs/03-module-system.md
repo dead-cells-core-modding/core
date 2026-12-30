@@ -124,13 +124,13 @@ core module slots:
 |---|---|---|
 | `Storage` | -1200 | storage-related |
 | `NativeHook` | -1100 | `NativeHooks` |
-| `Hlboot` | -1010 | `HlbootModule` |
 | `HashlinkVM` | -1000 | `HashlinkVM` |
 | `PlatformUtils` | -990 | platform utilities |
 | `HashlinkHook` | -980 | `HashlinkHooks` |
 | `Game` | -100 | `Game` |
 | `NativeModuleResolver` | -100 | `NativeModuleResolverModule` |
 | `ModLoader` | -50 | `ModLoader` |
+| `Hlboot` | 10000 | `HlbootModule` (default `IOnFindingHlboot` handler) |
 
 Note `HarmonyXModule` returns `-999999` directly, ensuring its Harmony patcher resolver is
 registered as early as possible.

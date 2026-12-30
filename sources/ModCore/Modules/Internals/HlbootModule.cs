@@ -1,25 +1,19 @@
 using ModCore.Events;
 using ModCore.Events.Interfaces.VM;
 using ModCore.Storage;
-using System.Runtime.InteropServices;
 
 namespace ModCore.Modules.Internals
 {
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important)]
-    internal class HlbootModule : CoreModule<HlbootModule>
+    internal class HlbootModule : CoreModule<HlbootModule>, IOnFindingHlboot
     {
         public override int Priority => ModulePriorities.Hlboot;
 
-        /// <summary>
-        /// Reads the hlboot bytecode from the configured override, the hlboot path, or the game executable.
-        /// </summary>
-        /// <returns>The raw hlboot bytecode.</returns>
-        /// <exception cref="FileNotFoundException">The hlboot bytecode could not be found.</exception>
-        public ReadOnlySpan<byte> LoadHlbootData()
+        EventResult<ReadOnlyMemory<byte>> IOnFindingHlboot.OnFindingHlboot()
         {
             if (ContextConfig.Config.hlbcOverride != null)
             {
-                return ContextConfig.Config.hlbcOverride.Value.Span;
+                return new EventResult<ReadOnlyMemory<byte>>(ContextConfig.Config.hlbcOverride.Value);
             }
 
             var hlbootPath = Environment.GetEnvironmentVariable("DCCM_HLBOOT_PATH");
@@ -28,16 +22,10 @@ namespace ModCore.Modules.Internals
                 hlbootPath = FolderInfo.GameRoot.GetFilePath("hlboot.dat");
             }
 
-            var result = EventSystem.BroadcastEvent<IOnFindingHlboot, int, ReadOnlyMemory<byte>>(0);
-            if (result.HasValue)
-            {
-                return result.Value.Span;
-            }
-
             Logger.Information("Finding hlboot.dat");
             if (File.Exists(hlbootPath))
             {
-                return File.ReadAllBytes(hlbootPath);
+                return new EventResult<ReadOnlyMemory<byte>>(File.ReadAllBytes(hlbootPath));
             }
 
             if (GameInfo.IsDesktop)
@@ -49,15 +37,11 @@ namespace ModCore.Modules.Internals
                     var data = Native.Native.Current.GetHlbootDataFromExe(FolderInfo.GameRoot.GetFilePath(exeName));
                     if (!data.IsEmpty)
                     {
-                        return data;
+                        return new EventResult<ReadOnlyMemory<byte>>(data.ToArray());
                     }
                 }
             }
-            else
-            {
-                //
-            }
-            throw new FileNotFoundException(null, "hlboot.dat");
+            return default;
         }
     }
 }

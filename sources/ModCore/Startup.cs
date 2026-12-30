@@ -2,7 +2,7 @@
 using Microsoft.Win32;
 using ModCore.Events;
 using ModCore.Events.Interfaces;
-using ModCore.Modules.Internals;
+using ModCore.Events.Interfaces.VM;
 using ModCore.Storage;
 using MonoMod.Utils;
 using Serilog;
@@ -69,7 +69,12 @@ namespace ModCore
 
             Environment.CurrentDirectory = FolderInfo.GameRoot.FullPath;
 
-            var codeData = HlbootModule.Instance.LoadHlbootData();
+            var hlboot = EventSystem.BroadcastEvent<IOnFindingHlboot, int, ReadOnlyMemory<byte>>(0);
+            if (!hlboot.HasValue)
+            {
+                throw new FileNotFoundException(null, "hlboot.dat");
+            }
+            var codeData = hlboot.Value.Span;
             try
             {
                 logger.Information("Initializing game");
