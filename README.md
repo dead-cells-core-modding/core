@@ -82,7 +82,7 @@ Move-Item -Path ./SDL3-3.4.18 -Destination ./sdl -Force
 
 # Individual targets
 .\build.ps1 --target=GenerateGameProxy   # Generate GameProxy from hlboots/desktop and hlboots/mobile
-.\build.ps1 --target=GenerateMobileHlboot # Convert mobile_native/*.so to hlboots/mobile/*.dat
+.\build.ps1 --target=GenerateMobileHlboot # Extract metadata from mobile_native/*.so (game-code input)
 .\build.ps1 --target=BuildNative          # Native runtime
 .\build.ps1 --target=BuildCore            # Managed core
 .\build.ps1 --target=BuildShell           # Desktop shells and launcher
@@ -93,6 +93,12 @@ Move-Item -Path ./SDL3-3.4.18 -Destination ./sdl -Force
 .\build.ps1 --target=BuildCore --target=BuildMDK --target=BuildAssets --configuration Release
 
 ```
+
+For the Android mobile path, supply the game's HL/C `libnative-lib.so` under
+`mobile_native/<name>.so` (for example `mobile_native/bilibili_3.5.17.so`). This directory
+is the external game-code input and is not committed; it is converted to metadata hlboots
+under `hlboots/mobile/` and is also the game code loaded by the Android runtime. See
+[docs/12-mobile.md](docs/12-mobile.md).
 
 > ⚠️ Before running BuildAssets, the MDK must be installed. See the step below.
 

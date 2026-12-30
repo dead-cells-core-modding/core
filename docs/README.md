@@ -23,6 +23,7 @@ talks to the Hashlink VM, and how to extend events, hooks, and bytecode patches.
 | 9 | [09-mod-loading-and-storage.md](09-mod-loading-and-storage.md) | Mod loading, Config, SaveData, Hxbit |
 | 10 | [10-lifecycle-reference.md](10-lifecycle-reference.md) | Lifecycle timeline and event reference |
 | 11 | [11-framework-comparison.md](11-framework-comparison.md) | Comparison with other HashLink modding frameworks (hlmod, HLX) |
+| 12 | [12-mobile.md](12-mobile.md) | Android mobile path and the `mobile_native` game-code input |
 
 ## Glossary
 
@@ -36,6 +37,7 @@ talks to the Hashlink VM, and how to extend events, hooks, and bytecode patches.
 | **Mod** | Third-party mod, derives from `ModBase` |
 | **Mixin** | Bytecode-level inject/overwrite patch (`HlMixin`) |
 | **Hook** | Runtime function-entry redirection (HL function or native function) |
+| **`mobile_native`** | User-provided Android game-code input directory (`libnative-lib.so`); source for mobile metadata hlboots and the loaded game code |
 
 ## The One Mental Model That Matters
 

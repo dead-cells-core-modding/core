@@ -101,8 +101,11 @@ in reverse (e.g. `HashlinkThread` listens to GC via `IOnBeforeGCMark`).
    - hook `ProcessExit` (broadcast `IOnSaveConfig` on exit);
    - `LoadCoreModules(Preload)` to instantiate preload core modules;
    - `BroadcastEvent<IOnCoreModuleInitializing>()`.
-5. Broadcast `IOnFindingHlboot`; `HlbootModule` handles it with `hlboot.dat`
+5. Broadcast `IOnFindingHlboot`; desktop `HlbootModule` handles it with `hlboot.dat`
    (or `DCCM_HLBOOT_PATH`, `hlbcOverride`, or extracting it from `deadcells_gl.exe`).
+   On Android, `ModCore.Mobile`'s `HlbootMobileModule` handles the same event using
+   the game's HL/C `libnative-lib.so` from `mobile_native` staged as
+   `<CurrentNativeRoot>/libnative-lib.so`; see [12-mobile.md](12-mobile.md).
 6. `Native.InitializeCore()` + `Native.InitializeGame(codeData, out ctx)` to start the HL VM.
 7. Broadcast `IOnStartGame`.
 
@@ -202,3 +205,12 @@ bin/core/
 `FolderInfo` (`ModCore.Common/Storage/FolderInfo.cs`) centralizes these paths.
 `FolderInfo.GameRoot` / `Config` / `Mods` / `Cache` / `CurrentNativeRoot` etc. are the
 canonical disk entry points; do not hard-code paths.
+
+`mobile_native/` is not a build-output directory. It is the user-provided input directory
+holding the Android game's HL/C `libnative-lib.so` (for example
+`mobile_native/bilibili_3.5.17.so`). `GenerateMobileHlboot` turns each `mobile_native/*.so`
+into `hlboots/mobile/<name>.dat`; those metadata hlboots produce the mobile `GameProxy`,
+and the same `.so` is staged as `CurrentNativeRoot/libnative-lib.so`, patched by
+`HlbootMobileModule`, and loaded by the Android host. Unlike `bin/core/native/android-arm64/`,
+which contains DCCM's own native runtime and hdlls, `mobile_native/` is the source of the
+game code itself. See [12-mobile.md](12-mobile.md).

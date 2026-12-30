@@ -10,6 +10,7 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("ModCore.Desktop")]
 [assembly: InternalsVisibleTo("ModCore.Mobile")]
 [assembly: InternalsVisibleTo("DCCMShell")]
+[assembly: InternalsVisibleTo("DccmMobileTestApp")]
 [assembly: InternalsVisibleTo("ModCore.Desktop")]
 [assembly: InternalsVisibleTo("ModCore.Mobile")]
 
