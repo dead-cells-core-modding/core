@@ -61,7 +61,7 @@ namespace ModCore.Mobile.Modules
             }
 
             cachedPatchHLCData.UpdateMetadata("hlc", hlcHash);
-            cachedPatchHLCData.UpdateMetadata("core_ver", Core.Version);
+            cachedPatchHLCData.UpdateMetadata("core_ver", GameInfo.DCCMVersionText);
             cachedPatchHLCData.UpdateMetadata("patch_ver", GameCodePatchVersion);
 
             if (!cachedPatchHLCData.TryGetCache(out var gameCode))
@@ -81,7 +81,7 @@ namespace ModCore.Mobile.Modules
             patchedHLCData = gameCode.ToArray();
 
             cachedMetadataHlboot.UpdateMetadata("hlc", hlcHash);
-            cachedMetadataHlboot.UpdateMetadata("core_ver", Core.Version);
+            cachedMetadataHlboot.UpdateMetadata("core_ver", GameInfo.DCCMVersionText);
             cachedMetadataHlboot.UpdateMetadata("patch", patchedHLCData);
 
             if (!cachedMetadataHlboot.TryGetCache(out var hlboot))
@@ -104,7 +104,7 @@ namespace ModCore.Mobile.Modules
             Debug.Assert(patchedHLCData != null);
 
             cachedGameCodeInfo.UpdateMetadata("hlc", hlcData);
-            cachedGameCodeInfo.UpdateMetadata("core_ver", Core.Version);
+            cachedGameCodeInfo.UpdateMetadata("core_ver", GameInfo.DCCMVersionText);
             cachedGameCodeInfo.UpdateMetadata("info_ver", GameCodeInfoVersion);
             cachedGameCodeInfo.UpdateMetadata("patch", patchedHLCData);
 

@@ -27,11 +27,6 @@ namespace ModCore
 
         private static readonly Assembly CoreAssembly = typeof(Startup).Assembly;
 
-        private static string Version =>
-            CoreAssembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-            ?? CoreAssembly.GetName().Version?.ToString()
-            ?? "Unknown";
-
         private static string Repository =>
             GetMetadata("RepositoryUrl") ?? "Unknown";
 
@@ -53,7 +48,7 @@ namespace ModCore
             {
                 Console.WriteLine();
                 Console.WriteLine(Banner);
-                Console.WriteLine($"Dead Cells Core Modding v{Version}");
+                Console.WriteLine($"Dead Cells Core Modding v{GameInfo.DCCMVersionText}");
                 Console.WriteLine($"Repository: {Repository}");
                 Console.WriteLine($"License: {License}");
                 Console.WriteLine("Not affiliated with Motion Twin.");

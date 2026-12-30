@@ -151,7 +151,7 @@ namespace ModCore
             Log.Logger.Information("Runtime: {FrameworkDescription} {RuntimeIdentifier}",
                    RuntimeInformation.FrameworkDescription, RuntimeInformation.RuntimeIdentifier);
             Log.Logger.Information("Core Version: {version}",
-                Version);
+                GameInfo.DCCMVersionText);
 
             Log.Logger.Information("Core Config: {config}", JsonConvert.SerializeObject(Config.Value,
                 Config.SerializerOptions));

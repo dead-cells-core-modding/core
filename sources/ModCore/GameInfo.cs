@@ -1,6 +1,7 @@
 using dc;
 using dc.libs;
 using ModCore.Modules;
+using System.Reflection;
 
 namespace ModCore
 {
@@ -44,10 +45,19 @@ namespace ModCore
         /// </summary>
         public static string BuildDate => GitVersion.Class.BUILD_DT.ToString();
 
+        private static readonly long dccmBuildTimeUnixMs = GetDCCMBuildTimeUnixMs();
+
         /// <summary>
         /// Gets the version of the DCCM.
         /// </summary>
         public static Version DCCMVersion { get; } = typeof(GameInfo).Assembly.GetName().Version!;
+
+        /// <summary>
+        /// Gets an opaque version identifier of the DCCM in the form
+        /// <c>{Core.Version}-{build time}</c>, where the build time is a Unix timestamp
+        /// in milliseconds. It is intended for logging and cache metadata.
+        /// </summary>
+        public static string DCCMVersionText { get; } = $"{Core.Version}-{dccmBuildTimeUnixMs}";
 
         /// <summary>
         /// Gets the current platform on which the game is running.
@@ -68,5 +78,12 @@ namespace ModCore
         /// Gets the computed HLBoot hash value as a byte array.
         /// </summary>
         public static byte[] HlbootHash { get; internal set; } = [];
+
+        private static long GetDCCMBuildTimeUnixMs()
+        {
+            var value = typeof(GameInfo).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(attribute => attribute.Key == "DCCMBuildTimeUnixMs")?.Value;
+            return long.TryParse(value, out var buildTime) ? buildTime : 0;
+        }
     }
 }

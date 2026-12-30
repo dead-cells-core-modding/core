@@ -1,12 +1,17 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);SYSLIB1054</NoWarn>
+    <DCCMBuildTimeUnixMs>$([System.DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())</DCCMBuildTimeUnixMs>
     
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="DCCMBuildTimeUnixMs" Value="$(DCCMBuildTimeUnixMs)" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="HarmonyX" Version="2.16.1" />

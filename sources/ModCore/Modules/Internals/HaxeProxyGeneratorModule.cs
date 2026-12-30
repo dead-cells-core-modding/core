@@ -35,7 +35,7 @@ namespace ModCore.Modules.Internals
             GameInfo.HlbootHash = gameHash;
 
             proxyCache.UpdateMetadata("code", gameHash);
-            proxyCache.UpdateMetadata("version", GetType().Assembly.GetName().Version?.ToString() ?? "None");
+            proxyCache.UpdateMetadata("version", GameInfo.DCCMVersionText);
             proxyCache.UpdateMetadata("generate_p", Core.Config.Value.GeneratePseudocodeAssembly ? "true" : "false");
 
             hlbootCache.UpdateMetadata("code", gameHash);

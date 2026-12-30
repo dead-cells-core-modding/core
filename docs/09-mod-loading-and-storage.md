@@ -87,7 +87,10 @@ targets the other platform or declares an unknown value. The mod is still loaded
 
 ## 3. Version and Dependency Checks
 
-- **DCCM version**: if `modinfo.json` declares `dccmversion`, `ModLoader` parses it and warns
+- **DCCM version**: `GameInfo.DCCMVersion` is the numeric assembly version used for compatibility
+  checks. `GameInfo.DCCMVersionText` is an opaque `{Core.Version}-{build time}` identifier
+  (build time is a Unix timestamp in milliseconds) used for logs and cache metadata. If
+  `modinfo.json` declares `dccmversion`, `ModLoader` parses it as a numeric version and warns
   when it is newer than, or has a different major than, `GameInfo.DCCMVersion`.
 - **Dependencies**: every name in `Dependencies` must exist in `modInfos`; missing ones log a
   warning. There is currently **no topological load order guarantee** based on dependencies —

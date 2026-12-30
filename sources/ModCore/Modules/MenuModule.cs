@@ -98,7 +98,7 @@ namespace ModCore.Modules
                 var flow = options.scrollerFlow;
 
                 var w = options.AddSimpleWidget(GetString("About Core Modding"),
-                    $"DCCM Version: {Core.Version}".AsHaxeString(), () =>
+                    $"DCCM Version: {GameInfo.DCCMVersionText}".AsHaxeString(), () =>
                     {
                         OpenURL("https://dead-cells-core-modding.github.io/docs/docs/");
                     }, Ref<int>.In(5), flow);
