@@ -53,7 +53,9 @@ namespace DCCMShell.Reporting.Platform
                     {
                         var deviceDir = Path.Combine(entry, "device");
                         if (!Directory.Exists(deviceDir))
+                        {
                             continue;
+                        }
 
                         var vendorPath = Path.Combine(deviceDir, "vendor_name");
                         var devicePath = Path.Combine(deviceDir, "product_name");
@@ -144,7 +146,9 @@ namespace DCCMShell.Reporting.Platform
                         {
                             var parts = line.Split(':', 2);
                             if (parts.Length == 2)
+                            {
                                 return parts[1].Trim();
+                            }
                         }
                     }
                 }

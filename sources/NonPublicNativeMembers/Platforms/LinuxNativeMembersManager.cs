@@ -32,7 +32,9 @@ namespace NonPublicNativeMembers.Platforms
             foreach (var c in s)
             {
                 if (!char.IsDigit(c))
+                {
                     return false;
+                }
             }
             return s.Length > 0;
         }
@@ -91,7 +93,9 @@ namespace NonPublicNativeMembers.Platforms
                 var llvmBin = Path.Combine(ndkHome, "toolchains", "llvm", "prebuilt", hostTag, "bin");
                 var ndkPath = Path.Combine(llvmBin, $"llvm-{baseName}{exeExt}");
                 if (File.Exists(ndkPath))
+                {
                     probes.Add(ndkPath);
+                }
             }
 
             // llvm-* on PATH (installed via package manager)
@@ -156,10 +160,14 @@ namespace NonPublicNativeMembers.Platforms
                 if (!TryStartElfTool(s_readelfProbes,
                         $"-s -W \"{modulePath}\"",
                         out var output, out var exitCode))
+                {
                     return false;
+                }
 
                 if (exitCode != 0 || string.IsNullOrEmpty(output))
+                {
                     return false;
+                }
 
                 foreach (var line in output.Split('\n'))
                 {
@@ -212,10 +220,14 @@ namespace NonPublicNativeMembers.Platforms
                 if (!TryStartElfTool(s_objdumpProbes,
                         $"-t \"{modulePath}\"",
                         out var output, out var exitCode))
+                {
                     return false;
+                }
 
                 if (exitCode != 0 || string.IsNullOrEmpty(output))
+                {
                     return false;
+                }
 
                 foreach (var line in output.Split('\n'))
                 {

@@ -57,11 +57,14 @@ namespace HashlinkNET.Compiler.Utils
                 invoke.Parameters.Add(new ParameterDefinition("self", ParameterAttributes.None, selfType));
             }
             foreach (var param in method.Parameters)
+            {
                 invoke.Parameters.Add(new ParameterDefinition(
                     param.Name,
                     param.Attributes & ~ParameterAttributes.Optional & ~ParameterAttributes.HasDefault,
                     MapParameterType(param.ParameterType)
                 ));
+            }
+
             invoke.Body = new MethodBody(invoke);
             del.Methods.Add(invoke);
 
@@ -75,7 +78,10 @@ namespace HashlinkNET.Compiler.Utils
                 HasThis = true
             };
             foreach (var param in invoke.Parameters)
+            {
                 invokeBegin.Parameters.Add(new ParameterDefinition(param.Name, param.Attributes, param.ParameterType));
+            }
+
             invokeBegin.Parameters.Add(new ParameterDefinition("callback", ParameterAttributes.None,
                 rdata.AsyncCallbackType));
             invokeBegin.Parameters.Add(new ParameterDefinition(null, ParameterAttributes.None, typeSystem.Object));

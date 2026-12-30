@@ -51,9 +51,15 @@ internal static class HlcExtractor
         try
         {
             if (elf.Endianess != Endianess.LittleEndian)
+            {
                 throw new InvalidDataException("Only little-endian ELF files are supported.");
+            }
+
             if (elf.Machine != Machine.AArch64)
+            {
                 throw new InvalidDataException("Only AArch64 ELF files are supported.");
+            }
+
             return elf;
         }
         catch
@@ -69,7 +75,10 @@ internal static class HlcExtractor
         foreach (var section in elf.Sections)
         {
             if (section.Type != SectionType.RelocationAddends)
+            {
                 continue;
+            }
+
             var contents = section.GetContents();
             var count = contents.Length / 24;
             for (var i = 0; i < count; i++)
@@ -127,7 +136,10 @@ internal static class HlcExtractor
             foreach (var s in _symbols)
             {
                 if (s.PointedSectionIndex != 0 && s.Value != 0)
+                {
                     _byName.TryAdd(s.Name, s);
+                }
+
                 if (s.PointedSectionIndex != 0 && s.Value != 0 && s.Size >= 32 &&
                     (s.Name.StartsWith("t$", StringComparison.Ordinal) || s.Name.StartsWith("hlt_", StringComparison.Ordinal)))
                 {
@@ -171,7 +183,9 @@ internal static class HlcExtractor
             foreach (var s in _segments)
             {
                 if (vaddr >= s.Address && vaddr < s.Address + s.Size)
+                {
                     return true;
+                }
             }
             return false;
         }
@@ -179,33 +193,51 @@ internal static class HlcExtractor
         private uint ReadUInt32(ulong vaddr)
         {
             if (!TryGetOffset(vaddr, out var o) || o + 4 > _data.Length)
+            {
                 return 0;
+            }
+
             return BinaryPrimitives.ReadUInt32LittleEndian(_data.AsSpan(o));
         }
 
         private ulong ReadUInt64(ulong vaddr)
         {
             if (!TryGetOffset(vaddr, out var o) || o + 8 > _data.Length)
+            {
                 return 0;
+            }
+
             return BinaryPrimitives.ReadUInt64LittleEndian(_data.AsSpan(o));
         }
 
         private string? ReadUtf16(ulong vaddr)
         {
             if (vaddr == 0 || !TryGetOffset(vaddr, out var o))
+            {
                 return null;
+            }
+
             var end = o;
             while (end + 1 < _data.Length && (_data[end] != 0 || _data[end + 1] != 0))
+            {
                 end += 2;
+            }
+
             return Encoding.Unicode.GetString(_data, o, end - o);
         }
 
         private (ulong Value, string? Symbol) ResolvePointer(ulong slot, ulong raw)
         {
             if (!_relocations.TryGetValue(slot, out var rel))
+            {
                 return (raw, null);
+            }
+
             if (rel.Type == 1027) // R_AARCH64_RELATIVE
+            {
                 return (unchecked((ulong)rel.Addend), null);
+            }
+
             if (rel.SymbolIndex != 0 && rel.SymbolIndex < _symbols.Length)
             {
                 var sym = _symbols[(int)rel.SymbolIndex];
@@ -217,14 +249,20 @@ internal static class HlcExtractor
         private static string? NameFromSymbol(string? symbol)
         {
             if (symbol == null)
+            {
                 return null;
+            }
+
             return symbol.StartsWith("t$", StringComparison.Ordinal) ? symbol[2..] : symbol;
         }
 
         private string? PltSymbol(ulong a)
         {
             if (_pltCache.TryGetValue(a, out var cached))
+            {
                 return cached;
+            }
+
             string? name = null;
             var w0 = ReadUInt32(a);
             var w1 = ReadUInt32(a + 4);
@@ -237,7 +275,9 @@ internal static class HlcExtractor
                 var slot = page + ((w1 >> 10) & 0xFFFu) * 8;
                 if (_relocations.TryGetValue(slot, out var rel) && rel.SymbolIndex != 0 &&
                     rel.SymbolIndex < _symbols.Length)
+                {
                     name = _symbols[(int)rel.SymbolIndex].Name;
+                }
             }
             _pltCache[a] = name;
             return name;
@@ -253,15 +293,27 @@ internal static class HlcExtractor
                 case Arm64Kind.Load:
                 case Arm64Kind.MovReg:
                     if (ins.Rd != 31)
+                    {
                         clear(ins.Rd);
+                    }
+
                     break;
                 case Arm64Kind.LoadPair:
                     if (ins.Rd != 31)
+                    {
                         clear(ins.Rd);
+                    }
+
                     if (ins.Rt2 != 31)
+                    {
                         clear(ins.Rt2);
+                    }
+
                     if (ins.WriteBack && ins.Rn != 31)
+                    {
                         clear(ins.Rn);
+                    }
+
                     break;
             }
         }
@@ -269,7 +321,10 @@ internal static class HlcExtractor
         private void ScanTailStubs()
         {
             if (_textSize < 8)
+            {
                 return;
+            }
+
             var end = _textAddress + _textSize;
             var window = Math.Min(0x1000UL, _textSize);
             var i = (end - window) & ~3UL;
@@ -337,14 +392,30 @@ internal static class HlcExtractor
                             {
                                 var v = Resolve((ulong)ins.Immediate);
                                 val[ins.Rd] = v.Value;
-                                if (v.Symbol != null) syms[ins.Rd] = v.Symbol; else syms.Remove(ins.Rd);
+                                if (v.Symbol != null)
+                                {
+                                    syms[ins.Rd] = v.Symbol;
+                                }
+                                else
+                                {
+                                    syms.Remove(ins.Rd);
+                                }
+
                                 handled = true;
                             }
                             else if (pages.TryGetValue(ins.Rn, out var basePage))
                             {
                                 var v = Resolve(basePage + (ulong)ins.Immediate);
                                 val[ins.Rd] = v.Value;
-                                if (v.Symbol != null) syms[ins.Rd] = v.Symbol; else syms.Remove(ins.Rd);
+                                if (v.Symbol != null)
+                                {
+                                    syms[ins.Rd] = v.Symbol;
+                                }
+                                else
+                                {
+                                    syms.Remove(ins.Rd);
+                                }
+
                                 handled = true;
                             }
                         }
@@ -353,9 +424,14 @@ internal static class HlcExtractor
                         if (syms.TryGetValue(ins.Rn, out var baseSym) && val.TryGetValue(ins.Rd, out var srcVal))
                         {
                             if (ins.Immediate == 8)
+                            {
                                 _init[val[ins.Rn]] = srcVal;
+                            }
                             else if (ins.Immediate == 0)
+                            {
                                 _initGlobals[val[ins.Rn]] = srcVal;
+                            }
+
                             handled = true;
                         }
                         else if (val.TryGetValue(ins.Rn, out var payloadAddr) &&
@@ -370,7 +446,10 @@ internal static class HlcExtractor
                         if (val.TryGetValue(ins.Rn, out var stpPayload) &&
                             val.TryGetValue(ins.Rd, out var stpSrc) &&
                             ins.Immediate is 0x18 or 0x38)
+                        {
                             _globalLinks.Add((stpPayload, stpSrc, syms.GetValueOrDefault(ins.Rd)));
+                        }
+
                         handled = true;
                         break;
                     case Arm64Kind.MovReg:
@@ -383,19 +462,33 @@ internal static class HlcExtractor
                         {
                             var v = Resolve(stubPage + (ulong)stub.Disp);
                             val[stub.Reg] = v.Value;
-                            if (v.Symbol != null) syms[stub.Reg] = v.Symbol; else syms.Remove(stub.Reg);
+                            if (v.Symbol != null)
+                            {
+                                syms[stub.Reg] = v.Symbol;
+                            }
+                            else
+                            {
+                                syms.Remove(stub.Reg);
+                            }
+
                             handled = true;
                         }
                         break;
                     case Arm64Kind.Bl:
                     case Arm64Kind.Blr:
-                        for (var r = 0; r <= 18; r++) Clear(r);
+                        for (var r = 0; r <= 18; r++)
+                        {
+                            Clear(r);
+                        }
+
                         Clear(30);
                         handled = true;
                         break;
                 }
                 if (!handled)
+                {
                     ClearWritten(ins, Clear);
+                }
             }
             Log($"{fnName}: {_init.Count} type payloads, {_globalLinks.Count} global links");
         }
@@ -403,9 +496,32 @@ internal static class HlcExtractor
         private static void CopyReg(int src, int dst,
             Dictionary<int, ulong> pages, Dictionary<int, ulong> val, Dictionary<int, string> syms)
         {
-            if (pages.TryGetValue(src, out var p)) pages[dst] = p; else pages.Remove(dst);
-            if (val.TryGetValue(src, out var v)) val[dst] = v; else val.Remove(dst);
-            if (syms.TryGetValue(src, out var s)) syms[dst] = s; else syms.Remove(dst);
+            if (pages.TryGetValue(src, out var p))
+            {
+                pages[dst] = p;
+            }
+            else
+            {
+                pages.Remove(dst);
+            }
+
+            if (val.TryGetValue(src, out var v))
+            {
+                val[dst] = v;
+            }
+            else
+            {
+                val.Remove(dst);
+            }
+
+            if (syms.TryGetValue(src, out var s))
+            {
+                syms[dst] = s;
+            }
+            else
+            {
+                syms.Remove(dst);
+            }
         }
 
         // ---------------------------------------------------------------- type graph
@@ -413,14 +529,20 @@ internal static class HlcExtractor
         private int GetIdx(ulong addr)
         {
             if (addr == 0)
+            {
                 return -1;
+            }
+
             if (!IsMapped(addr) || ReadUInt32(addr) > 23)
             {
                 _badRefs.Add(addr);
                 return -1;
             }
             if (_addrToIdx.TryGetValue(addr, out var idx))
+            {
                 return idx;
+            }
+
             idx = _types.Count;
             _addrToIdx[addr] = idx;
             _types.Add(new HlcTypeInfo { Symbol = _typeSymbols.GetValueOrDefault(addr) });
@@ -435,7 +557,9 @@ internal static class HlcExtractor
             {
                 var idx = GetIdx(addr);
                 if (idx >= 0)
+                {
                     _types[idx].Symbol = _typeSymbols[addr];
+                }
             }
         }
 
@@ -444,7 +568,10 @@ internal static class HlcExtractor
             for (var i = 0; i < _types.Count; i++)
             {
                 if (_typeDecoded[i])
+                {
                     continue;
+                }
+
                 _typeDecoded[i] = true;
                 DecodeType(i);
             }
@@ -509,8 +636,11 @@ internal static class HlcExtractor
                     var nargs = (int)ReadUInt32(payload + 16);
                     var args = new int[nargs];
                     for (var j = 0; j < nargs; j++)
-                        args[j] = GetIdx(Ptr(argsPtr + (ulong)(j * 8)));
-                    t.Args = args;
+                        {
+                            args[j] = GetIdx(Ptr(argsPtr + (ulong)(j * 8)));
+                        }
+
+                        t.Args = args;
                     break;
                 }
                 case 18:
@@ -531,8 +661,11 @@ internal static class HlcExtractor
                         var paramsPtr = Ptr(co + 16);
                         var ps = new int[nparams];
                         for (var k = 0; k < nparams; k++)
-                            ps[k] = GetIdx(Ptr(paramsPtr + (ulong)(k * 8)));
-                        t.Constructs.Add((cname, ps));
+                            {
+                                ps[k] = GetIdx(Ptr(paramsPtr + (ulong)(k * 8)));
+                            }
+
+                            t.Constructs.Add((cname, ps));
                     }
                     break;
                 }
@@ -596,11 +729,19 @@ internal static class HlcExtractor
             foreach (var t in _types)
             {
                 if (t.Kind is not (11 or 21))
+                {
                     continue;
+                }
+
                 foreach (var p in t.Protos)
+                {
                     referenced.Add(p.FIndex);
+                }
+
                 foreach (var b in t.Bindings)
+                {
                     referenced.Add(b.FunctionIndex);
+                }
             }
 
             var classNames = _types
@@ -613,21 +754,37 @@ internal static class HlcExtractor
             bool IsClassMember(string nm)
             {
                 foreach (var c in classNames)
+                {
                     if (nm.Length > c.Length && nm.StartsWith(c, StringComparison.Ordinal) && nm[c.Length] == '_')
+                    {
                         return true;
+                    }
+                }
+
                 return false;
             }
 
             static bool IsClosureName(string nm)
             {
                 if (nm.StartsWith("fun$", StringComparison.Ordinal) || nm.StartsWith("wrapt$fun_", StringComparison.Ordinal))
+                {
                     return true;
+                }
+
                 var p = nm.LastIndexOf("__$", StringComparison.Ordinal);
                 if (p < 0 || p + 3 >= nm.Length)
+                {
                     return false;
+                }
+
                 for (var i = p + 3; i < nm.Length; i++)
+                {
                     if (!char.IsDigit(nm[i]))
+                    {
                         return false;
+                    }
+                }
+
                 return true;
             }
 
@@ -635,13 +792,22 @@ internal static class HlcExtractor
             foreach (var f in functions)
             {
                 if (referenced.Contains(f.Index))
+                {
                     continue;
+                }
+
                 var nm = f.Name;
                 if (IsClosureName(nm) || IsClassMember(nm))
+                {
                     continue;
+                }
+
                 var sep = nm.IndexOf('_');
                 if (sep <= 0)
+                {
                     continue;
+                }
+
                 var prefix = nm[..sep];
                 natives.Add(new HlcNativeInfo
                 {
@@ -673,7 +839,11 @@ internal static class HlcExtractor
             }
             void ClearCaller()
             {
-                for (var r = 0; r <= 18; r++) Clear(r);
+                for (var r = 0; r <= 18; r++)
+                {
+                    Clear(r);
+                }
+
                 Clear(30);
             }
 
@@ -705,14 +875,30 @@ internal static class HlcExtractor
                             {
                                 var v = Resolve((ulong)ins.Immediate);
                                 val[ins.Rd] = v.Value;
-                                if (v.Symbol != null) syms[ins.Rd] = v.Symbol; else syms.Remove(ins.Rd);
+                                if (v.Symbol != null)
+                                {
+                                    syms[ins.Rd] = v.Symbol;
+                                }
+                                else
+                                {
+                                    syms.Remove(ins.Rd);
+                                }
+
                                 handled = true;
                             }
                             else if (pages.TryGetValue(ins.Rn, out var basePage))
                             {
                                 var v = Resolve(basePage + (ulong)ins.Immediate);
                                 val[ins.Rd] = v.Value;
-                                if (v.Symbol != null) syms[ins.Rd] = v.Symbol; else syms.Remove(ins.Rd);
+                                if (v.Symbol != null)
+                                {
+                                    syms[ins.Rd] = v.Symbol;
+                                }
+                                else
+                                {
+                                    syms.Remove(ins.Rd);
+                                }
+
                                 handled = true;
                             }
                         }
@@ -723,7 +909,10 @@ internal static class HlcExtractor
                         break;
                     case Arm64Kind.Bl:
                         if (PltSymbol((ulong)ins.Immediate) == "hl_add_root" && val.TryGetValue(0, out var gv))
+                        {
                             roots.Add((gv, syms.GetValueOrDefault(0)));
+                        }
+
                         ClearCaller();
                         handled = true;
                         break;
@@ -741,7 +930,9 @@ internal static class HlcExtractor
                         break;
                 }
                 if (!handled)
+                {
                     ClearWritten(ins, Clear);
+                }
             }
             return roots;
         }
@@ -764,7 +955,11 @@ internal static class HlcExtractor
             }
             void ClearCaller()
             {
-                for (var r = 0; r <= 18; r++) Clear(r);
+                for (var r = 0; r <= 18; r++)
+                {
+                    Clear(r);
+                }
+
                 Clear(30);
             }
 
@@ -799,7 +994,15 @@ internal static class HlcExtractor
                             {
                                 var v = Resolve((ulong)ins.Immediate);
                                 val[ins.Rd] = v.Value;
-                                if (v.Symbol != null) syms[ins.Rd] = v.Symbol; else syms.Remove(ins.Rd);
+                                if (v.Symbol != null)
+                                {
+                                    syms[ins.Rd] = v.Symbol;
+                                }
+                                else
+                                {
+                                    syms.Remove(ins.Rd);
+                                }
+
                                 tag.Remove(ins.Rd);
                                 handled = true;
                             }
@@ -807,7 +1010,15 @@ internal static class HlcExtractor
                             {
                                 var v = Resolve(basePage + (ulong)ins.Immediate);
                                 val[ins.Rd] = v.Value;
-                                if (v.Symbol != null) syms[ins.Rd] = v.Symbol; else syms.Remove(ins.Rd);
+                                if (v.Symbol != null)
+                                {
+                                    syms[ins.Rd] = v.Symbol;
+                                }
+                                else
+                                {
+                                    syms.Remove(ins.Rd);
+                                }
+
                                 tag.Remove(ins.Rd);
                                 handled = true;
                             }
@@ -815,20 +1026,38 @@ internal static class HlcExtractor
                         break;
                     case Arm64Kind.MovReg:
                         CopyReg(ins.Rn, ins.Rd, pages, val, syms);
-                        if (tag.TryGetValue(ins.Rn, out var tv)) tag[ins.Rd] = tv; else tag.Remove(ins.Rd);
+                        if (tag.TryGetValue(ins.Rn, out var tv))
+                        {
+                            tag[ins.Rd] = tv;
+                        }
+                        else
+                        {
+                            tag.Remove(ins.Rd);
+                        }
+
                         handled = true;
                         break;
                     case Arm64Kind.Store:
                         if (syms.TryGetValue(ins.Rn, out var gsym) && gsym.StartsWith("g$", StringComparison.Ordinal) &&
                             tag.TryGetValue(ins.Rd, out var storedType))
+                        {
                             records[gsym] = storedType;
+                        }
+
                         handled = true;
                         break;
                     case Arm64Kind.Bl:
                         if (PltSymbol((ulong)ins.Immediate) == "hl_dyn_castp" && val.TryGetValue(2, out var target))
+                        {
                             castT = target;
+                        }
+
                         ClearCaller();
-                        if (castT != null) tag[0] = castT.Value;
+                        if (castT != null)
+                        {
+                            tag[0] = castT.Value;
+                        }
+
                         handled = true;
                         break;
                     case Arm64Kind.Blr:
@@ -862,13 +1091,20 @@ internal static class HlcExtractor
                 .ToList();
             var gByAddr = new Dictionary<ulong, string>();
             foreach (var s in globalsSym)
+            {
                 gByAddr.TryAdd(s.Value, s.Name);
+            }
 
             var rootAddrs = new List<ulong>();
             var rootSet = new HashSet<ulong>();
             foreach (var (addr, _) in roots)
+            {
                 if (rootSet.Add(addr))
+                {
                     rootAddrs.Add(addr);
+                }
+            }
+
             var unrooted = globalsSym.Where(s => !rootSet.Contains(s.Value)).ToList();
             Log($"hl_add_root calls: {roots.Count}, g$ symbols: {globalsSym.Count}, rooted: {rootAddrs.Count}, unrooted: {unrooted.Count}");
 
@@ -876,14 +1112,18 @@ internal static class HlcExtractor
             {
                 var t = _types[i];
                 if (!string.IsNullOrEmpty(t.Name) && t.Kind is 11 or 21 or 18)
+                {
                     _typeByName.TryAdd(t.Name, i);
+                }
             }
 
             var payloadToType = new Dictionary<ulong, ulong>();
             foreach (var (typeAddr, payload) in _init)
             {
                 if (_addrToIdx.TryGetValue(typeAddr, out var ti) && _types[ti].Kind is 11 or 21 or 18)
+                {
                     payloadToType[payload] = typeAddr;
+                }
             }
             var ownersByGlobal = new Dictionary<ulong, HashSet<int>>();
             foreach (var (payload, gaddr, _) in _globalLinks)
@@ -891,7 +1131,10 @@ internal static class HlcExtractor
                 if (payloadToType.TryGetValue(payload, out var typeAddr) && _addrToIdx.TryGetValue(typeAddr, out var ti))
                 {
                     if (!ownersByGlobal.TryGetValue(gaddr, out var set))
+                    {
                         ownersByGlobal[gaddr] = set = new HashSet<int>();
+                    }
+
                     set.Add(ti);
                 }
             }
@@ -900,12 +1143,18 @@ internal static class HlcExtractor
             {
                 var nm = _types[tidx].Name;
                 if (string.IsNullOrEmpty(nm))
+                {
                     return null;
+                }
+
                 var parts = nm.Split('.');
                 parts[^1] = "$" + parts[^1];
                 var cand = string.Join('.', parts);
                 if (_typeByName.TryGetValue(cand, out var j) && _types[j].Kind is 11 or 21 or 18)
+                {
                     return j;
+                }
+
                 return null;
             }
 
@@ -917,8 +1166,12 @@ internal static class HlcExtractor
                 {
                     var baseName = "g$" + t.Symbol[2..];
                     foreach (var (cname, _) in t.Constructs)
+                    {
                         if (!string.IsNullOrEmpty(cname))
+                        {
                             enumCtorGlobals.TryAdd(baseName + "_" + cname, i);
+                        }
+                    }
                 }
             }
 
@@ -927,9 +1180,13 @@ internal static class HlcExtractor
             foreach (var (gsym, taddr) in DecodeEnumInit())
             {
                 if (_addrToIdx.TryGetValue(taddr, out var ti) && _types[ti].Kind is 11 or 18 or 21)
+                {
                     enumInit[gsym] = ti;
+                }
                 else
+                {
                     badCast++;
+                }
             }
 
             var nameCompanion = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
@@ -937,14 +1194,23 @@ internal static class HlcExtractor
             {
                 var nm = _types[i].Name;
                 if (string.IsNullOrEmpty(nm) || _types[i].Kind is not (11 or 21 or 18))
+                {
                     continue;
+                }
+
                 var parts = nm.Split('.');
                 var simple = parts[^1];
                 if (!simple.StartsWith('$') || simple.Length <= 1)
+                {
                     continue;
+                }
+
                 var hname = "g$_" + string.Join("_", parts[..^1].Append(simple[1..]));
                 if (!nameCompanion.TryGetValue(hname, out var set))
+                {
                     nameCompanion[hname] = set = new HashSet<int>();
+                }
+
                 set.Add(i);
             }
             var nameCompanionSingle = nameCompanion.Where(kv => kv.Value.Count == 1)
@@ -952,10 +1218,17 @@ internal static class HlcExtractor
 
             var special = new Dictionary<string, int>(StringComparer.Ordinal);
             if (_typeByName.TryGetValue("hl.CoreType", out var coreType))
+            {
                 foreach (var gn in new[] { "g$_Int", "g$_Float", "g$_Bool", "g$_Dynamic" })
+                {
                     special[gn] = coreType;
+                }
+            }
+
             if (_typeByName.TryGetValue("haxe.ds.StringMap", out var stringMap))
+            {
                 special["g$__types__"] = stringMap;
+            }
 
             (int Type, string How) GlobalType(ulong gaddr, string? gsym)
             {
@@ -971,42 +1244,72 @@ internal static class HlcExtractor
                         {
                             var nm = _types[o].Name;
                             if (string.IsNullOrEmpty(nm))
+                            {
                                 continue;
+                            }
+
                             if ("g$_" + nm.Replace('.', '_') != gsym)
+                            {
                                 continue;
+                            }
+
                             var c = Companion(o);
                             if (c != null)
+                            {
                                 return (c.Value, "companion");
+                            }
+
                             if (_types[o].Kind is 11 or 21)
+                            {
                                 return (o, "self");
+                            }
                         }
                     }
                     foreach (var o in owners.OrderBy(x => x))
                     {
                         var c = Companion(o);
                         if (c != null)
+                        {
                             return (c.Value, "companion");
+                        }
                     }
                     foreach (var o in owners.OrderBy(x => x))
+                    {
                         if (_types[o].Kind is 11 or 21)
+                        {
                             return (o, "self");
+                        }
+                    }
                 }
                 if (gsym != null)
                 {
                     if (enumInit.TryGetValue(gsym, out var ei))
+                    {
                         return (ei, "enum-init");
+                    }
+
                     if (enumCtorGlobals.TryGetValue(gsym, out var ec))
+                    {
                         return (ec, "enum-ctor");
+                    }
+
                     if (nameCompanionSingle.TryGetValue(gsym, out var nc))
+                    {
                         return (nc, "name-companion");
+                    }
+
                     if (special.TryGetValue(gsym, out var sp))
+                    {
                         return (sp, "inferred");
+                    }
                 }
                 return (-1, "unknown");
             }
 
             foreach (var t in _types)
+            {
                 t.GlobalValue = 0;
+            }
 
             var globals = new List<HlcGlobalInfo>(rootAddrs.Count + unrooted.Count);
             var indexOfAddr = new Dictionary<ulong, int>();
@@ -1040,9 +1343,14 @@ internal static class HlcExtractor
             foreach (var (gaddr, owners) in ownersByGlobal)
             {
                 if (!indexOfAddr.TryGetValue(gaddr, out var idx))
+                {
                     continue;
+                }
+
                 foreach (var o in owners)
+                {
                     _types[o].GlobalValue = idx + 1;
+                }
             }
             var unknown = globals.Count(g => g.Type < 0);
             Log($"globals: {globals.Count}, enum-init: {enumInit.Count}, unknown: {unknown}");

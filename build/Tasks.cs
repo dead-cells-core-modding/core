@@ -63,7 +63,10 @@ public sealed class GenerateGameProxyTask : FrostingTask<BuildContext>
         foreach (var proxy in proxies)
         {
             if (string.Equals(proxy.FullPath, template.FullPath, StringComparison.Ordinal))
+            {
                 continue;
+            }
+
             arguments.Add("-i");
             arguments.Add(proxy.FullPath);
         }
@@ -98,7 +101,9 @@ public sealed class GenerateGameProxyTask : FrostingTask<BuildContext>
             var desktopProxies = GenerateProxies(context, desktopDats, desktopTempDir);
             var desktopTemplate = desktopTempDir.CombineWithFilePath("GameProxy_hlboot-opengl-steam.dll");
             if (!IOFile.Exists(desktopTemplate.FullPath))
+            {
                 throw new CakeException($"Desktop GameProxy template '{desktopTemplate.FullPath}' was not generated. Is hlboot-opengl-steam.dat present in {context.DesktopHlbootPath.FullPath}?");
+            }
 
             MergeProxies(context, desktopProxies, desktopTemplate, desktopProxyPath);
             desktopGenerated = true;

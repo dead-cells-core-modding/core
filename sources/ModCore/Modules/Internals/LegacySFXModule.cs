@@ -53,7 +53,9 @@ namespace ModCore.Modules.Internals
                 bool endOfStream )
             {
                 if (bufferChannels.TryGetValue(buffer.inst, out var ch))
+                {
                     sourceChannels[source.inst] = ch;
+                }
 
                 return orig(self, source, buffer, sampleStart, endOfStream);
             }
@@ -65,7 +67,9 @@ namespace ModCore.Modules.Internals
                 double value )
             {
                 if (sourceChannels.TryGetValue(source.inst, out var ch) && ch == 1)
+                {
                     value *= MonoTrim;
+                }
 
                 orig(self, source, value);
             }

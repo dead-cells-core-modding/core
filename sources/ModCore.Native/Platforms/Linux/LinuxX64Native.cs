@@ -59,7 +59,9 @@ namespace ModCore.Native
         static LinuxX64Native()
         {
             if (!NativeLibrary.TryLoad("libc.so", out nint libc))
+            {
                 libc = NativeLibrary.Load("libc.so.6");
+            }
 
             _pthreadGetspecificPtr = (nint*)NativeMemory.Alloc((nuint)sizeof(nint));
             *_pthreadGetspecificPtr = NativeLibrary.GetExport(libc, "pthread_getspecific");
@@ -78,16 +80,30 @@ namespace ModCore.Native
             if ("libhl".Equals(Path.GetFileName(path), StringComparison.OrdinalIgnoreCase))
             {
                 if (NativeLibrary.TryLoad(path + ".so", out handle))
+                {
                     return true;
+                }
             }
             if (NativeLibrary.TryLoad(path, out handle))
+            {
                 return true;
+            }
+
             if (NativeLibrary.TryLoad(path + ".so", out handle))
+            {
                 return true;
+            }
+
             if (NativeLibrary.TryLoad(FolderInfo.CurrentNativeRoot.GetFilePath(path), out handle))
+            {
                 return true;
+            }
+
             if (NativeLibrary.TryLoad(FolderInfo.CurrentNativeRoot.GetFilePath(path + ".so"), out handle))
+            {
                 return true;
+            }
+
             return false;
         }
 
@@ -108,7 +124,9 @@ namespace ModCore.Native
         {
             // Ensure TLS key is allocated before base generates asm.
             if (*_pthreadKeyPtr < 0)
+            {
                 AllocPthreadKey();
+            }
 
             base.InitializeAsm();
         }
@@ -120,12 +138,17 @@ namespace ModCore.Native
             lock (_keyLock)
             {
                 if (*_pthreadKeyPtr >= 0)
+                {
                     return;
+                }
 
                 int key = 0;
                 int rc = pthread_key_create(&key, 0);
                 if (rc != 0)
+                {
                     throw new InvalidOperationException($"pthread_key_create failed: {rc}");
+                }
+
                 *_pthreadKeyPtr = key;
             }
         }
@@ -133,7 +156,10 @@ namespace ModCore.Native
         public override int AllocTls()
         {
             if (*_pthreadKeyPtr < 0)
+            {
                 AllocPthreadKey();
+            }
+
             return *_pthreadKeyPtr;
         }
 
@@ -192,7 +218,9 @@ namespace ModCore.Native
         public override void FixThreadCurrentStackFrame( HL_thread_info* t )
         {
             if (!Environment.Is64BitProcess)
+            {
                 throw new PlatformNotSupportedException("FixThreadCurrentStackFrame requires a 64-bit process.");
+            }
 
             // Current thread: simple self-reference.
             int myTid = GetCurrentThreadId();
@@ -234,7 +262,9 @@ namespace ModCore.Native
                 // spaces inside parentheses, so parse from the right.
                 int closeParen = stat.LastIndexOf(')');
                 if (closeParen < 0)
+                {
                     return 0;
+                }
                 // After ") " there are 25 more fields; we want the 28th
                 // overall = (28 - 2 - 1) = 25th after the closing paren.
                 var tail = stat.AsSpan(closeParen + 2); // skip ") "
@@ -279,7 +309,9 @@ namespace ModCore.Native
         public override bool IsBadPtr( nint ptr )
         {
             if (ptr == 0)
+            {
                 return true;
+            }
 
             int tid = GetCurrentThreadId();
             bool refresh;
@@ -299,7 +331,10 @@ namespace ModCore.Native
                         int dash = line.IndexOf('-');
                         int space = line.IndexOf(' ');
                         if (dash < 0 || space < 0)
+                        {
                             continue;
+                        }
+
                         nint s = (nint)long.Parse(line.AsSpan(0, dash),
                                                    System.Globalization.NumberStyles.HexNumber);
                         nint e = (nint)long.Parse(line.AsSpan(dash + 1, space - dash - 1),
@@ -322,7 +357,9 @@ namespace ModCore.Native
             foreach (var (s, e) in maps)
             {
                 if (ptr >= s && ptr < e)
+                {
                     return false;
+                }
             }
             return true;
         }

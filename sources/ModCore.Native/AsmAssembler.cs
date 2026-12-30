@@ -200,14 +200,19 @@ namespace ModCore.Native
         public nint GetSymbol( string name )
         {
             if (!compiled)
+            {
                 throw new InvalidOperationException("AsmAssembler: must call Compile() before GetSymbol().");
+            }
+
             return Compiler.GetSymbol(name);
         }
 
         public void Compile()
         {
             if (compiled)
+            {
                 throw new InvalidOperationException("AsmAssembler: already compiled.");
+            }
 
             compiled = true;
 
@@ -234,10 +239,14 @@ namespace ModCore.Native
             sb.AppendLine($"asm({ToLiteral(asm.ToString())});");
 
             if (compiler.AddString(sb.ToString()) == -1)
+            {
                 throw new InvalidOperationException("AsmAssembler: TCC failed to compile asm.");
+            }
 
             if (compiler.Relocate() < 0)
+            {
                 throw new InvalidOperationException("AsmAssembler: TCC failed to relocate asm.");
+            }
         }
 
         public void Dispose()
@@ -287,9 +296,14 @@ namespace ModCore.Native
                         break;
                     default:
                         if (c < 0x20)
+                        {
                             sb.Append($"\\u{(int)c:x4}");
+                        }
                         else
+                        {
                             sb.Append(c);
+                        }
+
                         break;
                 }
             }

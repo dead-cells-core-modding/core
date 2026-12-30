@@ -160,11 +160,15 @@ namespace DCCMShell.Reporting.Platform
                     foreach (var subKeyName in subKeyNames)
                     {
                         if (!int.TryParse(subKeyName, out _))
+                        {
                             continue;
+                        }
 
                         using var gpuKey = baseKey.OpenSubKey(subKeyName);
                         if (gpuKey == null)
+                        {
                             continue;
+                        }
 
                         var driverDesc = gpuKey.GetValue("DriverDesc")?.ToString();
                         var driverVersion = gpuKey.GetValue("DriverVersion")?.ToString();
@@ -273,7 +277,9 @@ namespace DCCMShell.Reporting.Platform
                 {
                     var name = key.GetValue("ProcessorNameString")?.ToString();
                     if (!string.IsNullOrEmpty(name))
+                    {
                         return name.Trim();
+                    }
                 }
             }
             catch { }

@@ -376,7 +376,10 @@ namespace ModCore.Native
                             count++;
                         }
                         if (count == size)
+                        {
                             break;
+                        }
+
                         Debug.Assert(stack[count] == module_addr);
                         Current.TlsData->exc_stack_ptrs[count++] = (nint)stack_ptr;
                     }

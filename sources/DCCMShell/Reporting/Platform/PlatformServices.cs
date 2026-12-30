@@ -102,7 +102,10 @@ namespace DCCMShell.Reporting.Platform
             // Platform-agnostic fallback: try PROCESSOR_IDENTIFIER env var (Windows)
             var envCpu = Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER");
             if (!string.IsNullOrEmpty(envCpu))
+            {
                 return envCpu;
+            }
+
             return string.Empty;
         }
 

@@ -20,8 +20,10 @@ namespace NonPublicNativeMembers
             var overridePlatform = Environment.GetEnvironmentVariable("DCCM_NATIVE_MEMBERS_PLATFORM");
             if (string.Equals(overridePlatform, "linux", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(overridePlatform, "android", StringComparison.OrdinalIgnoreCase))
+            {
 #pragma warning disable CA1416 // 验证平台兼容性
                 return new LinuxNativeMembersManager();
+            }
 #pragma warning restore CA1416 // 验证平台兼容性
 
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))

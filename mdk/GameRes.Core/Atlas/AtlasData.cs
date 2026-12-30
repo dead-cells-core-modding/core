@@ -127,7 +127,9 @@ namespace GameRes.Core.Atlas
                 foreach (var tile in sprite)
                 {
                     if (tile.UnpackedTex != null)
+                    {
                         continue;
+                    }
 
                     if (!cachedTex.TryGetValue(tile.AtlasTexName, out var img))
                     {

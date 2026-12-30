@@ -73,7 +73,10 @@ internal static class Arm64Decoder
             var rd = (int)(w & 31);
             var rn = (int)((w >> 5) & 31);
             if (setFlags && rd == 31)
+            {
                 return default; // CMP/CMN
+            }
+
             var imm = (long)((w >> 10) & 0xFFF) << ((((w >> 22) & 1) != 0) ? 12 : 0);
             if (!sub && !setFlags)
             {
@@ -91,7 +94,9 @@ internal static class Arm64Decoder
 
         // MOVZ / MOVN / MOVK
         if ((w & 0x1F800000) == 0x12800000)
+        {
             return WriteRd(w);
+        }
 
         // Logical immediate (AND/ORR/EOR/ANDS)
         if ((w & 0x1F800000) == 0x12000000)
@@ -99,7 +104,10 @@ internal static class Arm64Decoder
             var opc = (w >> 29) & 3u;
             var rd = (int)(w & 31);
             if (opc == 3 && rd == 31)
+            {
                 return default; // TST
+            }
+
             return WriteRd(w);
         }
 
@@ -107,7 +115,10 @@ internal static class Arm64Decoder
         if ((w & 0x1F800000) == 0x13000000)
         {
             if ((w & 31) == 31)
+            {
                 return default;
+            }
+
             return WriteRd(w);
         }
 
@@ -116,7 +127,10 @@ internal static class Arm64Decoder
         {
             var setFlags = ((w >> 29) & 1) != 0;
             if (setFlags && (w & 31) == 31)
+            {
                 return default; // CMP/CMN
+            }
+
             return WriteRd(w);
         }
 
@@ -140,37 +154,54 @@ internal static class Arm64Decoder
                 };
             }
             if (opc == 3 && rd == 31)
+            {
                 return default; // TST
+            }
+
             return WriteRd(w);
         }
 
         // CSEL / CSINC / CSINV / CSNEG (CSET, CINC, ...)
         if ((w & 0x1FE00000) == 0x1A800000)
+        {
             return WriteRd(w);
+        }
 
         // MADD / MSUB (UMADDL, SMSUBL, MUL, ...)
         if ((w & 0x1F000000) == 0x1B000000)
+        {
             return WriteRd(w);
+        }
 
         // MRS
         if ((w & 0xFFF00000) == 0xD5300000)
+        {
             return WriteRd(w);
+        }
 
         // LDR/STR (immediate, unsigned offset): bits 29:24 = 111001
         if ((w & 0x3F000000) == 0x39000000)
+        {
             return DecodeLoadStore(w, unscaled: false);
+        }
 
         // LDUR/STUR (unscaled immediate): bits 29:24 = 111000, imm9, op2 = 00
         if ((w & 0x3F200C00) == 0x38000000)
+        {
             return DecodeLoadStore(w, unscaled: true);
+        }
 
         // LDR (literal): bits 29:24 = 011000 (V=0)
         if ((w & 0x3F000000) == 0x18000000)
+        {
             return DecodeLiteralLoad(w, pc);
+        }
 
         // LDP/STP (integer, immediate offset / pre / post / no-allocate): bits 29:27 = 101, V = 0
         if ((w & 0x3A000000) == 0x28000000 && (w & 0x04000000) == 0)
+        {
             return DecodePair(w);
+        }
 
         // BL / B
         if ((w & 0xFC000000) == 0x94000000)
@@ -190,11 +221,19 @@ internal static class Arm64Decoder
             };
         }
         if ((w & 0xFFFFFC1F) == 0xD63F0000)
+        {
             return new DecodedInsn { Kind = Arm64Kind.Blr, Rd = (int)((w >> 5) & 31) };
+        }
+
         if ((w & 0xFFFFFC1F) == 0xD65F0000)
+        {
             return new DecodedInsn { Kind = Arm64Kind.Ret, Rd = (int)((w >> 5) & 31) };
+        }
+
         if ((w & 0xFFFFFC1F) == 0xD61F0000)
+        {
             return new DecodedInsn { Kind = Arm64Kind.Br, Rd = (int)((w >> 5) & 31) };
+        }
 
         return default;
     }
@@ -206,7 +245,10 @@ internal static class Arm64Decoder
         var rt = (int)(w & 31);
         var rn = (int)((w >> 5) & 31);
         if (size == 3 && opc == 2)
+        {
             return default; // PRFM
+        }
+
         var isLoad = opc != 0;
         var is64 = size == 3 || (opc == 2 && size == 2); // LDR X / LDRSW X
         var disp = unscaled ? Sext((w >> 12) & 0x1FF, 9) : (long)((w >> 10) & 0xFFF) << size;
@@ -225,7 +267,10 @@ internal static class Arm64Decoder
     {
         var opc = (int)((w >> 30) & 3);
         if (opc == 3)
+        {
             return default; // PRFM
+        }
+
         var imm19 = Sext((w >> 5) & 0x7FFFF, 19) << 2;
         return new DecodedInsn
         {

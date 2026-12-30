@@ -60,7 +60,9 @@ internal sealed class HlcMetadata
         for (var i = 0; i < Types.Count; i++)
         {
             if (Types[i].Kind == (int)HlTypeKind.Enum && string.IsNullOrEmpty(Types[i].Name))
+            {
                 Types[i].Name = "UnnamedEnum" + i;
+            }
         }
     }
 
@@ -79,12 +81,17 @@ internal sealed class HlcMetadata
         };
 
         foreach (var t in Types)
+        {
             code.Types.Add(new HlType((HlTypeKind)t.Kind));
+        }
 
         HlTypeRef R(int index)
         {
             if (index < 0 || index >= Types.Count)
+            {
                 throw new InvalidDataException($"Invalid type reference {index}.");
+            }
+
             return code.GetHlTypeRef(index);
         }
 
@@ -152,7 +159,10 @@ internal sealed class HlcMetadata
         foreach (var f in Functions)
         {
             if (nativeIndexes.Contains(f.Index))
+            {
                 continue;
+            }
+
             code.Functions.Add(new HlFunction(f.Index, R(f.Type), [], [new HlOpcode(HlOpcodeKind.Ret, 0)]));
             code.FunctionIndexes[f.Index] = code.Functions.Count - 1;
         }
@@ -165,7 +175,9 @@ internal sealed class HlcMetadata
         }
 
         foreach (var g in Globals)
+        {
             code.Globals.Add(R(g.Type));
+        }
 
         return code;
     }

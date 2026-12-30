@@ -65,7 +65,10 @@ public static class HlcMetadataExtractor
     private static HlCode ExtractCore(HlcMetadata metadata, HlcExtractionOptions? options)
     {
         if (options?.NormalizeAnonymousEnums == true)
+        {
             metadata.NormalizeAnonymousEnums();
+        }
+
         return metadata.ToHlCode();
     }
 }
