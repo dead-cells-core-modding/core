@@ -144,9 +144,19 @@ initialization and the normal HLC path continues into the game main. The desktop
   `libc++_shared.so` are prebuilt Android native libraries packaged in the APK.
 - `*.hdll` and `nativemembers.json` are raw assets copied into the app's
   `<CurrentNativeRoot>` before startup.
-- An empty Android host app needs minimal `org.haxe.HashLinkActivity` and SDL3 Java
-  classes because `libhl.so` and `libSDL3.so` call into their Java classes during
-  `JNI_OnLoad`. The real game already contains these classes.
+- An empty Android host app needs `org.haxe.HashLinkActivity` for JNI and the SDL3
+  Java classes because `libhl.so` and `libSDL3.so` call into their Java classes during
+  `JNI_OnLoad`. `test/MobileTestApp` now uses the official SDL 3.5.2 Java sources from
+  `SDL3-3.5.2.aar` (`classes-sources.jar`), not handwritten SDL stubs; the host calls
+  `SDL.setupJNI`, `SDL.initialize` and `SDL.setContext` before starting DCCM. The real
+  game already contains these classes.
+
+The empty test host still does not create an `SDLSurface` because its launcher is a
+C# `Activity`, not an `SDLActivity` instance. `SDL_CreateWindow` therefore reaches the
+empty surface path and crashes at window creation; a full host must use `SDLActivity`
+or an `SDLActivity` subclass as its Activity (or provide an equivalent Java surface
+lifecycle). This is a host-integration limitation, separate from the managed game-code
+and hdll layer.
 
 The manual test host is `test/MobileTestApp`. It directly references `ModCore` /
 `ModCore.Mobile` and calls `Startup.StartGame()`, uses the prebuilt Android native

@@ -91,7 +91,15 @@ load-only test.
 - `libhl.so`, `libhljit.so`, `libmodcorenative.so`, `libSDL3.so`, `libopenal.so` and `libc++_shared.so` are packaged as Android native libraries from `bin/core/native/android-arm64`.
 - `*.hdll` modules and `nativemembers.json` are packaged as raw assets and copied into the app's `core/native/android-arm64` directory before startup.
 - No game code library is packaged in the APK. The host unpacks the original game APK and supplies the extracted `libnative-lib.so` and cache root through environment variables.
-- The `org/haxe` and `org/libsdl/app` Java classes are minimal JNI stubs for the empty host app. The real game already contains `HashLinkActivity` and the SDL classes; without them `libhl.so` and `libSDL3.so` abort during `JNI_OnLoad`.
+- `org/haxe/HashLinkActivity.java` is a minimal JNI bridge for the empty host. The
+  `org/libsdl/app` Java files are the official SDL 3.5.2 sources from
+  `SDL3-3.5.2.aar` (`classes-sources.jar`), not hand-written stubs. They are compiled
+  with `Bind=false`. The host calls `SDL.setupJNI`, `SDL.initialize` and
+  `SDL.setContext` before starting DCCM.
+- The test host's Activity is a C# `Activity`, so no official `SDLActivity` instance
+  exists yet and no `SDLSurface` is attached. Full SDL window creation therefore needs
+  the host to use `SDLActivity` or an `SDLActivity` subclass (or an equivalent surface
+  lifecycle).
 
 ## Original game APK requirements
 

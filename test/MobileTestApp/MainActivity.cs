@@ -19,7 +19,29 @@ namespace DccmMobileTestApp
             {
                 return;
             }
+            InitializeSdlJava();
             new Thread(Run).Start();
+        }
+
+        private void InitializeSdlJava()
+        {
+            try
+            {
+                Java.Lang.JavaSystem.LoadLibrary("SDL3");
+                var sdlClass = Java.Lang.Class.ForName("org.libsdl.app.SDL");
+                var setup = sdlClass.GetMethod("setupJNI", new Java.Lang.Class[0]);
+                setup.Invoke(null, new Java.Lang.Object[0]);
+                var initialize = sdlClass.GetMethod("initialize", new Java.Lang.Class[0]);
+                initialize.Invoke(null, new Java.Lang.Object[0]);
+                var activityClass = Java.Lang.Class.ForName("android.app.Activity");
+                var setContext = sdlClass.GetMethod("setContext", new[] { activityClass });
+                setContext.Invoke(null, new Java.Lang.Object[] { this });
+                Log.Info(Tag, "sdl.javaInit=ok");
+            }
+            catch (Exception ex)
+            {
+                Log.Info(Tag, "sdl.javaInit=FAIL " + ex);
+            }
         }
 
         private void Run()
