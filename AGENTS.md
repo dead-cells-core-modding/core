@@ -232,6 +232,13 @@ bin/core/
 
 ## Coding Conventions
 
+### General
+
+- Readability first. Prefer direct, linear code; do not stack branches, abstractions, or wrappers for theoretical edge cases. Keep the code easy for humans and AI to understand, locate, and modify.
+- Use mature libraries instead of reinventing them, unless the dependency's size or complexity is clearly not worth it.
+- Prefer modern .NET/C# features. When a thread gate is needed, use `System.Threading.Lock` instead of `object`.
+- Do not add overloads only for compatibility. The project is in fast development and has no ABI stability guarantee for external consumers; extend the method with optional parameters and default values instead, and update every call site in the same change.
+
 ### `.editorconfig` Rules (`sources/.editorconfig`)
 
 | Rule | Value |
@@ -283,6 +290,8 @@ public class SimpleMod(ModInfo info) : ModBase(info), IOnGameInit { ... }
 
 ### Error Handling
 
+- Only handle problems that can actually occur in the current call chain and must be handled here. Do not re-validate conditions already guaranteed by the caller, the type system, or object lifetime.
+- Do not swallow exceptions in empty `try/catch`; let them propagate.
 - **Module boundaries**: `catch (Exception ex) { Logger.Error(ex, "message"); }` — log and continue
 - **Top-level fatal**: `Logger.Fatal(ex, "Fatal Error")` then `Environment.Exit(-1)`
 - **Hashlink boundary**: Use `ExceptionDispatchInfo` for re-throwing across the native/managed boundary
@@ -682,6 +691,20 @@ This project uses OpenCode with custom commands defined in `.opencode/commands/`
 
 - **`/commit`** — Generates conventional commit messages following the guidelines above, from diff analysis
 - **`/release-info`** — Generates bilingual (EN/ZH) release notes comparing HEAD with last tag, excluding CI and submodule changes
+
+---
+
+## Development Workflow
+
+- After implementing a change, re-read the code for simpler, clearer alternatives and remove redundant defensive checks introduced in the same change.
+- After review and tests pass, commit the change automatically without asking. Commit only the files touched by this change.
+- If secrets, credentials, or other content that should not be committed may be included, stop and tell the user before committing.
+
+## Documentation
+
+- `README.md` is the project entry point and documentation index; `docs/` holds topic documents.
+- When behavior changes, update the matching docs in the same change. When docs and code conflict, code is the source of truth; fix the docs in that change.
+- Only the root `AGENTS.md` may use that name. Do not create another `AGENTS.md` or case variant anywhere else: Windows filenames are case-insensitive, so `docs/agents.md` would be loaded as agent instructions. Name topic docs with lowercase-hyphenated names.
 
 ---
 
