@@ -41,11 +41,6 @@ namespace ModCore.Mobile.Modules
                 hlcPath = FolderInfo.CurrentNativeRoot.GetFilePath("libnative-lib.so");
             }
 
-            if (!File.Exists(hlcPath))
-            {
-                hlcPath = FindLoadedModulePath("libnative-lib.so") ?? hlcPath;
-            }
-
             Logger.Information("Game Code: {path}", hlcPath);
 
             hlcData = File.ReadAllBytes(hlcPath);
@@ -106,23 +101,5 @@ namespace ModCore.Mobile.Modules
             GameCodeInfo = gameCodeInfo;
         }
 
-        /// <summary>
-        /// Android packages native libraries in the APK's lib directory and
-        /// extracts them to an install-specific path that is only known from the
-        /// loaded module list, not from the core root.
-        /// </summary>
-        private static string? FindLoadedModulePath( string fileName )
-        {
-            using var process = Process.GetCurrentProcess();
-            foreach (ProcessModule module in process.Modules)
-            {
-                if (Path.GetFileName(module.FileName)
-                    .Equals(fileName, StringComparison.OrdinalIgnoreCase))
-                {
-                    return module.FileName;
-                }
-            }
-            return null;
-        }
     }
 }
