@@ -698,7 +698,7 @@ This project uses OpenCode with custom commands defined in `.opencode/commands/`
 ## Development Workflow
 
 - After implementing a change, re-read the code for simpler, clearer alternatives and remove redundant defensive checks introduced in the same change.
-- After review and tests pass, commit the change automatically without asking. Commit only the files touched by this change.
+- After review and tests pass, commit the change automatically without asking. Commit only the files touched by this change. Do not commit if compilation fails or any test fails.
 - If secrets, credentials, or other content that should not be committed may be included, stop and tell the user before committing.
 
 ## Documentation
