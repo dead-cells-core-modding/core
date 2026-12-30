@@ -24,10 +24,6 @@ namespace ModCore.Mobile.Events.Interfaces
             /// The raw ELF image bytes before patching.
             /// </summary>
             public ReadOnlyMemory<byte> Raw;
-            /// <summary>
-            /// Cached information about the game code.
-            /// </summary>
-            public GameCodeInfo Info;
         }
 
         /// <summary>
