@@ -419,6 +419,8 @@ public class MyTest
 dotnet test test/TestRunner/TestRunner.csproj
 ```
 
+- Run tests with plain `dotnet test`; do not pass `--no-build` or `--no-restore`. The only exception is changes to a native library, which require rebuilding the native artifacts first.
+
 ---
 
 ## CI/CD (GitHub Actions)
