@@ -20,6 +20,5 @@ namespace ModCore
         public bool SkipLogoSplash { get; set; } = false;
         public bool DontStartAsDeadCells { get; set; } = false;
         public bool UseOldSFX { get; set; } = true;
-        public bool EnableDelayerFix { get; set; } = true;
     }
 }
