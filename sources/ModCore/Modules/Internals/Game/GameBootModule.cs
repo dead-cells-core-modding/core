@@ -12,6 +12,8 @@ namespace ModCore.Modules.Internals.Game
     internal class GameBootModule : CoreModule<GameBootModule>,
         IOnAdvancedModuleInitializing
     {
+        private static int updateCount;
+
         void IOnAdvancedModuleInitializing.OnAdvancedModuleInitializing()
         {
             Hook__Boot.main += Hook__Boot_main;
@@ -23,6 +25,7 @@ namespace ModCore.Modules.Internals.Game
 
         private void Hook__Boot_main( Hook__Boot.orig_main orig )
         {
+            Logger.Information("Lifecycle GameBoot: Boot.main enter");
             if (GameInfo.GameVersion != GameInfo.DCCMVersion.Major)
             {
                 Logger.Warning("The target game version for DCCM is {A}, not the {B}", GameInfo.DCCMVersion.Major,
@@ -49,28 +52,37 @@ namespace ModCore.Modules.Internals.Game
 
             EventSystem.BroadcastEvent<IOnBeforeGameInit>();
             orig();
+            Logger.Information("Lifecycle GameBoot: Boot.main leave");
         }
 
         private void Hook_Boot_update1( Hook_Boot.orig_update orig, Boot self, double dt )
         {
             orig(self, dt);
+            var count = Interlocked.Increment(ref updateCount);
+            if (count <= 3 || count % 60 == 0)
+            {
+                Logger.Information("Lifecycle GameBoot: Boot.update #{Count} (dt={Dt:0.###})", count, dt);
+            }
             EventSystem.BroadcastEvent<IOnFrameUpdate, double>(dt);
         }
 
         private void Hook_Boot_endInit1( Hook_Boot.orig_endInit orig, Boot self )
         {
+            Logger.Information("Lifecycle GameBoot: Boot.endInit enter");
             orig(self);
+            Logger.Information("Lifecycle GameBoot: Boot.endInit leave");
             EventSystem.BroadcastEvent<IOnGameEndInit>();
         }
 
         private void Hook_Boot_init1( Hook_Boot.orig_init orig, Boot self )
         {
+            Logger.Information("Lifecycle GameBoot: Boot.init enter");
             orig(self);
 
             self.engine.window.window.set_title("Dead Cells with Core Modding".AsHaxeString());
 
             EventSystem.BroadcastEvent<IOnGameInit>();
-
+            Logger.Information("Lifecycle GameBoot: Boot.init leave");
         }
     }
 }
