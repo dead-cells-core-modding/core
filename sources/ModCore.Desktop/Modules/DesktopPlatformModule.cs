@@ -9,7 +9,7 @@ namespace ModCore.Desktop.Modules
     /// Registers the desktop platform implementations for the shared core.
     /// </summary>
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important,
-        CoreModuleAttribute.SupportOSKind.Desktop)]
+        SupportOSKind.Desktop)]
     internal class DesktopPlatformModule : CoreModule<DesktopPlatformModule>, IOnGameProxyLoaded
     {
         /// <inheritdoc/>

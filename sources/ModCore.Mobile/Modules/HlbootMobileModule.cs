@@ -7,7 +7,7 @@ using ModCore.Storage;
 namespace ModCore.Mobile.Modules
 {
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important,
-        CoreModuleAttribute.SupportOSKind.Android)]
+        SupportOSKind.Android)]
     internal class HlbootMobileModule : CoreModule<HlbootMobileModule>,
         IOnFindingHlboot
     {

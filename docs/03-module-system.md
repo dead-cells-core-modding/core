@@ -73,6 +73,12 @@ public abstract class Module<TModule> : Module where TModule : Module<TModule>
   the `[CoreModule]` attribute.
 
 ```csharp
+[Flags] public enum SupportOSKind
+{
+    Windows = 1, Linux = 2, Android = 4,
+    Desktop = Windows | Linux
+}
+
 [AttributeUsage(AttributeTargets.Class)]
 internal class CoreModuleAttribute(CoreModuleKind kind,
     SupportOSKind supportOS = (SupportOSKind)(-1)) : Attribute
@@ -80,7 +86,6 @@ internal class CoreModuleAttribute(CoreModuleKind kind,
     public CoreModuleKind Kind { get; }
     public SupportOSKind SupportOS { get; }
 
-    [Flags] public enum SupportOSKind { Windows = 1, Linux = 2 }
     public enum CoreModuleKind { Normal = 1, Preload = 2, Important = 4 }
 }
 ```

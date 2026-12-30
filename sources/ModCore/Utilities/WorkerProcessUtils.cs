@@ -65,7 +65,7 @@ namespace ModCore.Utilities
                 throw new InvalidOperationException("Worker process utilities are disabled by configuration.");
             }
 
-            if ((Core.CurrentPlatformOS & CoreModuleAttribute.SupportOSKind.Android) != 0)
+            if ((Core.CurrentPlatformOS & SupportOSKind.Android) != 0)
             {
                 throw new InvalidOperationException("Worker process utilities are disabled on mobile platforms.");
             }

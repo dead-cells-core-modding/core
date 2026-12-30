@@ -6,7 +6,7 @@ using ModCore.Storage;
 namespace ModCore.Desktop.Modules
 {
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important,
-        CoreModuleAttribute.SupportOSKind.Desktop)]
+        SupportOSKind.Desktop)]
     internal class HlbootDesktopModule : CoreModule<HlbootDesktopModule>, IOnFindingHlboot
     {
         public override int Priority => ModulePriorities.Hlboot;

@@ -10,7 +10,7 @@ namespace ModCore.Desktop.Modules
     /// <summary>
     /// Keeps the desktop mod bitmap in the game HUD visible.
     /// </summary>
-    [CoreModule(CoreModuleAttribute.CoreModuleKind.Normal, CoreModuleAttribute.SupportOSKind.Desktop)]
+    [CoreModule(CoreModuleAttribute.CoreModuleKind.Normal, SupportOSKind.Desktop)]
     internal class DesktopHudModule : CoreModule<DesktopHudModule>, IOnAdvancedModuleInitializing
     {
         void IOnAdvancedModuleInitializing.OnAdvancedModuleInitializing()

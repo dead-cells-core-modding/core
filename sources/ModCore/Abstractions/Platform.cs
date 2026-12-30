@@ -17,7 +17,7 @@ namespace ModCore.Abstractions
         /// Gets the name of the platform assembly that contains the implementations and platform modules.
         /// </summary>
         internal static string AssemblyName =>
-            (Core.CurrentPlatformOS & CoreModuleAttribute.SupportOSKind.Android) != 0
+            (Core.CurrentPlatformOS & SupportOSKind.Android) != 0
                 ? "ModCore.Mobile"
                 : "ModCore.Desktop";
 

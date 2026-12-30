@@ -35,25 +35,25 @@ namespace ModCore
 
         public static bool InMainThread => Thread.CurrentThread == MainThread;
 
-        private const CoreModuleAttribute.SupportOSKind AllPlatformOS =
-            CoreModuleAttribute.SupportOSKind.Windows |
-            CoreModuleAttribute.SupportOSKind.Linux |
-            CoreModuleAttribute.SupportOSKind.Android;
+        private const SupportOSKind AllPlatformOS =
+            SupportOSKind.Windows |
+            SupportOSKind.Linux |
+            SupportOSKind.Android;
 
-        private static CoreModuleAttribute.SupportOSKind? currentPlatformOS;
+        private static SupportOSKind? currentPlatformOS;
 
         /// <summary>
         /// Gets the OS flags for the current platform.
         /// <c>DCCM_FORCE_PLATFORM</c> overrides auto-detection when set.
         /// </summary>
-        public static CoreModuleAttribute.SupportOSKind CurrentPlatformOS => currentPlatformOS ??= ResolveCurrentPlatformOS();
+        public static SupportOSKind CurrentPlatformOS => currentPlatformOS ??= ResolveCurrentPlatformOS();
 
-        private static CoreModuleAttribute.SupportOSKind ResolveCurrentPlatformOS()
+        private static SupportOSKind ResolveCurrentPlatformOS()
         {
             var forced = Environment.GetEnvironmentVariable("DCCM_FORCE_PLATFORM");
             if (!string.IsNullOrEmpty(forced))
             {
-                if (!Enum.TryParse<CoreModuleAttribute.SupportOSKind>(forced, true, out var os) ||
+                if (!Enum.TryParse<SupportOSKind>(forced, true, out var os) ||
                     os == 0 || (os & ~AllPlatformOS) != 0)
                 {
                     throw new InvalidOperationException(
@@ -65,15 +65,15 @@ namespace ModCore
 
             if (OperatingSystem.IsWindows())
             {
-                return CoreModuleAttribute.SupportOSKind.Windows;
+                return SupportOSKind.Windows;
             }
             if (OperatingSystem.IsAndroid())
             {
-                return CoreModuleAttribute.SupportOSKind.Android;
+                return SupportOSKind.Android;
             }
             if (OperatingSystem.IsLinux())
             {
-                return CoreModuleAttribute.SupportOSKind.Linux;
+                return SupportOSKind.Linux;
             }
             throw new PlatformNotSupportedException();
         }

@@ -11,15 +11,6 @@ namespace ModCore.Modules
     {
         public CoreModuleKind Kind { get; } = kind;
         public SupportOSKind SupportOS { get; } = supportOS;
-        [Flags]
-        public enum SupportOSKind
-        {
-            Windows = 1,
-            Linux = 2,
-            Android = 4,
-
-            Desktop = Windows | Linux,
-        }
         public enum CoreModuleKind
         {
             Normal = 1,

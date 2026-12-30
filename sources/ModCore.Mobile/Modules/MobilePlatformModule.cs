@@ -9,7 +9,7 @@ namespace ModCore.Mobile.Modules
     /// Registers the mobile platform implementations for the shared core.
     /// </summary>
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important,
-        CoreModuleAttribute.SupportOSKind.Android)]
+        SupportOSKind.Android)]
     internal class MobilePlatformModule : CoreModule<MobilePlatformModule>, IOnGameProxyLoaded
     {
         /// <inheritdoc/>
