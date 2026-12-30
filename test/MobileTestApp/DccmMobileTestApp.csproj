@@ -30,6 +30,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AlphaOmega.ApkReader" Version="2.0.10" />
+
     <AndroidJavaSource Include="org\**\*.java" />
 
     <!-- Native libraries are prebuilt by BuildNative for Android and packaged directly. -->

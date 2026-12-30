@@ -149,6 +149,24 @@ namespace DccmMobileTestApp
                 Environment.SetEnvironmentVariable("DCCM_ANDROID_GAME_APK", gameApk.Value.Apk);
                 LogLine($"gameApk={gameApk.Value.Apk}");
                 LogLine($"gameVersion={gameApk.Value.Version}");
+                if (AndroidGameApkCache.Prepare(
+                        gameApk.Value.Apk,
+                        gameApk.Value.Version,
+                        out var gameCacheRoot,
+                        out var gameCodePath,
+                        out var gameCacheVersion))
+                {
+                    Environment.SetEnvironmentVariable("DCCM_ANDROID_GAME_CACHE_ROOT", gameCacheRoot);
+                    Environment.SetEnvironmentVariable("DCCM_ANDROID_HLC_NATIVE_PATH", gameCodePath);
+                    Environment.SetEnvironmentVariable("DCCM_ANDROID_GAME_VERSION", gameCacheVersion);
+                    LogLine($"gameCache={gameCacheRoot}");
+                    LogLine($"gameCode={gameCodePath}");
+                    LogLine($"gameCacheVersion={gameCacheVersion}");
+                }
+                else
+                {
+                    LogLine("gameCache=failed");
+                }
             }
             else
             {

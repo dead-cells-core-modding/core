@@ -7,8 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AlphaOmega.ApkReader" Version="2.0.10" />
-
     <ProjectReference Include="..\ModCore\ModCore.csproj" />
 
     <Reference Include="..\..\bin\core\mdk\ref\mobile\GameProxy.dll">

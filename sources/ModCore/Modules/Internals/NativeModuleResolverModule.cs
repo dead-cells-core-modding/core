@@ -20,7 +20,12 @@ namespace ModCore.Modules.Internals
 
         private readonly Dictionary<string, Dictionary<string, nint>> knownNativeFunctions = [];
 
-        private void RegisterType( string libname, Type type )
+        /// <summary>
+        /// Registers managed <see cref="UnmanagedCallersOnlyAttribute"/> methods as native functions of a library.
+        /// </summary>
+        /// <param name="libname">The native library name.</param>
+        /// <param name="type">The type containing the static native methods.</param>
+        public void RegisterType( string libname, Type type )
         {
             if (!knownNativeFunctions.TryGetValue(libname, out var dict))
             {
