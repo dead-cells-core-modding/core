@@ -9,7 +9,7 @@ namespace ModCore.Mobile.Events.Interfaces
     /// metadata hlboot and the game code information.
     /// </summary>
     [Event(true)]
-    public interface IOnPatchingGameCode
+    internal interface IOnPatchingGameCode
     {
         /// <summary>
         /// Describes the game code being patched.
