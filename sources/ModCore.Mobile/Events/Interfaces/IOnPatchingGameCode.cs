@@ -4,8 +4,9 @@ using ModCore.Events;
 namespace ModCore.Mobile.Events.Interfaces
 {
     /// <summary>
-    /// Raised when the patched mobile game code is generated. Handlers modify the parsed
-    /// ELF image; the modified image is serialized, cached and loaded.
+    /// Raised before the mobile metadata hlboot is generated. Handlers modify the parsed
+    /// ELF image; the modified image is serialized, cached, and used to generate both the
+    /// metadata hlboot and the game code information.
     /// </summary>
     [Event(true)]
     public interface IOnPatchingGameCode

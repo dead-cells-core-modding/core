@@ -25,6 +25,7 @@ namespace ModCore.Mobile.Modules
         private const string GameCodeInfoVersion = "1";
 
         private byte[]? hlcData;
+        private byte[]? patchedHLCData;
 
         private readonly CacheFile cachedMetadataHlboot = new("hlboot.metadata.dat");
         private readonly CacheFile cachedHLCData = new("gamecode.dat");
@@ -51,9 +52,6 @@ namespace ModCore.Mobile.Modules
 
             var hlcHash = SHA384.HashData(hlcData);
 
-            cachedMetadataHlboot.UpdateMetadata("hlc", hlcHash);
-            cachedMetadataHlboot.UpdateMetadata("core_ver", Core.Version);
-
             cachedHLCData.UpdateMetadata("hlc", hlcHash);
 
             if (!cachedHLCData.IsValid)
@@ -61,25 +59,7 @@ namespace ModCore.Mobile.Modules
                 cachedHLCData.UpdateCache(hlcData);
             }
 
-            if (!cachedMetadataHlboot.TryGetCache(out var hlboot))
-            {
-                Logger.Information("Generating metadata hlboot");
-                var code = HlcMetadataExtractor.Extract(hlcPath, new() { NormalizeAnonymousEnums = true });
-                hlboot = code.ToBytes();
-                cachedMetadataHlboot.UpdateCache(hlboot.Span);
-                return hlboot;
-            }
-            else
-            {
-                return hlboot;
-            }
-        }
-
-        void IOnHashlinkVMReady.OnHashlinkVMReady()
-        {
-            Debug.Assert(hlcData != null);
-
-            cachedPatchHLCData.UpdateMetadata("hlc", hlcData);
+            cachedPatchHLCData.UpdateMetadata("hlc", hlcHash);
             cachedPatchHLCData.UpdateMetadata("core_ver", Core.Version);
 
             if (!cachedPatchHLCData.TryGetCache(out var gameCode))
@@ -96,20 +76,45 @@ namespace ModCore.Mobile.Modules
                 cachedPatchHLCData.UpdateCache(gameCode.Span);
             }
 
+            patchedHLCData = gameCode.ToArray();
+
+            cachedMetadataHlboot.UpdateMetadata("hlc", hlcHash);
+            cachedMetadataHlboot.UpdateMetadata("core_ver", Core.Version);
+            cachedMetadataHlboot.UpdateMetadata("patch", patchedHLCData);
+
+            if (!cachedMetadataHlboot.TryGetCache(out var hlboot))
+            {
+                Logger.Information("Generating metadata hlboot");
+                var code = HlcMetadataExtractor.Extract(patchedHLCData, new() { NormalizeAnonymousEnums = true });
+                hlboot = code.ToBytes();
+                cachedMetadataHlboot.UpdateCache(hlboot.Span);
+                return hlboot;
+            }
+            else
+            {
+                return hlboot;
+            }
+        }
+
+        void IOnHashlinkVMReady.OnHashlinkVMReady()
+        {
+            Debug.Assert(hlcData != null);
+            Debug.Assert(patchedHLCData != null);
+
             cachedGameCodeInfo.UpdateMetadata("hlc", hlcData);
             cachedGameCodeInfo.UpdateMetadata("core_ver", Core.Version);
             cachedGameCodeInfo.UpdateMetadata("info_ver", GameCodeInfoVersion);
-            cachedGameCodeInfo.UpdateMetadata("patch", gameCode.Span);
+            cachedGameCodeInfo.UpdateMetadata("patch", patchedHLCData);
 
             if (!cachedGameCodeInfo.TryGetCache(out var gameCodeInfoData))
             {
                 var info = new GameCodeInfo();
 
-                using var elfStream = new MemoryStream(gameCode.ToArray(), writable: false);
+                using var elfStream = new MemoryStream(patchedHLCData, writable: false);
                 var elf = ElfFile.Read(elfStream);
 
                 EventSystem.BroadcastEvent<IOnProcessingGameCode, IOnProcessingGameCode.GameCodeContext>(
-                    new() { Elf = elf, Raw = gameCode, Info = info });
+                    new() { Elf = elf, Raw = patchedHLCData, Info = info });
 
                 gameCodeInfoData = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(info));
                 cachedGameCodeInfo.UpdateCache(gameCodeInfoData.Span);
@@ -127,18 +132,18 @@ namespace ModCore.Mobile.Modules
 
             var patchedPath = Path.Combine(patchedRoot, "patch_gamecode.so");
 
-            File.WriteAllBytes(patchedPath, gameCode.Span);
+            File.WriteAllBytes(patchedPath, patchedHLCData);
 
             var gcHandle = NativeLibrary.Load(patchedPath);
             var gcBase = Native.Native.Current.GetModuleBaseAddress(gcHandle, Path.GetFileName(patchedPath));
 
-            using var runtimeElfStream = new MemoryStream(gameCode.ToArray(), writable: false);
+            using var runtimeElfStream = new MemoryStream(patchedHLCData, writable: false);
             var runtimeElf = ElfFile.Read(runtimeElfStream);
             EventSystem.BroadcastEvent<IOnPatchingRuntimeGameCode, IOnPatchingRuntimeGameCode.GameCodeContext>(
                 new()
                 {
                     Elf = runtimeElf,
-                    Raw = gameCode,
+                    Raw = patchedHLCData,
                     Handle = gcHandle,
                     BaseAddress = gcBase,
                     Info = GameCodeInfo,
