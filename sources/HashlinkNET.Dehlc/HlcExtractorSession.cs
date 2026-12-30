@@ -1,19 +1,17 @@
-using ELFSharp.ELF;
-using ELFSharp.ELF.Sections;
-using ELFSharp.ELF.Segments;
+using LibObjectFile.Elf;
 
 namespace HashlinkNET.Dehlc;
 
 internal sealed partial class HlcExtractorSession
 {
     private readonly byte[] _data;
-    private readonly Segment<ulong>[] _segments;
-    private readonly SymbolEntry<ulong>[] _symbols;
+    private readonly ElfSegment[] _segments;
+    private readonly ElfSymbol[] _symbols;
     private readonly Dictionary<ulong, (uint Type, uint SymbolIndex, long Addend)> _relocations;
     private readonly ulong _textAddress;
     private readonly ulong _textSize;
     private readonly Action<string>? _log;
-    private readonly Dictionary<string, SymbolEntry<ulong>> _byName;
+    private readonly Dictionary<string, ElfSymbol> _byName;
     private readonly Dictionary<ulong, string> _typeSymbols = new();
     private readonly Dictionary<ulong, (int Reg, long Disp, ulong Back)> _stubs = new();
     private readonly Dictionary<ulong, string?> _pltCache = new();
@@ -26,33 +24,34 @@ internal sealed partial class HlcExtractorSession
     private int _badRefCount;
     private readonly Dictionary<string, int> _typeByName = new(StringComparer.Ordinal);
 
-    public HlcExtractorSession(byte[] data, ELF<ulong> elf, Action<string>? log)
+    public HlcExtractorSession(byte[] data, ElfFile elf, Action<string>? log)
     {
         _data = data;
         _log = log;
-        _segments = elf.Segments.Where(s => s.Type == SegmentType.Load).ToArray();
-        _symbols = elf.GetSections<SymbolTable<ulong>>()
-            .FirstOrDefault(s => s.Type == SectionType.DynamicSymbolTable)?
+        _segments = elf.Segments.Where(s => s.Type == ElfSegmentTypeCore.Load).ToArray();
+        _symbols = elf.Sections.OfType<ElfSymbolTable>()
+            .FirstOrDefault(s => s.Type == ElfSectionType.DynamicLinkerSymbolTable)?
             .Entries.ToArray() ?? [];
         _relocations = ReadRelocations(elf);
-        if (elf.TryGetSection(".text", out var textSection))
+        var textSection = elf.Sections.FirstOrDefault(s => s.Name.Value == ".text");
+        if (textSection != null)
         {
-            _textAddress = textSection.LoadAddress;
+            _textAddress = textSection.VirtualAddress;
             _textSize = textSection.Size;
         }
 
-        _byName = new Dictionary<string, SymbolEntry<ulong>>(StringComparer.Ordinal);
+        _byName = new Dictionary<string, ElfSymbol>(StringComparer.Ordinal);
         foreach (var s in _symbols)
         {
-            if (s.PointedSectionIndex != 0 && s.Value != 0)
+            if (!s.SectionLink.IsEmpty && s.Value != 0)
             {
-                _byName.TryAdd(s.Name, s);
+                _byName.TryAdd(s.Name.Value, s);
             }
 
-            if (s.PointedSectionIndex != 0 && s.Value != 0 && s.Size >= 32 &&
-                (s.Name.StartsWith("t$", StringComparison.Ordinal) || s.Name.StartsWith("hlt_", StringComparison.Ordinal)))
+            if (!s.SectionLink.IsEmpty && s.Value != 0 && s.Size >= 32 &&
+                (s.Name.Value.StartsWith("t$", StringComparison.Ordinal) || s.Name.Value.StartsWith("hlt_", StringComparison.Ordinal)))
             {
-                _typeSymbols[s.Value] = s.Name;
+                _typeSymbols[s.Value] = s.Name.Value;
             }
         }
     }

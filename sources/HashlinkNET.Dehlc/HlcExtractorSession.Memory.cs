@@ -1,31 +1,24 @@
 using System.Buffers.Binary;
 using System.Text;
-using ELFSharp.ELF;
-using ELFSharp.ELF.Sections;
+using LibObjectFile.Elf;
 
 namespace HashlinkNET.Dehlc;
 
 internal sealed partial class HlcExtractorSession
 {
-    private static Dictionary<ulong, (uint Type, uint SymbolIndex, long Addend)> ReadRelocations(ELF<ulong> elf)
+    private static Dictionary<ulong, (uint Type, uint SymbolIndex, long Addend)> ReadRelocations(ElfFile elf)
     {
         var relocations = new Dictionary<ulong, (uint Type, uint SymbolIndex, long Addend)>();
         foreach (var section in elf.Sections)
         {
-            if (section.Type != SectionType.RelocationAddends)
+            if (section.Type != ElfSectionType.RelocationAddends || section is not ElfRelocationTable table)
             {
                 continue;
             }
 
-            var contents = section.GetContents();
-            var count = contents.Length / 24;
-            for (var i = 0; i < count; i++)
+            foreach (var entry in table.Entries)
             {
-                var o = i * 24;
-                var rOffset = BinaryPrimitives.ReadUInt64LittleEndian(contents.AsSpan(o));
-                var rInfo = BinaryPrimitives.ReadUInt64LittleEndian(contents.AsSpan(o + 8));
-                var rAddend = BinaryPrimitives.ReadInt64LittleEndian(contents.AsSpan(o + 16));
-                relocations[rOffset] = ((uint)(rInfo & 0xFFFFFFFF), (uint)(rInfo >> 32), rAddend);
+                relocations[entry.Offset] = (entry.Type.Value, entry.SymbolIndex, entry.Addend);
             }
         }
         return relocations;
@@ -33,7 +26,7 @@ internal sealed partial class HlcExtractorSession
 
     private void Log(string message) => _log?.Invoke(message);
 
-    private SymbolEntry<ulong> Need(string name) =>
+    private ElfSymbol Need(string name) =>
         _byName.TryGetValue(name, out var s) ? s : throw new InvalidDataException($"ELF symbol '{name}' was not found.");
 
     private static long Sext(long value, int bits)
@@ -51,9 +44,9 @@ internal sealed partial class HlcExtractorSession
     {
         foreach (var s in _segments)
         {
-            if (vaddr >= s.Address && vaddr < s.Address + (ulong)s.FileSize)
+            if (vaddr >= s.VirtualAddress && vaddr < s.VirtualAddress + s.Range.Size)
             {
-                offset = checked((int)((ulong)s.Offset + (vaddr - s.Address)));
+                offset = checked((int)(s.Range.Position + (vaddr - s.VirtualAddress)));
                 return true;
             }
         }
@@ -65,7 +58,7 @@ internal sealed partial class HlcExtractorSession
     {
         foreach (var s in _segments)
         {
-            if (vaddr >= s.Address && vaddr < s.Address + s.Size)
+            if (vaddr >= s.VirtualAddress && vaddr < s.VirtualAddress + s.SizeInMemory)
             {
                 return true;
             }
@@ -124,7 +117,7 @@ internal sealed partial class HlcExtractorSession
         if (rel.SymbolIndex != 0 && rel.SymbolIndex < _symbols.Length)
         {
             var sym = _symbols[(int)rel.SymbolIndex];
-            return (unchecked(sym.Value + (ulong)rel.Addend), sym.Name);
+            return (unchecked(sym.Value + (ulong)rel.Addend), sym.Name.Value);
         }
         return (unchecked((ulong)rel.Addend), null);
     }
@@ -159,7 +152,7 @@ internal sealed partial class HlcExtractorSession
             if (_relocations.TryGetValue(slot, out var rel) && rel.SymbolIndex != 0 &&
                 rel.SymbolIndex < _symbols.Length)
             {
-                name = _symbols[(int)rel.SymbolIndex].Name;
+                name = _symbols[(int)rel.SymbolIndex].Name.Value;
             }
         }
         _pltCache[a] = name;
@@ -349,4 +342,3 @@ internal sealed partial class HlcExtractorSession
         }
     }
 }
-

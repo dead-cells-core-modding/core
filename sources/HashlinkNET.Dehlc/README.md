@@ -8,10 +8,10 @@ This is the productionized form of the mobile investigation: it reads
 bytecode image that DCCM's `HashlinkCompiler` can consume to generate a `GameProxy`.
 
 Pure managed implementation: ELF segments, sections and dynamic symbols are read through
-[ElfSharp](https://github.com/konrad-kruczynski/elfsharp), and a small hand-written
+[LibObjectFile](https://github.com/xoofx/LibObjectFile), and a small hand-written
 AArch64 decoder covers the instruction set emitted by hlc for type/global initialisation
 (`adrp`, `add`, `ldr`/`str`, `stp`/`ldp`, `mov`, `bl`, branches, ...). No native
-disassembler library is required, only `HashlinkNET.Bytecode` and `ElfSharp`.
+disassembler library is required, only `HashlinkNET.Bytecode` and `LibObjectFile`.
 
 ## Usage
 
@@ -65,7 +65,7 @@ are original.
 
 ## How it works
 
-1. Load the ELF with ElfSharp: program segments, `.text`, `.dynsym` and the
+1. Load the ELF with LibObjectFile: program segments, `.text`, `.dynsym` and the
    `.rela.dyn` / `.rela.plt` RELA sections.
    Symbols `t$...`/`hlt_...` of size >= 32 are `hl_type` descriptors (`kind` at offset 0).
 2. Decode `hl_init_types` and `fun$init` linearly with a tiny register tracker:

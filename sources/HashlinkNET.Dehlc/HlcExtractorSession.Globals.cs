@@ -105,12 +105,12 @@ internal sealed partial class HlcExtractorSession
     {
         var roots = DecodeRoots();
         var globalsSym = _symbols
-            .Where(s => s.PointedSectionIndex != 0 && s.Value != 0 && s.Name.StartsWith("g$", StringComparison.Ordinal))
+            .Where(s => !s.SectionLink.IsEmpty && s.Value != 0 && s.Name.Value.StartsWith("g$", StringComparison.Ordinal))
             .ToList();
         var gByAddr = new Dictionary<ulong, string>();
         foreach (var s in globalsSym)
         {
-            gByAddr.TryAdd(s.Value, s.Name);
+            gByAddr.TryAdd(s.Value, s.Name.Value);
         }
 
         var rootAddrs = new List<ulong>();
@@ -335,7 +335,7 @@ internal sealed partial class HlcExtractorSession
         foreach (var s in unrooted)
         {
             indexOfAddr[s.Value] = globals.Count;
-            globals.Add(GlobalType(s.Value, s.Name));
+            globals.Add(GlobalType(s.Value, s.Name.Value));
         }
         foreach (var (gaddr, owners) in ownersByGlobal)
         {
@@ -354,4 +354,3 @@ internal sealed partial class HlcExtractorSession
         return globals;
     }
 }
-
