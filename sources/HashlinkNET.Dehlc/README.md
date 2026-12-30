@@ -59,8 +59,9 @@ Not recovered: function bodies, constants, debug info. Every non-native function
 emitted with the argument registers followed by one return register typed as the
 function's return type, and a single `Ret rN` placeholder that returns that register
 (`void` functions include a `void` return register). Type indices are synthetic (the
-original HLC image has no bytecode type table); function findexes and global order are
-original.
+original HLC image has no bytecode type table) and follow the ascending address order of
+the ELF type symbols, so they depend on link layout; function findexes and global order
+are original.
 
 ## How it works
 
