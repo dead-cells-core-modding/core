@@ -18,9 +18,9 @@ namespace ModCore.Desktop.Utils
         {
             this.fsPak = fsPak;
 
-            HashlinkHooks.Instance.CreateHook("hxd.fmt.pak.Reader", "readHeader", HookReadHeader);
-            HashlinkHooks.Instance.CreateHook("hxd.fmt.pak.FileSystem", "addPak", HookAddPak);
-            HashlinkHooks.Instance.CreateHook("hxd.fmt.pak.FileSystem", "addRec", HookAddRec);
+            dc.hxd.fmt.pak.Hook_Reader.readHeader += HookReadHeader;
+            dc.hxd.fmt.pak.Hook_FileSystem.addPak += HookAddPak;
+            dc.hxd.fmt.pak.Hook_FileSystem.addRec += HookAddRec;
 
             if (GameInfo.Platform == GameInfo.PlatformKind.Steam)
             {

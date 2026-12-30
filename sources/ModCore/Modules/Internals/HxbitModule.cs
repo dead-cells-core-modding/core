@@ -27,7 +27,7 @@ namespace ModCore.Modules.Internals
 
         private bool shouldShowErrorWarning = false;
 
-        private Class? Hook_resolveClass( Func<dc.String, Class?> orig, dc.String str )
+        private Class? Hook_resolveClass( dc.Hook__Type.orig_resolveClass orig, dc.String str )
         {
             var result = orig(str);
             if (result == null)
@@ -43,7 +43,7 @@ namespace ModCore.Modules.Internals
         private Func<JsonSerializerSettings>? oldSettingsFactory;
         void IOnAdvancedModuleInitializing.OnAdvancedModuleInitializing()
         {
-            HashlinkHooks.Instance.CreateHook("$Type", "resolveClass", Hook_resolveClass);
+            dc.Hook__Type.resolveClass += Hook_resolveClass;
 
             oldSettingsFactory = JsonConvert.DefaultSettings;
             JsonConvert.DefaultSettings = SerializerSettingsFactory;

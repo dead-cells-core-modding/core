@@ -17,9 +17,9 @@ namespace ModCore.Mobile.Utils
         {
             this.fsPak = fsPak;
 
-            HashlinkHooks.Instance.CreateHook("mobile.android.assets.Reader", "readHeader", HookReadHeader);
-            HashlinkHooks.Instance.CreateHook("mobile.android.assets.FileSystem", "addPak", HookAddPak);
-            HashlinkHooks.Instance.CreateHook("mobile.android.assets.FileSystem", "addRec", HookAddRec);
+            dc.mobile.android.assets.Hook_Reader.readHeader += HookReadHeader;
+            dc.mobile.android.assets.Hook_FileSystem.addPak += HookAddPak;
+            dc.mobile.android.assets.Hook_FileSystem.addRec += HookAddRec;
         }
 
         /// <inheritdoc/>
