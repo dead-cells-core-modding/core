@@ -59,9 +59,11 @@ the platform-specific hooks:
 2. `Native.InitializeCore()` / `Native.InitializeGame(metadataHlboot, out ctx)` start
    the Hashlink VM. `IOnCodeLoading` generates or loads `GameProxy.dll` from the
    metadata hlboot.
-3. `IOnHashlinkVMReady` → `HlbootMobileModule` writes and loads
-   `hlc_patch/patch_gamecode.so`, resolves its load base, and broadcasts
-   `IOnPatchingRuntimeGameCode`.
+3. `IOnHashlinkVMReady` → `HlbootMobileModule` runs with higher priority than
+   `HaxeProxyGeneratorModule`: it writes and loads `hlc_patch/patch_gamecode.so`,
+   resolves its load base, broadcasts `IOnPatchingRuntimeGameCode`, and thereby
+   backfills `hl_module->functions_ptrs` before HaxeProxy and normal modules are
+   initialized.
 4. `IOnStartGame` runs desktop or mobile `GameStartup`. Desktop invokes the Haxe entry
    closure; mobile invokes the HLC game code's `hl_entry_point`.
 

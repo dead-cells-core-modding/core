@@ -136,7 +136,6 @@ namespace ModCore.Mobile.Modules
             }
 
             HookHlInitTypes(baseAddress, context.Info);
-            HookLifecycleTrace(baseAddress, context.Info);
 
             Logger.Information(
                 "Runtime game code patched: backfilled {backfilled} function pointers, hooked {nativeHooks} native functions to the module table; {hlHooks} hl function hooks are pending hl_init_types",
@@ -284,95 +283,6 @@ namespace ModCore.Mobile.Modules
             }
 
             return unchecked((nint)((ulong)gameCodeBase + (ulong)relative));
-        }
-
-        private static nint traceBootMainOriginal;
-        private static nint traceBootInitLogSystemOriginal;
-        private static nint traceBootInitResOriginal;
-        private static nint traceBootInitPlatformOriginal;
-        private static nint traceDlcRevocationOriginal;
-
-        private void HookLifecycleTrace( nint baseAddress, GameCodeInfo info )
-        {
-            HookLifecycleSymbol(info, baseAddress, "Boot_main",
-                (nint)(delegate* unmanaged[Cdecl]<void>)&Trace_Boot_main, out traceBootMainOriginal);
-            HookLifecycleSymbol(info, baseAddress, "Boot_initLogSystem",
-                (nint)(delegate* unmanaged[Cdecl]<void>)&Trace_Boot_initLogSystem, out traceBootInitLogSystemOriginal);
-            HookLifecycleSymbol(info, baseAddress, "Boot_initRes",
-                (nint)(delegate* unmanaged[Cdecl]<void>)&Trace_Boot_initRes, out traceBootInitResOriginal);
-            HookLifecycleSymbol(info, baseAddress, "Boot_initPlatform",
-                (nint)(delegate* unmanaged[Cdecl]<void>)&Trace_Boot_initPlatform, out traceBootInitPlatformOriginal);
-            HookLifecycleSymbol(info, baseAddress, "tool_DLC_loadRevocation",
-                (nint)(delegate* unmanaged[Cdecl]<void>)&Trace_DLC_loadRevocation, out traceDlcRevocationOriginal);
-        }
-
-        private void HookLifecycleSymbol( GameCodeInfo info, nint baseAddress, string symbol, nint detour, out nint original )
-        {
-            original = 0;
-            if (!info.SymTable.TryGetValue(symbol, out var relative) || relative == 0)
-            {
-                return;
-            }
-
-            var source = unchecked((nint)((ulong)baseAddress + (ulong)relative));
-            var handle = NativeHooks.Instance.CreateHook(source, detour, applyByDefault: true);
-            detours.Add(handle);
-            original = handle.Original;
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Trace_Boot_main()
-        {
-            Logger.Information("Lifecycle Mobile: Boot_main enter");
-            if (traceBootMainOriginal != 0)
-            {
-                ((delegate* unmanaged[Cdecl]<void>)traceBootMainOriginal)();
-            }
-            Logger.Information("Lifecycle Mobile: Boot_main leave");
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Trace_Boot_initLogSystem()
-        {
-            Logger.Information("Lifecycle Mobile: Boot_initLogSystem enter");
-            if (traceBootInitLogSystemOriginal != 0)
-            {
-                ((delegate* unmanaged[Cdecl]<void>)traceBootInitLogSystemOriginal)();
-            }
-            Logger.Information("Lifecycle Mobile: Boot_initLogSystem leave");
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Trace_Boot_initRes()
-        {
-            Logger.Information("Lifecycle Mobile: Boot_initRes enter");
-            if (traceBootInitResOriginal != 0)
-            {
-                ((delegate* unmanaged[Cdecl]<void>)traceBootInitResOriginal)();
-            }
-            Logger.Information("Lifecycle Mobile: Boot_initRes leave");
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Trace_Boot_initPlatform()
-        {
-            Logger.Information("Lifecycle Mobile: Boot_initPlatform enter");
-            if (traceBootInitPlatformOriginal != 0)
-            {
-                ((delegate* unmanaged[Cdecl]<void>)traceBootInitPlatformOriginal)();
-            }
-            Logger.Information("Lifecycle Mobile: Boot_initPlatform leave");
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Trace_DLC_loadRevocation()
-        {
-            Logger.Information("Lifecycle Mobile: tool_DLC_loadRevocation enter");
-            if (traceDlcRevocationOriginal != 0)
-            {
-                ((delegate* unmanaged[Cdecl]<void>)traceDlcRevocationOriginal)();
-            }
-            Logger.Information("Lifecycle Mobile: tool_DLC_loadRevocation leave");
         }
 
         private int InstallPendingHlHooks()

@@ -38,12 +38,26 @@ namespace ModCore
         /// <summary>
         /// Gets the current version number of the game.
         /// </summary>
-        public static int GameVersion => Main.Class.GAME_VERSION;
+        public static int GameVersion {
+            get {
+                if (OperatingSystem.IsAndroid())
+                {
+                    var text = Environment.GetEnvironmentVariable("DCCM_ANDROID_GAME_VERSION");
+                    if (Version.TryParse(text?.Split('-')[0], out var version))
+                    {
+                        return (version.Major * 10) + version.Minor;
+                    }
+                    return 0;
+                }
+                return Main.Class.GAME_VERSION;
+            }
+        }
 
         /// <summary>
         /// Gets the build date of the game.
         /// </summary>
-        public static string BuildDate => GitVersion.Class.BUILD_DT.ToString();
+        public static string BuildDate =>
+            OperatingSystem.IsAndroid() ? "unknown" : GitVersion.Class.BUILD_DT.ToString();
 
         private static readonly long dccmBuildTimeUnixMs = GetDCCMBuildTimeUnixMs();
 

@@ -35,7 +35,7 @@ namespace ModCore.Modules.Internals.Game
             Logger.Information("Game version: v{ver} ({date}) - {hash} - {platform}",
                 GameInfo.GameVersion,
                 GameInfo.BuildDate,
-                GitVersion.Class.HASH.ToString(),
+                OperatingSystem.IsAndroid() ? "unknown" : GitVersion.Class.HASH.ToString(),
                 GameInfo.Platform);
 
             if (GameInfo.Platform == GameInfo.PlatformKind.Steam)

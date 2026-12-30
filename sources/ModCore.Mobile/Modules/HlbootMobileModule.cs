@@ -19,7 +19,9 @@ namespace ModCore.Mobile.Modules
         IOnFindingHlboot,
         IOnHashlinkVMReady
     {
-        public override int Priority => ModulePriorities.Hlboot;
+        // Run before HaxeProxyGeneratorModule (priority 10000) so the mobile game
+        // function table is backfilled before proxies and their hooks are installed.
+        public override int Priority => ModulePriorities.Hlboot - 1;
         public GameCodeInfo GameCodeInfo { get; set; } = null!;
 
         private const string GameCodeInfoVersion = "1";
