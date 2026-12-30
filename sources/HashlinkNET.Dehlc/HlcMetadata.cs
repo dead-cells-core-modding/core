@@ -31,16 +31,6 @@ internal sealed class HlcNativeInfo
     public string Name = "";
     public int FIndex;
     public int Type;
-    public string Symbol = "";
-}
-
-internal sealed class HlcGlobalInfo
-{
-    public int Index;
-    public string Symbol = "";
-    public int Type;
-    public string How = "";
-    public bool Rooted;
 }
 
 /// <summary>Recovered metadata, convertible to a synthetic <see cref="HlCode"/> (HLB v4).</summary>
@@ -49,7 +39,7 @@ internal sealed class HlcMetadata
     public List<HlcTypeInfo> Types { get; set; } = new();
     public List<HlcFunctionInfo> Functions { get; set; } = new();
     public List<HlcNativeInfo> Natives { get; set; } = new();
-    public List<HlcGlobalInfo> Globals { get; set; } = new();
+    public List<int> Globals { get; set; } = new();
 
     /// <summary>
     /// Renames anonymous arrow-function context enums so the current HlCode compiler
@@ -212,9 +202,9 @@ internal sealed class HlcMetadata
             code.FunctionIndexes[n.FIndex] = functionCount + code.Natives.Count - 1;
         }
 
-        foreach (var g in Globals)
+        foreach (var globalType in Globals)
         {
-            code.Globals.Add(R(g.Type));
+            code.Globals.Add(R(globalType));
         }
 
         return code;
