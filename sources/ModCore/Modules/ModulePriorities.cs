@@ -23,5 +23,7 @@ namespace ModCore.Modules
         public const int NativeModuleResolver = -100;
 
         public const int GameCodeInfo = -1;
+
+        public const int GameCodeRuntimePatch = 0;
     }
 }

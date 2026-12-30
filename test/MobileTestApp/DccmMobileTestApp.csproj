@@ -23,9 +23,6 @@
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <AndroidEnableAssemblyCompression>false</AndroidEnableAssemblyCompression>
 
-    <!-- ModCore.Native is compiled for Android arm64 even though the build host is Windows. -->
-    <DCCMTargetPlatform>android</DCCMTargetPlatform>
-    <DCCMTargetArch>arm64</DCCMTargetArch>
     <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..'))</RepoRoot>
     <DccmNativeDir>$(RepoRoot)\bin\core\native\android-arm64</DccmNativeDir>
     <DccmMobileNativeDir>$(RepoRoot)\mobile_native</DccmMobileNativeDir>
@@ -57,24 +54,23 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\sources\ModCore\ModCore.csproj"
-                      AdditionalProperties="DCCMTargetPlatform=android;DCCMTargetArch=arm64" />
-    <ProjectReference Include="..\..\sources\ModCore.Mobile\ModCore.Mobile.csproj"
-                      AdditionalProperties="DCCMTargetPlatform=android;DCCMTargetArch=arm64" />
+    <ProjectReference Include="..\..\sources\ModCore.Native\ModCore.Native.csproj" AdditionalProperties="DCCMTargetPlatform=android;DCCMTargetArch=arm64" />
+    <ProjectReference Include="..\..\sources\ModCore\ModCore.csproj" AdditionalProperties="DCCMTargetPlatform=android;DCCMTargetArch=arm64" />
+    <ProjectReference Include="..\..\sources\ModCore.Mobile\ModCore.Mobile.csproj" AdditionalProperties="DCCMTargetPlatform=android;DCCMTargetArch=arm64" />
   </ItemGroup>
 
   <!--
     Stage mobile native modules, nativemembers and the game code library as APK assets.
     AndroidAsset items must be added before _ComputeAndroidAssetsPaths runs.
   -->
-  <Target Name="PrepareDccmNativeAssets"
-          BeforeTargets="_ComputeAndroidAssetsPaths"
-          DependsOnTargets="ResolveProjectReferences"
-          Condition="'$(_DccmAssetsPrepared)' != 'true'">
-    <Error Condition="!Exists('$(DccmNativeDir)\libhl.so')"
-           Text="Android native output is missing: $(DccmNativeDir)\libhl.so. Run build.ps1 --target=BuildNative --platform=android first." />
-    <Error Condition="!Exists('$(DccmNativeDir)\nativemembers.json')"
-           Text="Android nativemembers.json is missing: $(DccmNativeDir)\nativemembers.json" />
+  <Target Name="ValidateAndroidDccmTarget" BeforeTargets="PrepareDccmNativeAssets">
+    <Error Condition="'$(DCCMTargetPlatform)' != 'android' Or '$(DCCMTargetArch)' != 'arm64'"
+           Text="Build this project with -p:DCCMTargetPlatform=android -p:DCCMTargetArch=arm64 so referenced DCCM projects are compiled for Android arm64. See test/MobileTestApp/README.md." />
+  </Target>
+
+  <Target Name="PrepareDccmNativeAssets" BeforeTargets="_ComputeAndroidAssetsPaths" DependsOnTargets="ResolveProjectReferences" Condition="'$(_DccmAssetsPrepared)' != 'true'">
+    <Error Condition="!Exists('$(DccmNativeDir)\libhl.so')" Text="Android native output is missing: $(DccmNativeDir)\libhl.so. Run build.ps1 --target=BuildNative --platform=android first." />
+    <Error Condition="!Exists('$(DccmNativeDir)\nativemembers.json')" Text="Android nativemembers.json is missing: $(DccmNativeDir)\nativemembers.json" />
 
     <ItemGroup>
       <_DccmNativeModule Include="$(DccmNativeDir)\*.hdll" />
@@ -82,10 +78,8 @@
       <_DccmGameCode Include="$(DccmMobileNativeDir)\*.so" Condition="'$(DccmMobileGameCode)' == ''" />
     </ItemGroup>
 
-    <Error Condition="'@(_DccmGameCode)' == ''"
-           Text="No mobile game code found. Put the game's libnative-lib.so under $(DccmMobileNativeDir) (for example mobile_native/bilibili_3.5.17.so), or set DccmMobileGameCode." />
-    <Error Condition="$([System.String]::Copy('@(_DccmGameCode)').Contains(';'))"
-           Text="Multiple mobile_native/*.so files were found. Set DccmMobileGameCode to choose one." />
+    <Error Condition="'@(_DccmGameCode)' == ''" Text="No mobile game code found. Put the game's libnative-lib.so under $(DccmMobileNativeDir) (for example mobile_native/bilibili_3.5.17.so), or set DccmMobileGameCode." />
+    <Error Condition="$([System.String]::Copy('@(_DccmGameCode)').Contains(';'))" Text="Multiple mobile_native/*.so files were found. Set DccmMobileGameCode to choose one." />
 
     <RemoveDir Directories="$(DccmAssetDir)" />
     <MakeDir Directories="$(DccmAssetDir)" />

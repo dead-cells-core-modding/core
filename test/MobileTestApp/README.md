@@ -34,9 +34,15 @@ Then build the app with an Android-enabled .NET SDK:
 
 ```powershell
 dotnet build test/MobileTestApp/DccmMobileTestApp.csproj -c Release `
+  -p:DCCMTargetPlatform=android `
+  -p:DCCMTargetArch=arm64 `
   -p:AndroidSdkDirectory=<android-sdk> `
   -p:JavaSdkDirectory=<jdk>
 ```
+
+`DCCMTargetPlatform` and `DCCMTargetArch` must be passed as global build properties so
+the referenced `ModCore.Native` project (including transitive project references) is
+compiled with the Android arm64 backend. The project fails early if they are missing.
 
 The APK is written to:
 

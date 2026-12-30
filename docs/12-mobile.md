@@ -64,7 +64,27 @@ the platform-specific hooks:
 uses `hlboot.dat` or the bytecode embedded in the game executable; Android uses the
 game's HL/C `.so` from `mobile_native` as the bytecode metadata source.
 
-## 3. Native packaging and host requirements
+## 3. Runtime game-code patch
+
+`GameCodeRuntimePatchModule` handles `IOnPatchingRuntimeGameCode` after the patched
+game code has been loaded. It applies permanent native detours through the
+`NativeHooks` module; the detours are intentionally never restored.
+
+- Every native function in the game's native table (`GameCodeInfo.NativeFunctions`) is
+  hooked from its game-code address to the pointer already resolved in the metadata
+  `hl_module->functions_ptrs[index]`. This keeps DCCM's native overrides (for example
+  `std.sys_print` / `std.sys_exit`) and the resolved hdll functions in control.
+- Every remaining exported game-code function named `hl_*` that the bundled `libhl`
+  also exports is hooked to that `libhl` function, redirecting the game code from its
+  embedded Hashlink runtime copy to the bundled newer runtime.
+- All non-native function pointers are copied from the game code's
+  `hl_functions_ptrs` into `hl_module->functions_ptrs`, so the metadata module calls
+  the actual HL/C-compiled game functions.
+
+Native hooks run before the `hl_*` hook pass, so entries in the native table keep their
+resolved native pointer instead of being replaced by the generic `libhl` export.
+
+## 4. Native packaging and host requirements
 
 - `libhl.so`, `libhljit.so`, `libmodcorenative.so`, `libSDL3.so`, `libopenal.so`, and
   `libc++_shared.so` are prebuilt Android native libraries packaged in the APK.
