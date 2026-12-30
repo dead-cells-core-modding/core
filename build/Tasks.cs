@@ -341,21 +341,17 @@ public sealed class BuildCoreTask : FrostingTask<BuildContext>
         var settings = new DotNetBuildSettings
         {
             Configuration = context.BuildConfiguration,
+            // Managed assemblies are AnyCPU; pin Platform so a Platform=x64 environment
+            // (for example from msvc-dev-cmd in CI) does not move outputs to bin/x64/...
             MSBuildSettings = new DotNetMSBuildSettings()
                 .WithProperty("DCCMTargetPlatform", context.TargetPlatform)
                 .WithProperty("DCCMTargetArch", context.TargetArchPlatform)
+                .WithProperty("Platform", "AnyCPU")
         };
 
         context.DotNetBuild(context.SourceRoot.Combine("ModCore.Desktop").FullPath, settings);
         context.DotNetBuild(context.SourceRoot.Combine("ModCore.Mobile").FullPath, settings);
         context.DotNetBuild(context.SourceRoot.Combine("DCCMShell").FullPath, settings);
-
-        // The desktop host does not reference ModCore.Mobile; copy it next to the host so
-        // DCCM_FORCE_PLATFORM=Android can load the mobile platform modules on a desktop host.
-        var mobileBin = context.SourceRoot.Combine($"ModCore.Mobile/bin/{context.BuildConfiguration}/net11.0");
-        context.EnsureDirectoryExists(context.HostBinRoot);
-        context.CopyFile(mobileBin.CombineWithFilePath("ModCore.Mobile.dll").FullPath,
-            context.HostBinRoot.CombineWithFilePath("ModCore.Mobile.dll").FullPath);
     }
 }
 
