@@ -183,10 +183,6 @@ Mechanisms:
   `break_on_trap` hook recognizes it to distinguish a managed exception from a real HL trap.
 - **`hl2cs_return_pointers`** buffer (per thread) records where to return into HL after a
   managed call throws, so the unwinder can restore the correct frame.
-- Each managed→HL call owns a context slot and an error-handler frame. Nested calls (for
-  example a hook that re-enters HL) use separate slots, so an exception unwinds one boundary
-  at a time without overwriting an outer call's saved registers. A throwing callback re-enters
-  HL at each boundary until the exception reaches the C# caller.
 - Managed exceptions are wrapped as `HashlinkNETExceptionObj` on the HL side and restored via
   `ExceptionDispatchInfo` on the C# side (see `WrapperHelper.exception.cs`).
 

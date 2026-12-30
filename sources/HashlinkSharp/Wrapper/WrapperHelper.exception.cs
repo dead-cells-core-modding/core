@@ -54,14 +54,13 @@ namespace Hashlink.Wrapper
         private static readonly ConditionalWeakTable<Exception, HashlinkObjHandle> caughtException = [];
         private static readonly ExecutableMemoryManager<AsmHelperData> asmhelper_shellcode_pool = new();
         private static readonly PinnedArrayList<AsmHelperData> asmhelper_data_pool = new();
-        private static readonly Lock error_handler_alloc_lock = new();
         [ThreadStatic]
         private static Dictionary<nint, HashlinkError>? hlerrorCache;
 
         [ThreadStatic]
-        private static List<nint>? error_handler_slots;
+        private static AsmHelperData* prepare_exception_handle_data;
         [ThreadStatic]
-        private static ErrorHandle* current_error_handler;
+        private static nint prepare_exception_handle_data_shellcode;
         [ThreadStatic]
         internal static Exception? last_exception;
 
@@ -72,6 +71,7 @@ namespace Hashlink.Wrapper
             public void* buffer;
             public nint target;
             public void* stack_area;
+            public ErrorHandle* current;
             /// <summary>
             /// Register store used by the architecture-specific context switch
             /// trampolines. It must not overlap <c>HL_trap_ctx.buf</c>: on bionic
@@ -80,11 +80,6 @@ namespace Hashlink.Wrapper
             /// arm64 uses 192 of the 256 usable bytes.
             /// </summary>
             public fixed byte context[ContextSize + 8];
-            /// <summary>
-            /// Executable stub that enters the architecture context trampoline
-            /// and targets this slot.
-            /// </summary>
-            public nint shellcode_ptr;
         }
         /// <summary>Size of the register-store context area in bytes.</summary>
         public const int ContextSize = 256;
@@ -92,12 +87,12 @@ namespace Hashlink.Wrapper
         {
             public HL_trap_ctx trap_ctx;
             public ErrorHandle* prev;
-            public AsmHelperData* data;
-            public int depth;
+            public void* stack_area;
         }
 
         private static nint PrepareExceptionReturn( void* exc )
         {
+
             var type = *(void**)exc;
             if (type == NETExcepetionError.ErrorType)
             {
@@ -146,9 +141,13 @@ namespace Hashlink.Wrapper
                 }
             }
 
-            Debug.Assert(current_error_handler != null);
-            var handlerData = current_error_handler->data;
-            return (nint)(&handlerData->buffer);
+            var outErrorTable = &prepare_exception_handle_data->buffer;
+            if (prepare_exception_handle_data->stack_area == null)
+            {
+                Debug.Assert(prepare_exception_handle_data->current->stack_area != null);
+                prepare_exception_handle_data->stack_area = prepare_exception_handle_data->current->stack_area;
+            }
+            return (nint)outErrorTable;
         }
 
         public static void CallbackCleanup()
@@ -184,55 +183,45 @@ namespace Hashlink.Wrapper
             }
         }
 
-        private static AsmHelperData* GetErrorHandlerData( int depth )
-        {
-            error_handler_slots ??= [];
-            while (error_handler_slots.Count <= depth)
-            {
-                // PinnedArrayList.Add is not thread-safe, and a new depth can
-                // be reached concurrently on several threads.
-                lock (error_handler_alloc_lock)
-                {
-                    var shellcode = asmhelper_shellcode_pool.Alloc()->value.shellcode;
-                    var data = (AsmHelperData*)Unsafe.AsPointer(ref asmhelper_data_pool.Add(new()));
-
-                    Native.Current.EmitCsToHlCallStub(
-                        new Span<byte>(shellcode, Native.CsToHlCallStubSize), (nint)(&data->buffer));
-                    data->shellcode_ptr = (nint)shellcode;
-
-                    error_handler_slots.Add((nint)data);
-                }
-            }
-            return (AsmHelperData*)error_handler_slots[depth];
-        }
-
         [StackTraceHidden]
         public static nint InitErrorHandler( nint target, ref ErrorHandle handle )
         {
+            if (prepare_exception_handle_data == null)
+            {
+                var shellcode = asmhelper_shellcode_pool.Alloc()->value.shellcode;
+                prepare_exception_handle_data = (AsmHelperData*)Unsafe.AsPointer(ref asmhelper_data_pool.Add(new()));
+
+                nint bufferPtr = (nint)(&prepare_exception_handle_data->buffer);
+                Native.Current.EmitCsToHlCallStub(
+                    new Span<byte>(shellcode, Native.CsToHlCallStubSize), bufferPtr);
+
+                prepare_exception_handle_data_shellcode = (nint)shellcode;
+            }
+
             HashlinkMarshal.EnsureThreadRegistered();
 
             var ti = HashlinkThread.Current.NativeInfo;
             HashlinkThread.Current.CleanupInvalidReturnPointers((nint)Unsafe.AsPointer(ref handle));
 
-            handle.prev = current_error_handler;
-            handle.depth = handle.prev == null ? 0 : handle.prev->depth + 1;
-            var data = GetErrorHandlerData(handle.depth);
-            handle.data = data;
-
-            current_error_handler = (ErrorHandle*)Unsafe.AsPointer(ref handle);
-
             handle.trap_ctx.prev = ti->trap_current;
             handle.trap_ctx.tcheck = (HL_vdynamic*)Native.Current.Data->trap_magic_number;
             ti->trap_current = (HL_trap_ctx*)Unsafe.AsPointer(ref handle.trap_ctx);
 
-            var contextStart = (nint)Unsafe.AsPointer(ref data->context[0]);
-            data->buffer = (void*)((contextStart + ContextSize + 7) & ~7);
-            data->target = target;
-            data->stack_area = null;
+            var contextStart = (nint)Unsafe.AsPointer(ref prepare_exception_handle_data->context[0]);
+            prepare_exception_handle_data->buffer = (void*)((contextStart + ContextSize + 7) & ~7);
+            prepare_exception_handle_data->target = target;
+
+            handle.prev = prepare_exception_handle_data->current;
+            if (handle.prev != null)
+            {
+                Debug.Assert(prepare_exception_handle_data->stack_area != null);
+                handle.prev->stack_area = prepare_exception_handle_data->stack_area;
+            }
+            prepare_exception_handle_data->current = (ErrorHandle*)Unsafe.AsPointer(ref handle);
 
             last_exception = null;
 
-            return data->shellcode_ptr;
+            return prepare_exception_handle_data_shellcode;
         }
         [StackTraceHidden]
         private static void FixExceptionTrace( Exception ex, nint stackTop )
@@ -387,8 +376,11 @@ namespace Hashlink.Wrapper
             {
                 ti->trap_current = handle.trap_ctx.prev;
             }
-            Debug.Assert(current_error_handler == (ErrorHandle*)Unsafe.AsPointer(ref handle));
-            current_error_handler = handle.prev;
+            prepare_exception_handle_data->current = handle.prev;
+            if (prepare_exception_handle_data->current != null)
+            {
+                prepare_exception_handle_data->stack_area = prepare_exception_handle_data->current->stack_area;
+            }
             if (last_exception != null)
             {
                 var ex = last_exception;
