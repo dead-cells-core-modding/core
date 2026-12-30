@@ -147,12 +147,12 @@ The bound fields are `asm_empty_method`, `asm_cs_hl_store_context`,
 x64 frame-layout stack walk.
 
 `HlToCsCallbackStubSize` and `CsToHlCallStubSize` are architecture-specific constants:
-the per-callback stubs (`EmitHlToCsCallbackStub`, `EmitCsToHlCallStub`) still emit a
-few instructions at runtime because they embed per-instance addresses. Their sizes are
-12 and 23 bytes on x64, and 40 and 36 bytes on arm64.
+the hl2cs stub is emitted per callback, while the cs2hl stub is emitted once per thread
+and reads the current call's context pointer from the thread's `AsmHelperData` slot.
+Their sizes are 12 and 24 bytes on x64, and 40 and 40 bytes on arm64.
 
-The register-store area used by the context trampolines lives in a dedicated
-`AsmHelperData.context[256]` buffer, not inside `HL_trap_ctx.buf`: the full bionic
+The register-store area used by the context trampolines lives in a dedicated per-call
+`AsmHelperContext.context[256]` buffer, not inside `HL_trap_ctx.buf`: the full bionic
 aarch64 `jmp_buf` is used by `setjmp`/`longjmp`.
 
 ### 2.4 Executable memory (`ExecutableMemoryManager<T>`)
@@ -183,6 +183,9 @@ Mechanisms:
   `break_on_trap` hook recognizes it to distinguish a managed exception from a real HL trap.
 - **`hl2cs_return_pointers`** buffer (per thread) records where to return into HL after a
   managed call throws, so the unwinder can restore the correct frame.
+- Each C#→HL call keeps its own `AsmHelperContext` on the managed stack. The generated call
+  stub loads the current context pointer from the per-thread `AsmHelperData.current` slot,
+  so nested calls never overwrite an outer call's registers or saved stack pointer.
 - Managed exceptions are wrapped as `HashlinkNETExceptionObj` on the HL side and restored via
   `ExceptionDispatchInfo` on the C# side (see `WrapperHelper.exception.cs`).
 

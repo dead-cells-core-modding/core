@@ -118,10 +118,11 @@ namespace ModCore.Native
         /// active backend's machine code.
         /// </summary>
 #if ARM64
-        // movz/movk x16 (bufferPtr); movz/movk x17 (trampoline); br x17 -> 36 bytes.
-        public const int CsToHlCallStubSize = 36;
+        // movz/movk x16 (context slot); ldr x16, [x16]; movz/movk x17 (trampoline); br x17 -> 40 bytes.
+        public const int CsToHlCallStubSize = 40;
 #else
-        public const int CsToHlCallStubSize = 23;
+        // mov rax, slot; push qword [rax]; mov rax, trampoline; jmp rax -> 24 bytes.
+        public const int CsToHlCallStubSize = 24;
 #endif
 
         /// <summary>
@@ -134,12 +135,13 @@ namespace ModCore.Native
         public abstract void EmitHlToCsCallbackStub( Span<byte> destination, nint storeReturnPtr );
 
         /// <summary>
-        /// Emits an architecture-specific stub that loads <paramref name="bufferPtr"/>
-        /// and jumps into the <see cref="asm_cs_hl_store_context"/> trampoline.
+        /// Emits an architecture-specific stub that loads the per-call context
+        /// pointer from <paramref name="contextSlot"/> and jumps into the
+        /// <see cref="asm_cs_hl_store_context"/> trampoline.
         /// </summary>
         /// <param name="destination">The buffer that receives the stub.</param>
-        /// <param name="bufferPtr">The address of the context buffer to push.</param>
-        public abstract void EmitCsToHlCallStub( Span<byte> destination, nint bufferPtr );
+        /// <param name="contextSlot">The address of the slot that holds the current context pointer.</param>
+        public abstract void EmitCsToHlCallStub( Span<byte> destination, nint contextSlot );
 
         public abstract nint GetCurrentThreadStackBase();
         public abstract void SetTlsValue( int index, nint val );

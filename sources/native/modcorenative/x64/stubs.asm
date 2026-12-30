@@ -100,10 +100,10 @@ dccm_x64_empty_method:
 
 ; ------------------------------------------------------------------
 ; cs -> hl context switch. Entered through the EmitCsToHlCallStub code,
-; which pushes the AsmHelperData.buffer address and jumps here.
+; which pushes the current call's AsmHelperContext pointer and jumps here.
 ; ------------------------------------------------------------------
 dccm_x64_cs_hl_store_context:
-    pop r11                     ; &AsmHelperData.buffer
+    pop r11                     ; AsmHelperContext* for this call
     mov r10, [rsp]              ; return IP
     mov rax, rsp                ; original stack pointer
     mov rsp, [r11]              ; switch to the register store buffer
@@ -121,9 +121,9 @@ dccm_x64_cs_hl_store_context:
     push r14
     push r15
     push r10
-    mov [r11 + 16], rsp         ; AsmHelperData.stack_area
+    mov [r11 + 16], rsp         ; AsmHelperContext.stack_area
     mov rsp, rax
-    jmp qword [r11 + 8]         ; AsmHelperData.target
+    jmp qword [r11 + 8]         ; AsmHelperContext.target
 
 ; ------------------------------------------------------------------
 ; hl -> cs return-pointer bookkeeping. Entered through the emitted
@@ -155,6 +155,8 @@ dccm_x64_hl2cs_throw_exception:
     DCCM_TLS_LOAD TLS_PREV_ERR
 %if WIN64
     mov rcx, [rax]
+    mov r11, 0
+    mov [rax], r11
 %else
     mov rdi, [rax]
 %endif

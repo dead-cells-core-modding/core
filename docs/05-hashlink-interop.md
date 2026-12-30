@@ -190,6 +190,9 @@ object? r = closure.DynamicInvoke(arg1, arg2);   // dynamic invocation
   the original exception on the C# side (`ExceptionDispatchInfo`).
 - The native side uses a custom `longjmp` (`hl_set_custom_longjmp`) plus a trap magic number
   (`WrapperHelper`) to propagate exceptions safely between HL and C#.
+- Each C#→HL call owns its context on the managed stack; the call stub receives the current
+  context pointer through the per-thread `AsmHelperData.current` slot, so re-entrant calls
+  cannot overwrite an outer call's saved state.
 
 ## 6. Thread Model
 

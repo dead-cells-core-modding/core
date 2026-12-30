@@ -426,12 +426,13 @@ namespace ModCore.Native
             // The managed callback target is stored at destination[40] (HlCallback.realTarget).
         }
 
-        public override void EmitCsToHlCallStub( Span<byte> destination, nint bufferPtr )
+        public override void EmitCsToHlCallStub( Span<byte> destination, nint contextSlot )
         {
-            // movz/movk x16, bufferPtr ; movz/movk x17, asm_cs_hl_store_context ; br x17
-            WriteLoadImm64(destination, 16, (ulong)bufferPtr);
-            WriteLoadImm64(destination[16..], 17, (ulong)asm_cs_hl_store_context);
-            WriteInstruction(destination[32..], 0xD61F0220); // br x17
+            // movz/movk x16, contextSlot ; ldr x16, [x16] ; movz/movk x17, asm_cs_hl_store_context ; br x17
+            WriteLoadImm64(destination, 16, (ulong)contextSlot);
+            WriteInstruction(destination[16..], 0xF9400210); // ldr x16, [x16]
+            WriteLoadImm64(destination[20..], 17, (ulong)asm_cs_hl_store_context);
+            WriteInstruction(destination[36..], 0xD61F0220); // br x17
         }
 
     }

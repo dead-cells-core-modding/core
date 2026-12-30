@@ -2,7 +2,6 @@ using Hashlink.Marshaling;
 using Hashlink.Marshaling.ObjHandle;
 using Hashlink.Proxy.Objects;
 using Hashlink.Reflection.Members;
-using ModCore.Collections;
 using ModCore.Events;
 using ModCore.Native;
 using ModCore.Native.Events.Interfaces;
@@ -53,7 +52,6 @@ namespace Hashlink.Wrapper
 
         private static readonly ConditionalWeakTable<Exception, HashlinkObjHandle> caughtException = [];
         private static readonly ExecutableMemoryManager<AsmHelperData> asmhelper_shellcode_pool = new();
-        private static readonly PinnedArrayList<AsmHelperData> asmhelper_data_pool = new();
         [ThreadStatic]
         private static Dictionary<nint, HashlinkError>? hlerrorCache;
 
@@ -65,13 +63,11 @@ namespace Hashlink.Wrapper
         internal static Exception? last_exception;
 
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        public struct AsmHelperData
+        public struct AsmHelperContext
         {
-            public fixed byte shellcode[Native.CsToHlCallStubSize];
             public void* buffer;
             public nint target;
             public void* stack_area;
-            public ErrorHandle* current;
             /// <summary>
             /// Register store used by the architecture-specific context switch
             /// trampolines. It must not overlap <c>HL_trap_ctx.buf</c>: on bionic
@@ -81,13 +77,19 @@ namespace Hashlink.Wrapper
             /// </summary>
             public fixed byte context[ContextSize + 8];
         }
+        [StructLayout(LayoutKind.Sequential, Pack = 1)]
+        public struct AsmHelperData
+        {
+            public fixed byte shellcode[Native.CsToHlCallStubSize];
+            public AsmHelperContext* current;
+        }
         /// <summary>Size of the register-store context area in bytes.</summary>
         public const int ContextSize = 256;
         public struct ErrorHandle
         {
             public HL_trap_ctx trap_ctx;
-            public ErrorHandle* prev;
-            public void* stack_area;
+            public AsmHelperContext data;
+            public AsmHelperContext* prev;
         }
 
         private static nint PrepareExceptionReturn( void* exc )
@@ -141,13 +143,8 @@ namespace Hashlink.Wrapper
                 }
             }
 
-            var outErrorTable = &prepare_exception_handle_data->buffer;
-            if (prepare_exception_handle_data->stack_area == null)
-            {
-                Debug.Assert(prepare_exception_handle_data->current->stack_area != null);
-                prepare_exception_handle_data->stack_area = prepare_exception_handle_data->current->stack_area;
-            }
-            return (nint)outErrorTable;
+            Debug.Assert(prepare_exception_handle_data != null);
+            return (nint)prepare_exception_handle_data->current;
         }
 
         public static void CallbackCleanup()
@@ -188,12 +185,14 @@ namespace Hashlink.Wrapper
         {
             if (prepare_exception_handle_data == null)
             {
-                var shellcode = asmhelper_shellcode_pool.Alloc()->value.shellcode;
-                prepare_exception_handle_data = (AsmHelperData*)Unsafe.AsPointer(ref asmhelper_data_pool.Add(new()));
+                var cell = asmhelper_shellcode_pool.Alloc();
+                var shellcode = cell->value.shellcode;
+                prepare_exception_handle_data = (AsmHelperData*)Unsafe.AsPointer(ref cell->value);
+                prepare_exception_handle_data->current = null;
 
-                nint bufferPtr = (nint)(&prepare_exception_handle_data->buffer);
+                nint contextSlot = (nint)(&prepare_exception_handle_data->current);
                 Native.Current.EmitCsToHlCallStub(
-                    new Span<byte>(shellcode, Native.CsToHlCallStubSize), bufferPtr);
+                    new Span<byte>(shellcode, Native.CsToHlCallStubSize), contextSlot);
 
                 prepare_exception_handle_data_shellcode = (nint)shellcode;
             }
@@ -207,17 +206,15 @@ namespace Hashlink.Wrapper
             handle.trap_ctx.tcheck = (HL_vdynamic*)Native.Current.Data->trap_magic_number;
             ti->trap_current = (HL_trap_ctx*)Unsafe.AsPointer(ref handle.trap_ctx);
 
-            var contextStart = (nint)Unsafe.AsPointer(ref prepare_exception_handle_data->context[0]);
-            prepare_exception_handle_data->buffer = (void*)((contextStart + ContextSize + 7) & ~7);
-            prepare_exception_handle_data->target = target;
-
             handle.prev = prepare_exception_handle_data->current;
-            if (handle.prev != null)
-            {
-                Debug.Assert(prepare_exception_handle_data->stack_area != null);
-                handle.prev->stack_area = prepare_exception_handle_data->stack_area;
-            }
-            prepare_exception_handle_data->current = (ErrorHandle*)Unsafe.AsPointer(ref handle);
+
+            var contextStart = (nint)Unsafe.AsPointer(ref handle.data.context[0]);
+            handle.data.buffer = (void*)((contextStart + ContextSize + 7) & ~7);
+            handle.data.target = target;
+            handle.data.stack_area = null;
+
+            prepare_exception_handle_data->current =
+                (AsmHelperContext*)Unsafe.AsPointer(ref handle.data);
 
             last_exception = null;
 
@@ -376,11 +373,9 @@ namespace Hashlink.Wrapper
             {
                 ti->trap_current = handle.trap_ctx.prev;
             }
+            Debug.Assert(prepare_exception_handle_data->current ==
+                (AsmHelperContext*)Unsafe.AsPointer(ref handle.data));
             prepare_exception_handle_data->current = handle.prev;
-            if (prepare_exception_handle_data->current != null)
-            {
-                prepare_exception_handle_data->stack_area = prepare_exception_handle_data->current->stack_area;
-            }
             if (last_exception != null)
             {
                 var ex = last_exception;

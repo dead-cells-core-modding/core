@@ -239,18 +239,19 @@ namespace ModCore.Native
             Unsafe.WriteUnaligned(ref destination[2], (long)storeReturnPtr);
         }
 
-        public override void EmitCsToHlCallStub( Span<byte> destination, nint bufferPtr )
+        public override void EmitCsToHlCallStub( Span<byte> destination, nint contextSlot )
         {
-            // mov rax, imm64   ; push rax   ; mov rax, imm64   ; jmp rax
+            // mov rax, imm64   ; push qword [rax] ; mov rax, imm64   ; jmp rax
             destination[0] = 0x48;
             destination[1] = 0xB8;
-            destination[10] = 0x50;
-            destination[11] = 0x48;
-            destination[12] = 0xB8;
-            destination[21] = 0xFF;
-            destination[22] = 0xE0;
-            Unsafe.WriteUnaligned(ref destination[2], (long)bufferPtr);
-            Unsafe.WriteUnaligned(ref destination[13], (long)asm_cs_hl_store_context);
+            destination[10] = 0xFF;
+            destination[11] = 0x30;
+            destination[12] = 0x48;
+            destination[13] = 0xB8;
+            destination[22] = 0xFF;
+            destination[23] = 0xE0;
+            Unsafe.WriteUnaligned(ref destination[2], (long)contextSlot);
+            Unsafe.WriteUnaligned(ref destination[14], (long)asm_cs_hl_store_context);
         }
     }
 }

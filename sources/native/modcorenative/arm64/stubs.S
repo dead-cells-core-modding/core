@@ -9,10 +9,10 @@
  *
  * The cs->hl context layout written by dccm_arm64_cs_hl_store_context and
  * restored by dccm_arm64_break_on_trap_hook is private to this file; the
- * managed side only passes around the context top (AsmHelperData.buffer) and
- * the saved stack pointer (AsmHelperData.stack_area).
+ * managed side only passes around the context top (AsmHelperContext.buffer) and
+ * the saved stack pointer (AsmHelperContext.stack_area).
  *
- * Context layout, relative to the context top stored in AsmHelperData.buffer:
+ * Context layout, relative to the context top stored in AsmHelperContext.buffer:
  *   -8   x30 (return address into the managed caller)
  *   -16  x29 (frame pointer)
  *   -32  x19, x20
@@ -68,10 +68,10 @@ dccm_arm64_custom_longjump:
 /* ------------------------------------------------------------------ */
 /* cs -> hl context switch                                             */
 /*                                                                     */
-/* Entered with x16 = &AsmHelperData.buffer and the Hashlink arguments */
+/* Entered with x16 = AsmHelperContext* and the Hashlink arguments */
 /* already in x0-x7.  x30 still holds the return address into managed  */
 /* code.  Saves the callee-saved register set, then enters the target  */
-/* stored at AsmHelperData.target.                                     */
+/* stored at AsmHelperContext.target.                                  */
 /* ------------------------------------------------------------------ */
 	.global dccm_arm64_cs_hl_store_context
 	.type dccm_arm64_cs_hl_store_context, %function
@@ -96,9 +96,9 @@ dccm_arm64_cs_hl_store_context:
 	str  x30, [x17, #-184]
 	str  x30, [x17, #-192]
 	sub  x17, x17, #192
-	str  x17, [x16, #16]         /* AsmHelperData.stack_area = saved context SP */
+	str  x17, [x16, #16]         /* AsmHelperContext.stack_area = saved context SP */
 	ldr  x30, [x17, #176]        /* restore the managed return address (saved at context top - 16) */
-	ldr  x17, [x16, #8]          /* AsmHelperData.target */
+	ldr  x17, [x16, #8]          /* AsmHelperContext.target */
 	br   x17
 	.size dccm_arm64_cs_hl_store_context, .-dccm_arm64_cs_hl_store_context
 
