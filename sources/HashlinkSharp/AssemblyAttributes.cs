@@ -9,6 +9,7 @@ using System.Runtime.CompilerServices;
 [assembly: SuppressMessage("Interoperability", "CA1401:P/Invokes 应该是不可见的")]
 
 [assembly: InternalsVisibleTo("ModCore")]
+[assembly: InternalsVisibleTo("ModCore.Mobile")]
 [assembly: InternalsVisibleTo("HaxeProxy")]
 [assembly: InternalsVisibleTo("TestMod")]
 [assembly: InternalsVisibleTo("Haxe2CSharp")]

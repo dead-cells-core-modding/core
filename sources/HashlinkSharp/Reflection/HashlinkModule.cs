@@ -131,7 +131,7 @@ namespace Hashlink.Reflection
         /// </summary>
         /// <param name="ptr">The native <c>hl_type</c> pointer to alias.</param>
         /// <param name="type">The type that the pointer should resolve to.</param>
-        public void RegisterTypeAlias( nint ptr, HashlinkType type )
+        internal void RegisterTypeAlias( nint ptr, HashlinkType type )
         {
             typePointerMapping[ptr] = type;
             GetHandle((void*)ptr)!.Member = type;

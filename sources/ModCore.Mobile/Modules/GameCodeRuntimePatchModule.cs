@@ -15,14 +15,9 @@ namespace ModCore.Mobile.Modules
     /// </summary>
     [CoreModule(CoreModuleAttribute.CoreModuleKind.Preload | CoreModuleAttribute.CoreModuleKind.Important,
         SupportOSKind.Android)]
-    internal unsafe class GameCodeRuntimePatchModule : CoreModule<GameCodeRuntimePatchModule>,
+    internal unsafe partial class GameCodeRuntimePatchModule : CoreModule<GameCodeRuntimePatchModule>,
         IOnPatchingRuntimeGameCode
     {
-        private const int ProtReadWrite = 0x1 | 0x2;
-
-        [DllImport("libc", EntryPoint = "mprotect", SetLastError = true)]
-        private static extern int MProtect( nint address, nuint length, int protection );
-
         public override int Priority => ModulePriorities.GameCodeRuntimePatch;
 
         private readonly List<NativeHooks.HookHandle> detours = [];
@@ -55,15 +50,36 @@ namespace ModCore.Mobile.Modules
             gameCodeBase = baseAddress;
             gameCodeInfo = context.Info;
 
+            var backfilled = BackfillFunctionPointers(module, baseAddress, context.Info, functionCount);
+            var nativeHooks = HookNativeFunctions(module, baseAddress, context.Info, functionCount);
+
+            var libhlHandle = HashlinkVM.Instance.LibhlHandle;
+            if (libhlHandle == 0)
+            {
+                throw new InvalidOperationException("The bundled libhl handle is not available.");
+            }
+
+            CollectPendingHlHooks(baseAddress, context.Elf, libhlHandle);
+            HookHlInitTypes(baseAddress, context.Info);
+
+            Logger.Information(
+                "Runtime game code patched: backfilled {backfilled} function pointers, hooked {nativeHooks} native functions to the module table; {hlHooks} hl function hooks are pending hl_init_types",
+                backfilled,
+                nativeHooks,
+                pendingHlHooks.Count);
+        }
+
+        private static int BackfillFunctionPointers( HL_module* module, nint baseAddress, GameCodeInfo info, int functionCount )
+        {
             var backfilled = 0;
             for (var i = 0; i < functionCount; i++)
             {
-                if (context.Info.NativeFunctions.ContainsKey(i))
+                if (info.NativeFunctions.ContainsKey(i))
                 {
                     continue;
                 }
 
-                var relative = context.Info.FunctionPtrs[i];
+                var relative = info.FunctionPtrs[i];
                 if (relative == 0)
                 {
                     continue;
@@ -73,8 +89,13 @@ namespace ModCore.Mobile.Modules
                 backfilled++;
             }
 
+            return backfilled;
+        }
+
+        private int HookNativeFunctions( HL_module* module, nint baseAddress, GameCodeInfo info, int functionCount )
+        {
             var nativeHooks = 0;
-            foreach (var (functionIndex, relative) in context.Info.NativeFunctions)
+            foreach (var (functionIndex, relative) in info.NativeFunctions)
             {
                 if ((uint)functionIndex >= (uint)functionCount || relative == 0)
                 {
@@ -94,13 +115,12 @@ namespace ModCore.Mobile.Modules
                 }
             }
 
-            var libhlHandle = HashlinkVM.Instance.LibhlHandle;
-            if (libhlHandle == 0)
-            {
-                throw new InvalidOperationException("The bundled libhl handle is not available.");
-            }
+            return nativeHooks;
+        }
 
-            foreach (var symbolTable in context.Elf.Sections.OfType<ElfSymbolTable>())
+        private void CollectPendingHlHooks( nint baseAddress, ElfFile elf, nint libhlHandle )
+        {
+            foreach (var symbolTable in elf.Sections.OfType<ElfSymbolTable>())
             {
                 if (symbolTable.Type != ElfSectionType.DynamicLinkerSymbolTable)
                 {
@@ -136,14 +156,6 @@ namespace ModCore.Mobile.Modules
                     pendingHlHooks.Add((source, target));
                 }
             }
-
-            HookHlInitTypes(baseAddress, context.Info);
-
-            Logger.Information(
-                "Runtime game code patched: backfilled {backfilled} function pointers, hooked {nativeHooks} native functions to the module table; {hlHooks} hl function hooks are pending hl_init_types",
-                backfilled,
-                nativeHooks,
-                pendingHlHooks.Count);
         }
 
         private (int GotTypes, int CopiedTypes) ApplyTypes( HL_module* module, nint baseAddress, GameCodeInfo info )
@@ -154,6 +166,7 @@ namespace ModCore.Mobile.Modules
                 throw new InvalidDataException(
                     $"Game code type table has {info.TypeGOTSlots.Length} GOT entries, expected {code->ntypes}.");
             }
+
             if (info.GlobalGOTSlots.Length != code->nglobals ||
                 info.GlobalAddresses.Length != code->nglobals ||
                 info.GlobalAbsSlots.Length != info.GlobalAbsAddresses.Length)
@@ -162,119 +175,9 @@ namespace ModCore.Mobile.Modules
                     $"Game code global table has {info.GlobalAddresses.Length} addresses and {info.GlobalGOTSlots.Length} GOT slots, expected {code->nglobals}.");
             }
 
-            var gotTypes = 0;
-            var copiedTypes = 0;
-            var preservedGlobals = 0;
-            var writablePages = new HashSet<nint>();
-            bool MakeWritable( nint address )
-            {
-                var page = address & ~(nint)(Environment.SystemPageSize - 1);
-                if (writablePages.Contains(page))
-                {
-                    return true;
-                }
-
-                if (MProtect(page, (nuint)Environment.SystemPageSize, ProtReadWrite) != 0)
-                {
-                    Logger.Warning("Failed to make game code data page 0x{Page:X} writable", page);
-                    return false;
-                }
-
-                writablePages.Add(page);
-                return true;
-            }
-
-            var newGlobals = (byte*)module->globals_data;
-            for (var i = 0; i < code->nglobals; i++)
-            {
-                var gotSlot = info.GlobalGOTSlots[i];
-                if (gotSlot == 0)
-                {
-                    continue;
-                }
-
-                var gotPtr = (nint*)((nint)((ulong)baseAddress + (ulong)gotSlot));
-                var oldPtr = (byte*)((ulong)baseAddress + (ulong)info.GlobalAddresses[i]);
-                var newPtr = newGlobals + module->globals_indexes[i];
-                if (!MakeWritable((nint)gotPtr))
-                {
-                    Logger.Warning("Failed to make global GOT slot 0x{Slot:X} writable", (nint)gotPtr);
-                    continue;
-                }
-
-                var existingValue = *(nint*)oldPtr;
-                if (existingValue != 0)
-                {
-                    *(nint*)newPtr = existingValue;
-                    preservedGlobals++;
-                }
-
-                *gotPtr = (nint)newPtr;
-            }
-
-            for (var i = 0; i < info.GlobalAbsSlots.Length; i++)
-            {
-                var absoluteSlot = info.GlobalAbsSlots[i];
-                var oldGlobal = (byte*)((ulong)baseAddress + (ulong)info.GlobalAbsAddresses[i]);
-                var index = -1;
-                for (var j = 0; j < code->nglobals; j++)
-                {
-                    if (info.GlobalAddresses[j] == info.GlobalAbsAddresses[i])
-                    {
-                        index = j;
-                        break;
-                    }
-                }
-                if (index < 0)
-                {
-                    continue;
-                }
-                var slotPtr = (nint*)((ulong)baseAddress + (ulong)absoluteSlot);
-                if (!MakeWritable((nint)slotPtr))
-                {
-                    continue;
-                }
-                var newGlobal = (nint)(newGlobals + module->globals_indexes[index]);
-                var oldValue = *(nint*)oldGlobal;
-                if (oldValue != 0)
-                {
-                    *(nint*)(newGlobals + module->globals_indexes[index]) = oldValue;
-                    preservedGlobals++;
-                }
-                *slotPtr = newGlobal;
-            }
-
-            for (var i = 0; i < code->ntypes; i++)
-            {
-                var slot = info.TypeGOTSlots[i];
-                var newType = code->types[i];
-                if (slot == 0 || newType == null)
-                {
-                    continue;
-                }
-
-                var typeSlot = (HL_type**)unchecked((nint)((ulong)baseAddress + (ulong)slot));
-                if (!MakeWritable((nint)typeSlot))
-                {
-                    continue;
-                }
-
-                var oldType = *typeSlot;
-                if (oldType != null && oldType != newType && MakeWritable((nint)oldType))
-                {
-                    // Copy only the original hl_type prefix. The latest HL_type
-                    // also has mark_bits after vobj_table, while the game's old
-                    // type allocations only reserve the vobj_proto-sized prefix.
-                    oldType->kind = newType->kind;
-                    oldType->data = newType->data;
-                    oldType->vobj_table = newType->vobj_table;
-                    HashlinkMarshal.Module.RegisterTypeAlias((nint)oldType, HashlinkMarshal.Module.Types[i]);
-                    copiedTypes++;
-                }
-
-                *typeSlot = newType;
-                gotTypes++;
-            }
+            var writable = new WritablePages();
+            var preservedGlobals = RedirectGlobals(module, baseAddress, info, writable);
+            var (gotTypes, copiedTypes) = RedirectTypes(module, baseAddress, info, writable);
 
             Logger.Debug("Preserved {preservedGlobals} game-code global values across redirected GOT slots", preservedGlobals);
             return (gotTypes, copiedTypes);
