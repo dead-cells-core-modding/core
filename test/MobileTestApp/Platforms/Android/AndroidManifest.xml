@@ -5,6 +5,7 @@
         android:name="org.dccm.mobiletest.DccmSdlActivity"
         android:label="DCCM Mobile Test"
         android:exported="true"
+        android:screenOrientation="landscape"
         android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|keyboard|navigation|uiMode">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
