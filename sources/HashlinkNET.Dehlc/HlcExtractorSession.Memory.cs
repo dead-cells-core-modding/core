@@ -52,6 +52,57 @@ internal sealed partial class HlcExtractorSession
         return _typeAddrs.Select(addr => gotByType.GetValueOrDefault(addr)).ToList();
     }
 
+    private List<ulong> ResolveGlobalGOTSlots()
+    {
+        var addressToIndex = new Dictionary<ulong, int>(_globalAddresses.Count);
+        for (var i = 0; i < _globalAddresses.Count; i++)
+        {
+            addressToIndex[_globalAddresses[i]] = i;
+        }
+        var result = new ulong[_globalAddresses.Count];
+        foreach (var (slot, relocation) in _relocations)
+        {
+            if (relocation.SymbolIndex == 0 || relocation.SymbolIndex >= _symbols.Length)
+            {
+                continue;
+            }
+
+            var address = _symbols[(int)relocation.SymbolIndex].Value;
+            if (!addressToIndex.TryGetValue(address, out var index))
+            {
+                continue;
+            }
+            if (relocation.Type == 1025 && (result[index] == 0 || slot < result[index]))
+            {
+                result[index] = slot;
+            }
+        }
+        return [.. result];
+    }
+
+    private List<(ulong GlobalAddress, ulong Slot)> ResolveGlobalAbsRelocations()
+    {
+        var addressSet = new HashSet<ulong>(_globalAddresses);
+        var result = new List<(ulong, ulong)>();
+        foreach (var (slot, relocation) in _relocations)
+        {
+            if (relocation.Type != 257 ||
+                relocation.SymbolIndex == 0 ||
+                relocation.SymbolIndex >= _symbols.Length)
+            {
+                continue;
+            }
+
+            var address = _symbols[(int)relocation.SymbolIndex].Value;
+            if (addressSet.Contains(address))
+            {
+                result.Add((address, slot));
+            }
+        }
+        result.Sort((a, b) => a.Item2.CompareTo(b.Item2));
+        return result;
+    }
+
     private void Log(string message) => _log?.Invoke(message);
 
     private ElfSymbol Need(string name) =>

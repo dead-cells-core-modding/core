@@ -86,6 +86,11 @@ adb shell am start -n dev.dccm.mobiletest/org.dccm.mobiletest.DccmSdlActivity --
 The default launch keeps both desktop and mobile `GameStartup` modules disabled for the
 load-only test.
 
+Launching this test app through `adb` is intentional. It skips the game ownership checks
+that a normal installation would enforce, so the APK must not be redistributed or treated
+as a distributable application. Use it only locally through `adb` for development and
+verification.
+
 To run the shared xUnit tests on Android, start the game path with the test runner enabled:
 
 ```powershell

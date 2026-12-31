@@ -90,6 +90,7 @@ namespace Hashlink.Wrapper
             public HL_trap_ctx trap_ctx;
             public AsmHelperContext data;
             public AsmHelperContext* prev;
+            public int gcBlocking;
         }
 
         private static nint PrepareExceptionReturn( void* exc )
@@ -367,6 +368,12 @@ namespace Hashlink.Wrapper
             var ti = HashlinkThread.Current.NativeInfo;
 
             Debug.Assert(ti != null);
+
+            if (handle.gcBlocking > 0)
+            {
+                hl_blocking(true);
+                handle.gcBlocking = 0;
+            }
 
             HashlinkThread.Current.CleanupInvalidReturnPointers((nint)Unsafe.AsPointer(ref handle));
             if (ti->trap_current == (HL_trap_ctx*)Unsafe.AsPointer(ref handle.trap_ctx))

@@ -42,6 +42,10 @@ namespace ModCore.Mobile.Modules
             var layout = HlcMetadataExtractor.ExtractLayout(
                 context.Raw.ToArray(), new() { NormalizeAnonymousEnums = true });
             context.Info.TypeGOTSlots = layout.TypeGOTSlots.Select(value => (nint)value).ToArray();
+            context.Info.GlobalGOTSlots = layout.GlobalGOTSlots.Select(value => (nint)value).ToArray();
+            context.Info.GlobalAddresses = layout.GlobalAddresses.Select(value => (nint)value).ToArray();
+            context.Info.GlobalAbsAddresses = layout.GlobalAbsAddresses.Select(value => (nint)value).ToArray();
+            context.Info.GlobalAbsSlots = layout.GlobalAbsSlots.Select(value => (nint)value).ToArray();
             context.Info.FunctionPtrs = layout.FunctionPtrs.Select(value => (nint)value).ToArray();
             context.Info.NativeFunctions = layout.NativeFunctions
                 .ToDictionary(native => native.FunctionIndex, native => (nint)native.Address);

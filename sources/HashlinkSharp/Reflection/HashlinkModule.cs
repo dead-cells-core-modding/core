@@ -126,6 +126,16 @@ namespace Hashlink.Reflection
         {
             return typePointerMapping.TryGetValue(ptr, out type);
         }
+        /// <summary>
+        /// Registers an additional native type pointer as an alias of an existing type.
+        /// </summary>
+        /// <param name="ptr">The native <c>hl_type</c> pointer to alias.</param>
+        /// <param name="type">The type that the pointer should resolve to.</param>
+        public void RegisterTypeAlias( nint ptr, HashlinkType type )
+        {
+            typePointerMapping[ptr] = type;
+            GetHandle((void*)ptr)!.Member = type;
+        }
         public HashlinkType GetTypeByName( string name )
         {
             return typeNameMapping[name];

@@ -121,6 +121,11 @@ game code has been loaded. It applies permanent native detours through the
   `hl_type` contents. The game-code `hl_init_types` is detoured so these type writes
   are re-applied immediately after `hl_init_types` finishes; the trampoline calls the
   original `hl_init_types` first and never restores the detour.
+- The game code's global GOT slots (`R_AARCH64_GLOB_DAT`) and absolute global
+  references (`R_AARCH64_ABS64`) are repointed to the metadata module's
+  `globals_data` slots, and existing global values are copied before redirection.
+  Old `hl_type` pointers are registered as aliases of the new metadata types so
+  objects created before redirection still resolve to a valid proxy type.
 
 Native hooks run before the `hl_*` hook pass, so entries in the native table keep their
 resolved native pointer instead of being replaced by the generic `libhl` export.
@@ -139,6 +144,8 @@ the desktop lifecycle.
 
 - `android`: asset lookups and reads are served from the extracted APK cache under
   `DCCM_ANDROID_GAME_CACHE_ROOT/assets`, including the file-descriptor API.
+  Rooted file paths are also accepted so `FsPak` can load the core host `res.pak`
+  copied into the app's private files directory.
 - `mobile`: version, locale, memory, network, persistent-path and utility helpers come
   from the managed implementation instead of the empty hdll stubs. The persistent path
   is needed by `tool_DLC_loadRevocation`; with a valid path, `hxd.Save.load` catches the
@@ -148,6 +155,11 @@ the desktop lifecycle.
   `is_sdk_init`, `is_game_owner` and `is_dlc_owner` return true, and the other calls
   are accepted without starting a real payment or account flow. The registered Haxe
   auth/async closures are invoked with success results through `HaxeClosureInvoker`.
+
+Managed-to-native closure wrappers only release the Hashlink GC blocking state when
+the current thread is actually blocked, and restore it on return or exception unwind.
+This is required when a managed mobile hdll callback synchronously invokes a Haxe
+closure from an HLC native frame.
 - `std.regexp_new_options`: a managed wrapper sanitizes malformed Haxe option strings
   before forwarding to the bundled libhl, avoiding a locale-parsing crash while the
   HLC string bridge is being stabilized.
@@ -174,3 +186,9 @@ variables above. The APK contains no game-code library. The test host declares
 `MANAGE_EXTERNAL_STORAGE` and package-visibility queries. It disables
 `ModCore.Mobile.Modules.GameStartup` when `dccm_start_game` is not set, so the default
 run ends after the loading stage.
+
+Starting the mobile test host through `adb` is an intentional design requirement, not
+only a convenience. The test app skips the game ownership checks used by the retail
+game, so it must not be redistributed or treated as a distributable application. Run
+it only as a local development and verification tool through `adb`; do not ship its APK
+as a user-facing build.

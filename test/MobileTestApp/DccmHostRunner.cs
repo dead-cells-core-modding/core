@@ -141,12 +141,10 @@ namespace DccmMobileTestApp
 
             // Keep the device logs accessible to adb and optionally stop after the loading flow.
             Environment.SetEnvironmentVariable("DCCM_OverridePath_CORE_LOGS", logsDir);
-            Environment.SetEnvironmentVariable("DCCM_DISABLE_CORE_MODULES",
-                runTests
-                    ? "ModCore.Desktop.Modules.GameStartup"
-                    : startGame
-                    ? "ModCore.Desktop.Modules.GameStartup;ModCore.Modules.CDBManager;ModCore.Modules.FsPak;ModCore.Modules.Game;ModCore.Modules.GetText;ModCore.Modules.MenuModule;ModCore.Modules.SaveManager;ModCore.Modules.Internals.AtlasRefresherModule;ModCore.Modules.Internals.HxbitModule;ModCore.Modules.Internals.Game.GameAchievementsModule;ModCore.Modules.Internals.Game.GameBootModule;ModCore.Modules.Internals.Game.GameCDBModule;ModCore.Modules.Internals.Game.GameMiscModule;ModCore.Modules.Internals.Game.GameSaveModule;ModCore.Modules.Internals.Game.GameSplashModule"
-                    : "ModCore.Desktop.Modules.GameStartup;ModCore.Mobile.Modules.GameStartup");
+            var disabled = startGame
+                ? "ModCore.Desktop.Modules.GameStartup"
+                : "ModCore.Desktop.Modules.GameStartup;ModCore.Mobile.Modules.GameStartup";
+            Environment.SetEnvironmentVariable("DCCM_DISABLE_CORE_MODULES", disabled);
             LogLine($"startGame={startGame}");
             LogLine($"runTests={runTests}");
             if (runTests && !startGame)
@@ -157,6 +155,10 @@ namespace DccmMobileTestApp
             var nativeRoot = Path.Combine(AppContext.BaseDirectory, "core", "native", "android-arm64");
             Directory.CreateDirectory(nativeRoot);
             CopyAsset(context, "dccm/nativemembers.json", Path.Combine(nativeRoot, "nativemembers.json"));
+
+            var hostRoot = Path.Combine(AppContext.BaseDirectory, "core", "host");
+            Directory.CreateDirectory(hostRoot);
+            CopyAsset(context, "dccm/res.pak", Path.Combine(hostRoot, "res.pak"));
 
             var assetNames = context.Assets!.List("dccm") ?? [];
             foreach (var assetName in assetNames)

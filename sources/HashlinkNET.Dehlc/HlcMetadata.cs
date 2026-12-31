@@ -41,6 +41,10 @@ internal sealed class HlcMetadata
     public List<HlcNativeInfo> Natives { get; set; } = new();
     public List<int> Globals { get; set; } = new();
     public List<ulong> TypeGOTSlots { get; set; } = new();
+    public List<ulong> GlobalGOTSlots { get; set; } = new();
+    public List<ulong> GlobalAddresses { get; set; } = new();
+    public List<ulong> GlobalAbsAddresses { get; set; } = new();
+    public List<ulong> GlobalAbsSlots { get; set; } = new();
     public List<ulong> FunctionPtrs { get; set; } = new();
 
     /// <summary>

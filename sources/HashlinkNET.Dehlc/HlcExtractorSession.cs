@@ -17,6 +17,7 @@ internal sealed partial class HlcExtractorSession
     private readonly Dictionary<ulong, string?> _pltCache = new();
     private readonly Dictionary<ulong, ulong> _init = new();
     private readonly List<(ulong Payload, ulong GlobalAddr, string? GlobalSym)> _globalLinks = new();
+    private readonly List<ulong> _globalAddresses = new();
     private readonly List<HlcTypeInfo> _types = new();
     private readonly List<ulong> _functionPtrs = new();
     private readonly List<ulong> _typeAddrs = new();
@@ -69,6 +70,10 @@ internal sealed partial class HlcExtractorSession
         var natives = ClassifyNatives(functions);
         var globals = DecodeGlobals();
         var typeGOTSlots = ResolveTypeGOTSlots();
+        var globalGOTSlots = ResolveGlobalGOTSlots();
+        var globalAbsRelocations = ResolveGlobalAbsRelocations();
+        var globalAbsAddresses = globalAbsRelocations.Select(x => x.GlobalAddress).ToList();
+        var globalAbsSlots = globalAbsRelocations.Select(x => x.Slot).ToList();
 
         Log($"types: {_types.Count}, functions: {functions.Count}, natives: {natives.Count}, globals: {globals.Count}, bad refs: {_badRefCount}");
         return new HlcMetadata
@@ -78,7 +83,11 @@ internal sealed partial class HlcExtractorSession
             Natives = natives,
             Globals = globals,
             TypeGOTSlots = typeGOTSlots,
-            FunctionPtrs = [.. _functionPtrs]
+            FunctionPtrs = [.. _functionPtrs],
+            GlobalGOTSlots = globalGOTSlots,
+            GlobalAddresses = [.. _globalAddresses],
+            GlobalAbsAddresses = globalAbsAddresses,
+            GlobalAbsSlots = globalAbsSlots,
         };
     }
 }

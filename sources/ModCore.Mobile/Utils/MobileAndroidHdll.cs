@@ -238,7 +238,13 @@ namespace ModCore.Mobile.Utils
                 return null;
             }
 
-            relative = relative.Replace('\\', '/').TrimStart('/');
+            var normalized = relative.Replace('\\', '/');
+            if (Path.IsPathRooted(normalized))
+            {
+                return Path.GetFullPath(normalized);
+            }
+
+            relative = normalized.TrimStart('/');
             if (relative.StartsWith("assets/", StringComparison.Ordinal))
             {
                 relative = relative["assets/".Length..];

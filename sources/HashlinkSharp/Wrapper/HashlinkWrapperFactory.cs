@@ -23,8 +23,10 @@ namespace Hashlink.Wrapper
             .GetMethod(nameof(WrapperHelper.InitErrorHandler))!;
         private static readonly MethodInfo MI_WrapperHelper_UnInitErrorHandler = typeof(WrapperHelper)
            .GetMethod(nameof(WrapperHelper.UnInitErrorHandler))!;
-        private static readonly MethodInfo MI_hl_blocking = typeof(WrapperHelper)
-            .GetMethod(nameof(WrapperHelper.SetBlocking))!;
+        private static readonly MethodInfo MI_EnterCall = typeof(WrapperHelper)
+            .GetMethod(nameof(WrapperHelper.EnterCall))!;
+        private static readonly MethodInfo MI_ExitCall = typeof(WrapperHelper)
+            .GetMethod(nameof(WrapperHelper.ExitCall))!;
         private static readonly MethodInfo MI_CheckBool = typeof(WrapperHelper)
            .GetMethod(nameof(WrapperHelper.CheckBool))!;
 
@@ -115,14 +117,14 @@ namespace Hashlink.Wrapper
             ilg.Emit(OpCodes.Ldloca, loc_eh);
             ilg.Emit(OpCodes.Call, MI_WrapperHelper_InitErrorHandler);
 
-            ilg.Emit(OpCodes.Ldc_I4_0);
-            ilg.Emit(OpCodes.Call, MI_hl_blocking);
+            ilg.Emit(OpCodes.Ldloca, loc_eh);
+            ilg.Emit(OpCodes.Call, MI_EnterCall);
 
             ilg.EmitCalli(OpCodes.Calli, System.Runtime.InteropServices.CallingConvention.Cdecl,
                 GetNativeType(func.ReturnType.TypeKind), dargs);
 
-            ilg.Emit(OpCodes.Ldc_I4_1);
-            ilg.Emit(OpCodes.Call, MI_hl_blocking);
+            ilg.Emit(OpCodes.Ldloca, loc_eh);
+            ilg.Emit(OpCodes.Call, MI_ExitCall);
 
             ilg.Emit(OpCodes.Ldloca, loc_eh);
             ilg.Emit(OpCodes.Call, MI_WrapperHelper_UnInitErrorHandler);

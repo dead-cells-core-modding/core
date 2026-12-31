@@ -154,6 +154,13 @@ namespace ModCore.Mobile.Modules
                 throw new InvalidDataException(
                     $"Game code type table has {info.TypeGOTSlots.Length} GOT entries, expected {code->ntypes}.");
             }
+            if (info.GlobalGOTSlots.Length != code->nglobals ||
+                info.GlobalAddresses.Length != code->nglobals ||
+                info.GlobalAbsSlots.Length != info.GlobalAbsAddresses.Length)
+            {
+                throw new InvalidDataException(
+                    $"Game code global table has {info.GlobalAddresses.Length} addresses and {info.GlobalGOTSlots.Length} GOT slots, expected {code->nglobals}.");
+            }
 
             var gotTypes = 0;
             var copiedTypes = 0;
@@ -177,6 +184,66 @@ namespace ModCore.Mobile.Modules
                 return true;
             }
 
+            var newGlobals = (byte*)module->globals_data;
+            for (var i = 0; i < code->nglobals; i++)
+            {
+                var gotSlot = info.GlobalGOTSlots[i];
+                if (gotSlot == 0)
+                {
+                    continue;
+                }
+
+                var gotPtr = (nint*)((nint)((ulong)baseAddress + (ulong)gotSlot));
+                var oldPtr = (byte*)((ulong)baseAddress + (ulong)info.GlobalAddresses[i]);
+                var newPtr = newGlobals + module->globals_indexes[i];
+                if (!MakeWritable((nint)gotPtr))
+                {
+                    Logger.Warning("Failed to make global GOT slot 0x{Slot:X} writable", (nint)gotPtr);
+                    continue;
+                }
+
+                var existingValue = *(nint*)oldPtr;
+                if (existingValue != 0)
+                {
+                    *(nint*)newPtr = existingValue;
+                    preservedGlobals++;
+                }
+
+                *gotPtr = (nint)newPtr;
+            }
+
+            for (var i = 0; i < info.GlobalAbsSlots.Length; i++)
+            {
+                var absoluteSlot = info.GlobalAbsSlots[i];
+                var oldGlobal = (byte*)((ulong)baseAddress + (ulong)info.GlobalAbsAddresses[i]);
+                var index = -1;
+                for (var j = 0; j < code->nglobals; j++)
+                {
+                    if (info.GlobalAddresses[j] == info.GlobalAbsAddresses[i])
+                    {
+                        index = j;
+                        break;
+                    }
+                }
+                if (index < 0)
+                {
+                    continue;
+                }
+                var slotPtr = (nint*)((ulong)baseAddress + (ulong)absoluteSlot);
+                if (!MakeWritable((nint)slotPtr))
+                {
+                    continue;
+                }
+                var newGlobal = (nint)(newGlobals + module->globals_indexes[index]);
+                var oldValue = *(nint*)oldGlobal;
+                if (oldValue != 0)
+                {
+                    *(nint*)(newGlobals + module->globals_indexes[index]) = oldValue;
+                    preservedGlobals++;
+                }
+                *slotPtr = newGlobal;
+            }
+
             for (var i = 0; i < code->ntypes; i++)
             {
                 var slot = info.TypeGOTSlots[i];
@@ -195,29 +262,13 @@ namespace ModCore.Mobile.Modules
                 var oldType = *typeSlot;
                 if (oldType != null && oldType != newType && MakeWritable((nint)oldType))
                 {
-                    if (newType->kind is TypeKind.HOBJ or TypeKind.HSTRUCT &&
-                        oldType->data.obj != null &&
-                        newType->data.obj != null &&
-                        oldType->data.obj->global_value != null)
-                    {
-                        newType->data.obj->global_value = oldType->data.obj->global_value;
-                        preservedGlobals++;
-                    }
-                    else if (newType->kind == TypeKind.HENUM &&
-                             oldType->data.tenum != null &&
-                             newType->data.tenum != null &&
-                             oldType->data.tenum->global_value != null)
-                    {
-                        newType->data.tenum->global_value = oldType->data.tenum->global_value;
-                        preservedGlobals++;
-                    }
-
                     // Copy only the original hl_type prefix. The latest HL_type
                     // also has mark_bits after vobj_table, while the game's old
                     // type allocations only reserve the vobj_proto-sized prefix.
                     oldType->kind = newType->kind;
                     oldType->data = newType->data;
                     oldType->vobj_table = newType->vobj_table;
+                    HashlinkMarshal.Module.RegisterTypeAlias((nint)oldType, HashlinkMarshal.Module.Types[i]);
                     copiedTypes++;
                 }
 
@@ -225,7 +276,7 @@ namespace ModCore.Mobile.Modules
                 gotTypes++;
             }
 
-            Logger.Debug("Preserved {preservedGlobals} game-code type global values", preservedGlobals);
+            Logger.Debug("Preserved {preservedGlobals} game-code global values across redirected GOT slots", preservedGlobals);
             return (gotTypes, copiedTypes);
         }
 

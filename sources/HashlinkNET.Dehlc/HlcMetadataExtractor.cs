@@ -122,6 +122,10 @@ public static class HlcMetadataExtractor
         {
             Code = code,
             TypeGOTSlots = typeGOTSlots,
+            GlobalGOTSlots = metadata.GlobalGOTSlots,
+            GlobalAddresses = metadata.GlobalAddresses,
+            GlobalAbsAddresses = metadata.GlobalAbsAddresses,
+            GlobalAbsSlots = metadata.GlobalAbsSlots,
             FunctionPtrs = metadata.FunctionPtrs,
             NativeFunctions = nativeFunctions,
         };

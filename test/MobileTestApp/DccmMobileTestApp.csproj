@@ -91,6 +91,9 @@
     <MakeDir Directories="$(DccmAssetDir)" />
     <Copy SourceFiles="$(DccmNativeDir)\nativemembers.json" DestinationFiles="$(DccmAssetDir)\nativemembers.json" />
     <Copy SourceFiles="@(_DccmNativeModule)" DestinationFolder="$(DccmAssetDir)" />
+    <Error Condition="!Exists('$(RepoRoot)\bin\core\host\res.pak')"
+           Text="Core host res.pak is missing: $(RepoRoot)\bin\core\host\res.pak. Run build.ps1 --target=BuildAssets first." />
+    <Copy SourceFiles="$(RepoRoot)\bin\core\host\res.pak" DestinationFiles="$(DccmAssetDir)\res.pak" />
     <Error Condition="!Exists('$(RepoRoot)\test\SharedTests\bin\$(Configuration)\net11.0\TestRunnerShared.dll')"
            Text="Android shared test output is missing: $(RepoRoot)\test\SharedTests\bin\$(Configuration)\net11.0\TestRunnerShared.dll" />
     <Copy SourceFiles="$(RepoRoot)\test\SharedTests\bin\$(Configuration)\net11.0\TestRunnerShared.dll"

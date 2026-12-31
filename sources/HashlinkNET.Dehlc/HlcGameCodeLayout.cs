@@ -33,6 +33,17 @@ public sealed class HlcGameCodeLayout
     /// </summary>
     public required IReadOnlyList<ulong> TypeGOTSlots { get; init; }
     /// <summary>
+    /// Gets the GLOB_DAT GOT slots for HLC global variables, in the extracted global order.
+    /// </summary>
+    public required IReadOnlyList<ulong> GlobalGOTSlots { get; init; }
+    /// <summary>
+    /// Gets the virtual addresses of the original HLC global slots corresponding to
+    /// <see cref="GlobalGOTSlots"/>.
+    /// </summary>
+    public required IReadOnlyList<ulong> GlobalAddresses { get; init; }
+    public required IReadOnlyList<ulong> GlobalAbsAddresses { get; init; }
+    public required IReadOnlyList<ulong> GlobalAbsSlots { get; init; }
+    /// <summary>
     /// Gets the target virtual relative address of each function pointer in
     /// <c>hl_functions_ptrs</c>, indexed by the Hashlink function index.
     /// </summary>

@@ -21,6 +21,16 @@ namespace ModCore.Mobile
         /// </summary>
         public nint[] TypeGOTSlots { get; set; } = [];
         /// <summary>
+        /// Gets or sets the GLOB_DAT GOT slot addresses for HLC global variables.
+        /// </summary>
+        public nint[] GlobalGOTSlots { get; set; } = [];
+        /// <summary>
+        /// Gets or sets the original HLC global slot addresses matching <see cref="GlobalGOTSlots"/>.
+        /// </summary>
+        public nint[] GlobalAddresses { get; set; } = [];
+        public nint[] GlobalAbsAddresses { get; set; } = [];
+        public nint[] GlobalAbsSlots { get; set; } = [];
+        /// <summary>
         /// Gets or sets the target virtual relative address of each entry in
         /// <c>hl_functions_ptrs</c>, indexed by the Hashlink function index.
         /// Add the module load base to call the function.

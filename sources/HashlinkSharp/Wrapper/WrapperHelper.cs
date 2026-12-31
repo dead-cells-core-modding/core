@@ -58,6 +58,25 @@ namespace Hashlink.Wrapper
             hl_blocking(b);
         }
 
+        public static void EnterCall( ref ErrorHandle handle )
+        {
+            HashlinkMarshal.EnsureThreadRegistered();
+            handle.gcBlocking = hl_get_thread() == null ? 0 : hl_get_thread()->gc_blocking;
+            if (handle.gcBlocking > 0)
+            {
+                hl_blocking(false);
+            }
+        }
+
+        public static void ExitCall( ref ErrorHandle handle )
+        {
+            if (handle.gcBlocking > 0)
+            {
+                hl_blocking(true);
+                handle.gcBlocking = 0;
+            }
+        }
+
         public static bool CheckBool( int b )
         {
             var val = b & 1;

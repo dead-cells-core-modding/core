@@ -331,11 +331,13 @@ internal sealed partial class HlcExtractorSession
             var gsym = gByAddr.GetValueOrDefault(a);
             indexOfAddr[a] = globals.Count;
             globals.Add(GlobalType(a, gsym));
+            _globalAddresses.Add(a);
         }
         foreach (var s in unrooted)
         {
             indexOfAddr[s.Value] = globals.Count;
             globals.Add(GlobalType(s.Value, s.Name.Value));
+            _globalAddresses.Add(s.Value);
         }
         foreach (var (gaddr, owners) in ownersByGlobal)
         {
