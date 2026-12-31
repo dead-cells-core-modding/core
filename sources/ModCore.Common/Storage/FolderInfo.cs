@@ -68,6 +68,7 @@ namespace ModCore.Storage
         /// A value representing the root directory of the game file
         /// </summary>
         public static FolderInfo GameRoot { get; } = new("GAME_ROOT", "{CORE_ROOT}../");
+        private static readonly FolderInfo userRoot = new("USER_ROOT", "{CORE_ROOT}");
         /// <summary>
         /// A value indicating the location of the game save file
         /// </summary>
@@ -75,11 +76,11 @@ namespace ModCore.Storage
         /// <summary>
         /// A value indicating the location of the DCCM log file
         /// </summary>
-        public static FolderInfo Logs { get; } = new("CORE_LOGS", "{CORE_ROOT}/logs");
+        public static FolderInfo Logs { get; } = new("CORE_LOGS", "{USER_ROOT}/logs");
         /// <summary>
         /// A value indicating the location of the configuration file
         /// </summary>
-        public static FolderInfo Config { get; } = new("CORE_CONFIG", "{CORE_ROOT}/config");
+        public static FolderInfo Config { get; } = new("CORE_CONFIG", "{USER_ROOT}/config");
         /// <summary>
         /// A value indicating the location of the cache file
         /// </summary>
@@ -87,11 +88,11 @@ namespace ModCore.Storage
         /// <summary>
         /// A value indicating the location of the data file
         /// </summary>
-        public static FolderInfo Data { get; } = new("CORE_DATA", "{CORE_ROOT}/data");
+        public static FolderInfo Data { get; } = new("CORE_DATA", "{USER_ROOT}/data");
         /// <summary>
         /// A value indicating the location of mod
         /// </summary>
-        public static FolderInfo Mods { get; } = new("CORE_MODS", "{CORE_ROOT}/mods");
+        public static FolderInfo Mods { get; } = new("CORE_MODS", "{USER_ROOT}/mods");
 
         /// <summary>
         /// Get the full path of a file in the folder (the file does not necessarily exist)

@@ -131,7 +131,8 @@ namespace DccmMobileTestApp
         {
             var filesDir = context.FilesDir!.AbsolutePath;
             var externalFiles = context.GetExternalFilesDir(null)?.AbsolutePath ?? filesDir;
-            var logsDir = Path.Combine(externalFiles, "logs");
+            var userRoot = "/storage/emulated/0/Dead Cells Core Modding";
+            var logsDir = Path.Combine(userRoot, "logs");
             Directory.CreateDirectory(logsDir);
 
             LogLine($"app.base={AppContext.BaseDirectory}");
@@ -139,8 +140,8 @@ namespace DccmMobileTestApp
             LogLine($"externalFiles={externalFiles}");
             LogLine($"externalStorageManager={OperatingSystem.IsAndroidVersionAtLeast(30) && Android.OS.Environment.IsExternalStorageManager}");
 
-            // Keep the device logs accessible to adb and optionally stop after the loading flow.
-            Environment.SetEnvironmentVariable("DCCM_OverridePath_CORE_LOGS", logsDir);
+            // Keep user-facing folders accessible to adb and optionally stop after the loading flow.
+            Environment.SetEnvironmentVariable("DCCM_OverridePath_USER_ROOT", userRoot);
             var disabled = startGame
                 ? "ModCore.Desktop.Modules.GameStartup"
                 : "ModCore.Desktop.Modules.GameStartup;ModCore.Mobile.Modules.GameStartup";
