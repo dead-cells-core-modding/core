@@ -39,6 +39,7 @@ public class DccmSdlActivity extends SDLActivity
         Intent service = new Intent("dev.dccm.mobiletest.START_DCCM");
         service.setPackage(getPackageName());
         service.putExtra("dccm_start_game", getIntent().getBooleanExtra("dccm_start_game", false));
+        service.putExtra("dccm_run_tests", getIntent().getBooleanExtra("dccm_run_tests", false));
         startService(service);
 
         Handler handler = new Handler(Looper.getMainLooper());

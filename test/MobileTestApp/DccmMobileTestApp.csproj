@@ -31,7 +31,8 @@
 
   <ItemGroup>
     <PackageReference Include="AlphaOmega.ApkReader" Version="2.0.10" />
-
+    <PackageReference Include="xunit.v3.assert" Version="4.0.4" />
+    <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.4" />
     <AndroidJavaSource Update="org\**\*.java">
       <Bind>false</Bind>
     </AndroidJavaSource>
@@ -61,6 +62,12 @@
     <ProjectReference Include="..\..\sources\ModCore.Native\ModCore.Native.csproj" AdditionalProperties="DCCMTargetPlatform=android;DCCMTargetArch=arm64" />
     <ProjectReference Include="..\..\sources\ModCore\ModCore.csproj" AdditionalProperties="DCCMTargetPlatform=android;DCCMTargetArch=arm64" />
     <ProjectReference Include="..\..\sources\ModCore.Mobile\ModCore.Mobile.csproj" AdditionalProperties="DCCMTargetPlatform=android;DCCMTargetArch=arm64" />
+    <!-- Build the shared tests for Android, but do not reference their output from the app.
+         They are packaged as an asset and loaded only after DCCM has loaded GameProxy. -->
+    <ProjectReference Include="..\SharedTests\SharedTests.csproj"
+                      AdditionalProperties="DCCMTargetPlatform=android;DCCMTargetArch=arm64;DCCMPlatform=mobile"
+                      ReferenceOutputAssembly="false"
+                      Private="false" />
   </ItemGroup>
 
   <!--
@@ -84,6 +91,10 @@
     <MakeDir Directories="$(DccmAssetDir)" />
     <Copy SourceFiles="$(DccmNativeDir)\nativemembers.json" DestinationFiles="$(DccmAssetDir)\nativemembers.json" />
     <Copy SourceFiles="@(_DccmNativeModule)" DestinationFolder="$(DccmAssetDir)" />
+    <Error Condition="!Exists('$(RepoRoot)\test\SharedTests\bin\$(Configuration)\net11.0\TestRunnerShared.dll')"
+           Text="Android shared test output is missing: $(RepoRoot)\test\SharedTests\bin\$(Configuration)\net11.0\TestRunnerShared.dll" />
+    <Copy SourceFiles="$(RepoRoot)\test\SharedTests\bin\$(Configuration)\net11.0\TestRunnerShared.dll"
+          DestinationFiles="$(DccmAssetDir)\TestRunnerShared.dll" />
 
     <ItemGroup>
       <_DccmStagedAsset Include="$(DccmAssetDir)\**\*" />

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>TestRunner</RootNamespace>
+    <AssemblyName>TestRunnerShared</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DCCMPlatform>all</DCCMPlatform>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <PackageReference Include="xunit.v3.assert" Version="4.0.4" />
+    <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\sources\ModCore\ModCore.csproj" />
+    <ProjectReference Include="..\..\sources\ModCore.Native\ModCore.Native.csproj" />
+    <ProjectReference Include="..\..\sources\HashlinkSharp\HashlinkSharp.csproj" />
+    <ProjectReference Include="..\..\sources\HaxeProxy\HaxeProxy.csproj" />
+    <Reference Include="..\..\bin\core\mdk\ref\all\GameProxy.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

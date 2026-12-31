@@ -24,7 +24,8 @@ namespace DccmMobileTestApp
             }
 
             var startGame = intent?.GetBooleanExtra("dccm_start_game", false) == true;
-            new Thread(() => DccmHostRunner.Run(this, startGame)).Start();
+            var runTests = intent?.GetBooleanExtra("dccm_run_tests", false) == true;
+            new Thread(() => DccmHostRunner.Run(this, startGame, runTests)).Start();
             return StartCommandResult.NotSticky;
         }
     }

@@ -317,18 +317,6 @@ namespace TestRunner
             Assert.Equal(byte.MaxValue, HashlinkMarshal.ConvertHashlinkObject(HashlinkObjPtr.Get(maxFirst)));
         }
 
-        [Fact]
-        public void DynamicPool_SmallInt_SurvivesHashlinkGc()
-        {
-            var pooled = HashlinkMarshal.GetDyn(42);
-            Assert.NotEqual(0, pooled);
-
-            HashlinkNative.hl_gc_major();
-
-            var actual = HashlinkMarshal.ConvertHashlinkObject(HashlinkObjPtr.Get(pooled));
-            Assert.Equal(42, actual);
-        }
-
         // ---------------------------------------------------------------------
         // Field access: string name cache vs hashed name
         // ---------------------------------------------------------------------

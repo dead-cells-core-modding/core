@@ -86,6 +86,26 @@ adb shell am start -n dev.dccm.mobiletest/org.dccm.mobiletest.DccmSdlActivity --
 The default launch keeps both desktop and mobile `GameStartup` modules disabled for the
 load-only test.
 
+To run the shared xUnit tests on Android, start the game path with the test runner enabled:
+
+```powershell
+adb shell am start -n dev.dccm.mobiletest/org.dccm.mobiletest.DccmSdlActivity --ez dccm_start_game true --ez dccm_run_tests true
+```
+
+The shared tests are built for Android into `TestRunnerShared.dll` and packaged as an APK asset.
+They are not referenced by the app assembly: the host copies the asset to its private files
+directory, loads the assembly only after DCCM has loaded the runtime `GameProxy`, and runs it
+through xUnit v3. The test thread starts from `IOnBeforeGameInit`, the same lifecycle point used
+by the desktop TestRunner (`Boot.main` before entering the original Haxe main). Android xUnit
+results are written to:
+
+```text
+/sdcard/Android/data/dev.dccm.mobiletest/files/logs/xunit_results.txt
+```
+
+The desktop `TestRunner` still owns `GameContext`, `TestMod`, HarmonyX tests, and the
+concurrency/GC-stress variants; those are not part of the shared Android set.
+
 ## Native and Java assets
 
 - `libhl.so`, `libhljit.so`, `libmodcorenative.so`, `libSDL3.so`, `libopenal.so` and `libc++_shared.so` are packaged as Android native libraries from `bin/core/native/android-arm64`.

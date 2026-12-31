@@ -1,6 +1,8 @@
 using Android.Content;
 using Android.Util;
 using ModCore;
+using ModCore.Events;
+using ModCore.Events.Interfaces.Game;
 
 [assembly: Android.App.UsesPermission("android.permission.MANAGE_EXTERNAL_STORAGE")]
 
@@ -10,11 +12,39 @@ namespace DccmMobileTestApp
     {
         public const string Tag = "DccmMobileTest";
 
-        public static void Run( Context context, bool startGame )
+        private sealed class TestGameContext( string testAssemblyPath, string resultsPath )
+            : IEventReceiver, IOnBeforeGameInit
+        {
+            private readonly ManualResetEventSlim beforeGameInit = new(false);
+
+            public void StartTestThread()
+            {
+                new Thread(() =>
+                {
+                    beforeGameInit.Wait();
+                    SharedTestRunner.Run(testAssemblyPath, resultsPath);
+                })
+                {
+                    Name = "DCCM xUnit Test Thread",
+                    IsBackground = true,
+                }.Start();
+            }
+
+            void IOnBeforeGameInit.OnBeforeGameInit()
+            {
+                beforeGameInit.Set();
+                while (true)
+                {
+                    Thread.Yield();
+                }
+            }
+        }
+
+        public static void Run( Context context, bool startGame, bool runTests )
         {
             try
             {
-                RunCore(context, startGame);
+                RunCore(context, startGame, runTests);
             }
             catch (Exception ex)
             {
@@ -97,7 +127,7 @@ namespace DccmMobileTestApp
             input.CopyTo(output);
         }
 
-        private static void RunCore( Context context, bool startGame )
+        private static void RunCore( Context context, bool startGame, bool runTests )
         {
             var filesDir = context.FilesDir!.AbsolutePath;
             var externalFiles = context.GetExternalFilesDir(null)?.AbsolutePath ?? filesDir;
@@ -112,10 +142,17 @@ namespace DccmMobileTestApp
             // Keep the device logs accessible to adb and optionally stop after the loading flow.
             Environment.SetEnvironmentVariable("DCCM_OverridePath_CORE_LOGS", logsDir);
             Environment.SetEnvironmentVariable("DCCM_DISABLE_CORE_MODULES",
-                startGame
+                runTests
+                    ? "ModCore.Desktop.Modules.GameStartup"
+                    : startGame
                     ? "ModCore.Desktop.Modules.GameStartup;ModCore.Modules.CDBManager;ModCore.Modules.FsPak;ModCore.Modules.Game;ModCore.Modules.GetText;ModCore.Modules.MenuModule;ModCore.Modules.SaveManager;ModCore.Modules.Internals.AtlasRefresherModule;ModCore.Modules.Internals.HxbitModule;ModCore.Modules.Internals.Game.GameAchievementsModule;ModCore.Modules.Internals.Game.GameBootModule;ModCore.Modules.Internals.Game.GameCDBModule;ModCore.Modules.Internals.Game.GameMiscModule;ModCore.Modules.Internals.Game.GameSaveModule;ModCore.Modules.Internals.Game.GameSplashModule"
                     : "ModCore.Desktop.Modules.GameStartup;ModCore.Mobile.Modules.GameStartup");
             LogLine($"startGame={startGame}");
+            LogLine($"runTests={runTests}");
+            if (runTests && !startGame)
+            {
+                throw new InvalidOperationException("dccm_run_tests requires dccm_start_game=true.");
+            }
 
             var nativeRoot = Path.Combine(AppContext.BaseDirectory, "core", "native", "android-arm64");
             Directory.CreateDirectory(nativeRoot);
@@ -129,6 +166,10 @@ namespace DccmMobileTestApp
                     CopyAsset(context, "dccm/" + assetName, Path.Combine(nativeRoot, assetName));
                 }
             }
+
+            var testAssemblyPath = Path.Combine(AppContext.BaseDirectory, "tests", "TestRunnerShared.dll");
+            Directory.CreateDirectory(Path.GetDirectoryName(testAssemblyPath)!);
+            CopyAsset(context, "dccm/TestRunnerShared.dll", testAssemblyPath);
 
             LogLine($"nativeRoot={nativeRoot}");
 
@@ -175,6 +216,14 @@ namespace DccmMobileTestApp
                 suppressFatalWindows = true,
                 dontStartAsDeadCells = true,
             };
+
+            TestGameContext? testGameContext = null;
+            if (runTests)
+            {
+                testGameContext = new TestGameContext(testAssemblyPath, Path.Combine(logsDir, "xunit_results.txt"));
+                EventSystem.AddReceiver(testGameContext);
+                testGameContext.StartTestThread();
+            }
 
             LogLine("dccm.start=begin");
             var result = Startup.StartGame();

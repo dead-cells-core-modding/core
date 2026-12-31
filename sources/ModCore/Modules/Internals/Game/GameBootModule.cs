@@ -16,13 +16,10 @@ namespace ModCore.Modules.Internals.Game
 
         void IOnAdvancedModuleInitializing.OnAdvancedModuleInitializing()
         {
-            if (!OperatingSystem.IsAndroid())
-            {
-                Hook__Boot.main += Hook__Boot_main;
-                Hook_Boot.init += Hook_Boot_init1;
-                Hook_Boot.endInit += Hook_Boot_endInit1;
-                Hook_Boot.update += Hook_Boot_update1;
-            }
+            Hook__Boot.main += Hook__Boot_main;
+            Hook_Boot.init += Hook_Boot_init1;
+            Hook_Boot.endInit += Hook_Boot_endInit1;
+            Hook_Boot.update += Hook_Boot_update1;
         }
 
         private void Hook__Boot_main( Hook__Boot.orig_main orig )

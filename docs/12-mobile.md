@@ -74,8 +74,9 @@ as the bytecode metadata source.
 
 ### Original APK cache
 
-The upper-layer Android host locates the original game APK (package label
-`重生细胞` / `Dead Cells`, with known package names as a fallback). It reads the APK
+The upper-layer Android host locates the original game APK by the installed app label
+`Dead Cells` (the Chinese localized name is used as a fallback), with known package names
+as another fallback. It reads the APK
 with `AlphaOmega.ApkReader` for the manifest version and file-name list, and extracts
 the APK to `/storage/emulated/0/Dead Cells Core Modding/deadcells` while preserving the
 paths inside the APK. The cache marker `.dccm-apk-cache.json` stores the game version
@@ -127,7 +128,9 @@ resolved native pointer instead of being replaced by the generic `libhl` export.
 The mobile `GameStartup` (`ModCore.Mobile.Modules.GameStartup`) calls the loaded game
 code's `hl_entry_point` directly. HLC's `fun$init` performs the pre-main global
 initialization and the normal HLC path continues into the game main. The desktop
-`GameStartup` remains in `ModCore.Desktop`.
+`GameStartup` remains in `ModCore.Desktop`. On Android, `GameBootModule` installs the same
+`Hook__Boot.main` hook so `IOnBeforeGameInit` fires before the mobile game main, matching
+the desktop lifecycle.
 
 ### Managed mobile native functions
 

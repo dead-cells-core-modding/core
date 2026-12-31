@@ -10,3 +10,4 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("Haxe2CSharp")]
 [assembly: InternalsVisibleTo("DCCMBenchmark")]
 [assembly: InternalsVisibleTo("TestRunner")]
+[assembly: InternalsVisibleTo("TestRunnerShared")]
