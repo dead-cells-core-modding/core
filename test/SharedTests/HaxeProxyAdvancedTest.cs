@@ -257,14 +257,14 @@ namespace TestRunner
         {
             HashlinkMarshal.EnsureThreadRegistered();
 
-            var v = new virtual_file_line_s_
+            var v = new virtual_className_fileName_lineNumber_methodName_
             {
-                line = 42,
-                file = "myfile.hx".AsHaxeString()
+                lineNumber = 42,
+                fileName = "myfile.hx".AsHaxeString()
             };
 
-            Assert.Equal(42, v.line);
-            Assert.Equal("myfile.hx", v.file.ToString());
+            Assert.Equal(42, v.lineNumber);
+            Assert.Equal("myfile.hx", v.fileName.ToString());
         }
 
         [Fact]
@@ -272,17 +272,17 @@ namespace TestRunner
         {
             HashlinkMarshal.EnsureThreadRegistered();
 
-            var v = new virtual_file_line_s_
+            var v = new virtual_className_fileName_lineNumber_methodName_
             {
-                line = 10,
-                file = "old.hx".AsHaxeString()
+                lineNumber = 10,
+                fileName = "old.hx".AsHaxeString()
             };
 
-            v.line = 99;
-            v.file = "new.hx".AsHaxeString();
+            v.lineNumber = 99;
+            v.fileName = "new.hx".AsHaxeString();
 
-            Assert.Equal(99, v.line);
-            Assert.Equal("new.hx", v.file.ToString());
+            Assert.Equal(99, v.lineNumber);
+            Assert.Equal("new.hx", v.fileName.ToString());
         }
 
         [Fact]
@@ -290,10 +290,15 @@ namespace TestRunner
         {
             HashlinkMarshal.EnsureThreadRegistered();
 
-            var iter = new virtual_hasNext_next_<HlFunc<int>>();
+            var iterType = HashlinkMarshal.Module.Types
+                .OfType<HashlinkVirtualType>()
+                .FirstOrDefault(t => t.Fields.Length == 2 &&
+                    t.Fields.Any(f => f.Name == "hasNext") &&
+                    t.Fields.Any(f => f.Name == "next"));
+            Assert.NotNull(iterType);
+            var iter = iterType.CreateInstance();
             Assert.NotNull(iter);
-            Assert.NotNull(iter.HashlinkObj);
-            Assert.True(iter.HashlinkObj.IsValid);
+            Assert.True(iter.IsValid);
         }
 
         [Fact]
@@ -319,18 +324,18 @@ namespace TestRunner
         {
             HashlinkMarshal.EnsureThreadRegistered();
 
-            var v = new virtual_file_line_s_
+            var v = new virtual_className_fileName_lineNumber_methodName_
             {
-                line = 50,
-                file = "dynamic.hx".AsHaxeString()
+                lineNumber = 50,
+                fileName = "dynamic.hx".AsHaxeString()
             };
 
             dynamic dv = v;
-            Assert.Equal(50, dv.line);
-            Assert.Equal("dynamic.hx", (string)dv.file.ToString());
+            Assert.Equal(50, dv.lineNumber);
+            Assert.Equal("dynamic.hx", (string)dv.fileName.ToString());
 
-            dv.line = 100;
-            Assert.Equal(100, dv.line);
+            dv.lineNumber = 100;
+            Assert.Equal(100, dv.lineNumber);
         }
 
         // =========================================================================
@@ -524,13 +529,13 @@ namespace TestRunner
         {
             HashlinkMarshal.EnsureThreadRegistered();
 
-            var v = new virtual_file_line_s_
+            var v = new virtual_className_fileName_lineNumber_methodName_
             {
-                line = 1,
-                file = "testfile.hx".AsHaxeString()
+                lineNumber = 1,
+                fileName = "testfile.hx".AsHaxeString()
             };
 
-            Assert.Equal("testfile.hx", v.file.ToString());
+            Assert.Equal("testfile.hx", v.fileName.ToString());
         }
 
         // =========================================================================

@@ -90,18 +90,23 @@ namespace TestRunner
         {
             HashlinkMarshal.EnsureThreadRegistered();
 
-            var v = new virtual_file_line_s_
+            var v = new virtual_className_fileName_lineNumber_methodName_
             {
-                line = 114514,
-                file = "Test".AsHaxeString()
+                lineNumber = 114514,
+                fileName = "Test".AsHaxeString()
             };
 
-            Assert.Equal(114514, v.line);
-            Assert.Equal("Test", v.file.ToString());
+            Assert.Equal(114514, v.lineNumber);
+            Assert.Equal("Test", v.fileName.ToString());
 
-            var iter = new virtual_hasNext_next_<HlFunc<int>>();
-            var iterType = iter.HashlinkObj.Type;
-
+            var iterType = HashlinkMarshal.Module.Types
+                .OfType<HashlinkVirtualType>()
+                .FirstOrDefault(t => t.Fields.Length == 2 &&
+                    t.Fields.Any(f => f.Name == "hasNext") &&
+                    t.Fields.Any(f => f.Name == "next"));
+            Assert.NotNull(iterType);
+            var iter = iterType.CreateInstance();
+            Assert.True(iter.IsValid);
             var hlobj = HashlinkNative.hl_alloc_virtual(iterType.NativeType);
             var iter2 = ((HashlinkVirtual?)HashlinkMarshal.ConvertHashlinkObject(hlobj))?.AsHaxe();
             Assert.Equal(iterType, iter2?.HashlinkObj.Type);
