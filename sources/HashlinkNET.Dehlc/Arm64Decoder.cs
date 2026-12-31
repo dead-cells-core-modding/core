@@ -11,6 +11,9 @@ internal enum Arm64Kind
     LoadPair,
     StorePair,
     MovReg,
+    CmpReg,
+    AddReg,
+    SubImmediate,
     Bl,
     Blr,
     B,
@@ -78,6 +81,17 @@ internal static class Arm64Decoder
             }
 
             var imm = (long)((w >> 10) & 0xFFF) << ((((w >> 22) & 1) != 0) ? 12 : 0);
+            if (sub && !setFlags)
+            {
+                return new DecodedInsn
+                {
+                    Kind = Arm64Kind.SubImmediate,
+                    Rd = rd,
+                    Rn = rn,
+                    Immediate = imm,
+                    Is64 = is64
+                };
+            }
             if (!sub && !setFlags)
             {
                 return new DecodedInsn
@@ -126,9 +140,35 @@ internal static class Arm64Decoder
         if ((w & 0x1F000000) == 0x0B000000)
         {
             var setFlags = ((w >> 29) & 1) != 0;
-            if (setFlags && (w & 31) == 31)
+            var sub = ((w >> 30) & 1) != 0;
+            var rd = (int)(w & 31);
+            var rn = (int)((w >> 5) & 31);
+            var rm = (int)((w >> 16) & 31);
+            if (setFlags && rd == 31)
             {
-                return default; // CMP/CMN
+                if (sub)
+                {
+                    return new DecodedInsn
+                    {
+                        Kind = Arm64Kind.CmpReg,
+                        Rn = rn,
+                        Rt2 = rm,
+                        Is64 = (w >> 31) != 0
+                    };
+                }
+                return default; // CMN
+            }
+            if (!sub && !setFlags)
+            {
+                return new DecodedInsn
+                {
+                    Kind = Arm64Kind.AddReg,
+                    Rd = rd,
+                    Rn = rn,
+                    Rt2 = rm,
+                    Immediate = (w >> 10) & 0x3F,
+                    Is64 = (w >> 31) != 0
+                };
             }
 
             return WriteRd(w);

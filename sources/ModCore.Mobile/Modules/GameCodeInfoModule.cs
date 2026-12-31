@@ -17,6 +17,7 @@ namespace ModCore.Mobile.Modules
 
         void IOnProcessingGameCode.OnProcessingGameCode( IOnProcessingGameCode.GameCodeContext context )
         {
+            ElfSymbolTable? dynamicSymbols = null;
             foreach (var symbolTable in context.Elf.Sections.OfType<ElfSymbolTable>())
             {
                 if (symbolTable.Type != ElfSectionType.DynamicLinkerSymbolTable)
@@ -24,6 +25,7 @@ namespace ModCore.Mobile.Modules
                     continue;
                 }
 
+                dynamicSymbols = symbolTable;
                 foreach (var symbol in symbolTable.Entries)
                 {
                     if (symbol.SectionLink.IsEmpty || symbol.Value == 0)
@@ -49,6 +51,38 @@ namespace ModCore.Mobile.Modules
             context.Info.FunctionPtrs = layout.FunctionPtrs.Select(value => (nint)value).ToArray();
             context.Info.NativeFunctions = layout.NativeFunctions
                 .ToDictionary(native => native.FunctionIndex, native => (nint)native.Address);
+
+            if (dynamicSymbols != null)
+            {
+                foreach (var section in context.Elf.Sections)
+                {
+                    if (section.Type != ElfSectionType.RelocationAddends || section is not ElfRelocationTable table)
+                    {
+                        continue;
+                    }
+
+                    foreach (var entry in table.Entries)
+                    {
+                        if (entry.SymbolIndex == 0 || entry.SymbolIndex >= dynamicSymbols.Entries.Count)
+                        {
+                            continue;
+                        }
+
+                        var name = dynamicSymbols.Entries[(int)entry.SymbolIndex].Name.ToString();
+                        if (name.Length != 0)
+                        {
+                            context.Info.ImportGOTSlots[(long)entry.Offset] = name;
+                        }
+                    }
+                }
+            }
+
+            var text = context.Elf.Sections.FirstOrDefault(section => section.Name.ToString() == ".text");
+            if (text != null)
+            {
+                context.Info.TextStart = (nint)text.VirtualAddress;
+                context.Info.TextSize = (nint)text.Size;
+            }
         }
     }
 }

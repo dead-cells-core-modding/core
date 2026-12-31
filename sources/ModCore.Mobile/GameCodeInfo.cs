@@ -36,6 +36,21 @@ namespace ModCore.Mobile
         [JsonProperty]
         internal nint[] GlobalAbsSlots { get; set; } = [];
         /// <summary>
+        /// Gets or sets the virtual relative address of the game code <c>.text</c> section.
+        /// </summary>
+        [JsonProperty]
+        internal nint TextStart { get; set; }
+        /// <summary>
+        /// Gets or sets the size of the game code <c>.text</c> section.
+        /// </summary>
+        [JsonProperty]
+        internal nint TextSize { get; set; }
+        /// <summary>
+        /// Gets or sets the imported symbol name for each GOT slot address.
+        /// </summary>
+        [JsonProperty]
+        internal Dictionary<long, string> ImportGOTSlots { get; set; } = [];
+        /// <summary>
         /// Gets or sets the target virtual relative address of each entry in
         /// <c>hl_functions_ptrs</c>, indexed by the Hashlink function index.
         /// Add the module load base to call the function.

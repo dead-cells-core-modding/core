@@ -24,7 +24,7 @@ namespace ModCore.Mobile.Modules
         public override int Priority => ModulePriorities.Hlboot - 1;
         public GameCodeInfo GameCodeInfo { get; set; } = null!;
 
-        private const string GameCodeInfoVersion = "1";
+        private const string GameCodeInfoVersion = "2";
         private const string GameCodePatchVersion = "1";
 
         private byte[]? hlcData;

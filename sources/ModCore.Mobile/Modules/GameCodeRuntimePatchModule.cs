@@ -222,6 +222,7 @@ namespace ModCore.Mobile.Modules
             {
                 ((delegate* unmanaged[Cdecl]<nint, void>)hlInitTypesOriginal)(argument);
                 var (gotTypes, copiedTypes) = Instance.ApplyStoredTypes();
+                Instance.PatchEnumComparisons();
                 var hlHooks = Instance.InstallPendingHlHooks();
                 Logger.Information(
                     "Re-applied game code types after hl_init_types: replaced {gotTypes} type GOT pointers and copied {copiedTypes} type bodies; hooked {hlHooks} hl functions to libhl",
