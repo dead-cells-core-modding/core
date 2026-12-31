@@ -106,9 +106,11 @@ dccm_arm64_cs_hl_store_context:
 /* hl -> cs return-pointer bookkeeping                                 */
 /*                                                                     */
 /* Called through `blr` from EmitHlToCsCallbackStub.  Records the      */
-/* Hashlink caller's SP in the per-thread return-pointer buffer and    */
-/* returns to the stub, which restores the Hashlink LR and branches    */
-/* to the managed callback while preserving x0-x7.                     */
+/* address of the saved Hashlink LR slot in the per-thread return-      */
+/* pointer buffer.  The callback stub calls the managed target, then   */
+/* reloads x30 from this slot before returning to Hashlink, so a       */
+/* managed exception can replace the slot with the throw trampoline.   */
+/* x0-x7 are preserved for the managed callback.                       */
 /* ------------------------------------------------------------------ */
 	.global dccm_arm64_hl2cs_store_return_ptr
 	.type dccm_arm64_hl2cs_store_return_ptr, %function
@@ -128,7 +130,7 @@ dccm_arm64_hl2cs_store_return_ptr:
 	ldr  x2, [x1]
 	cmp  x2, #1
 	b.eq 1f
-	add  x9, sp, #96             /* Hashlink caller SP before the callback stub prologue */
+	add  x9, sp, #88             /* address of the Hashlink LR slot saved by the callback stub */
 	str  x9, [x1]
 	add  x1, x1, #8
 	str  x1, [x0, #TLS_RETURN_PTR]

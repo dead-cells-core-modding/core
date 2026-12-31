@@ -152,6 +152,10 @@ namespace Hashlink.Reflection.Types
 
         public HashlinkObjectProto? FindProtoById( int idx )
         {
+            if (idx < 0)
+            {
+                return null;
+            }
             return Protos.FirstOrDefault(x => x.ProtoIndex == idx) ?? Super?.FindProtoById(idx);
         }
 

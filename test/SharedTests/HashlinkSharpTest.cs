@@ -706,8 +706,18 @@ namespace TestRunner
             foreach (var proto in protos)
             {
                 var found = ot.FindProtoById(proto.ProtoIndex);
-                Assert.NotNull(found);
-                Assert.Equal(proto.Name, found.Name);
+                if (proto.ProtoIndex >= 0)
+                {
+                    Assert.NotNull(found);
+                    Assert.Equal(proto.Name, found.Name);
+                }
+                else
+                {
+                    // Non-virtual methods share pindex -1 and cannot be
+                    // addressed uniquely by prototype index.
+                    Assert.False(proto.IsVirtual);
+                    Assert.Null(found);
+                }
             }
         }
 

@@ -410,21 +410,21 @@ namespace ModCore.Native
 
         public override void EmitHlToCsCallbackStub( Span<byte> destination, nint storeReturnPtr )
         {
-            // stp x29, x30, [sp, #-16]!      ; keep the Hashlink return address
-            // movz/movk x16, storeReturnPtr  ; hl -> cs return-pointer bookkeeping
+            // stp x29, x30, [sp, #-16]!      ; keep the Hashlink FP/LR slot
+            // movz/movk x16, storeReturnPtr  ; record address of the saved LR slot
             // blr x16
-            // ldp x29, x30, [sp], #16        ; restore the Hashlink LR
-            // ldr x16, [pc, #12]             ; literal at stub + 40
-            // br x16
-            // nop
+            // ldr x16, [pc, #16]             ; literal at stub + 40
+            // blr x16                        ; invoke the managed callback
+            // ldp x29, x30, [sp], #16        ; reload the possibly rewritten LR
+            // ret                            ; Hashlink return or throw trampoline
             // [stub + 40] .quad realTarget
             WriteInstruction(destination, 0xA9BF7BFD);
             WriteLoadImm64(destination[4..], 16, (ulong)storeReturnPtr);
             WriteInstruction(destination[20..], 0xD63F0200); // blr x16
-            WriteInstruction(destination[24..], 0xA8C17BFD);
-            WriteInstruction(destination[28..], 0x58000070); // ldr x16, [pc, #12]
-            WriteInstruction(destination[32..], 0xD61F0200); // br x16
-            WriteInstruction(destination[36..], 0xD503201F); // nop
+            WriteInstruction(destination[24..], 0x58000090); // ldr x16, [pc, #16]
+            WriteInstruction(destination[28..], 0xD63F0200); // blr x16
+            WriteInstruction(destination[32..], 0xA8C17BFD); // ldp x29, x30, [sp], #16
+            WriteInstruction(destination[36..], 0xD65F03C0); // ret
             // The managed callback target is stored at destination[40] (HlCallback.realTarget).
         }
 

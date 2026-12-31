@@ -155,6 +155,12 @@ The register-store area used by the context trampolines lives in a dedicated per
 `AsmHelperContext.context[256]` buffer, not inside `HL_trap_ctx.buf`: the full bionic
 aarch64 `jmp_buf` is used by `setjmp`/`longjmp`.
 
+On arm64 the hl2cs callback stub saves the Hashlink `x30` in a stack slot before calling the
+managed target. The return-pointer buffer records the address of that slot. After the
+managed callback returns, the stub reloads `x30` from the slot and executes `ret`, so
+`ThrowNetException` can replace the saved value with `asm_hl2cs_throw_exception` without
+touching the callback's live `x30` register.
+
 ### 2.4 Executable memory (`ExecutableMemoryManager<T>`)
 
 For per-instance native stubs (e.g. callback trampolines), `ExecutableMemoryManager<T>` hands
