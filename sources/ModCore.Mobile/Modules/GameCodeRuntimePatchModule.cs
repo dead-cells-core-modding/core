@@ -1,4 +1,6 @@
 using Hashlink;
+using Hashlink.Marshaling;
+using Hashlink.Reflection.Members;
 using LibObjectFile.Elf;
 using ModCore.Mobile.Events.Interfaces;
 using ModCore.Modules;
@@ -288,6 +290,26 @@ namespace ModCore.Mobile.Modules
             }
 
             return unchecked((nint)((ulong)gameCodeBase + (ulong)relative));
+        }
+
+        public IHashlinkFunc GetGameCodeFunction( string name )
+        {
+            if (gameCodeInfo == null ||
+                !gameCodeInfo.SymTable.TryGetValue(name, out var relative) ||
+                relative == 0)
+            {
+                throw new MissingMemberException($"Game code symbol '{name}' was not found.");
+            }
+
+            for (var i = 0; i < gameCodeInfo.FunctionPtrs.Length; i++)
+            {
+                if (gameCodeInfo.FunctionPtrs[i] == relative)
+                {
+                    return HashlinkMarshal.Module.GetFunctionByFIndex(i);
+                }
+            }
+
+            throw new MissingMemberException($"Game code symbol '{name}' is not in the Hashlink function table.");
         }
 
         private int InstallPendingHlHooks()
