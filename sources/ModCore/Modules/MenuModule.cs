@@ -123,6 +123,11 @@ namespace ModCore.Modules
 
             private void AddCrashWidget( Options options, Flow flow )
             {
+                if (Environment.GetEnvironmentVariable("DCCM_ENABLE_MANUAL_CRASH") != "true")
+                {
+                    return;
+                }
+
                 options.AddSimpleWidget(GetString("Generate Crash Log"), "Crash!".AsHaxeString(),
                     () =>
                     {
