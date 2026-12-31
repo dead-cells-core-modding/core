@@ -25,11 +25,17 @@ namespace ModCore.Modules
         IOnAdvancedModuleInitializing
     {
         private readonly List<string> registeredLangName = [];
+        private readonly Dictionary<string, string> loadedTexts = new(StringComparer.Ordinal);
         ///<inheritdoc/>
         public override int Priority => ModulePriorities.Game;
 
         private dc.String GetString(dc.String str, object? dict )
         {
+            var key = str.ToString() ?? "";
+            if (loadedTexts.TryGetValue(key, out var translated))
+            {
+                return translated.AsHaxeString();
+            }
             return Platform.TextUtils.TranslateText(str, dict);
         }
 
@@ -110,6 +116,8 @@ namespace ModCore.Modules
         {
             orig(self, r);
             var curLang = Lang.Class.LANG.ToString();
+            var active = Lang.Class.t;
+            loadedTexts.Clear();
             CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(curLang);
 
             foreach (var v in registeredLangName)
@@ -123,16 +131,21 @@ namespace ModCore.Modules
                     GetMoPathString("en", null, v)
                     ))
                 {
+                    Logger.Warning("GetText: missing language resource for {Mod} ({Lang})", v, curLang);
                     continue;
                 }
 
-                var reader = new MoReader(data);
-                var texts = reader.parse();
-                foreach (var k in texts.GetKeys())
+                var texts = Platform.TextUtils.ReadMo(data);
+                foreach (var (key, value) in texts)
                 {
-                    var str = Platform.TextUtils.DecodeMoString(reader, (dc.String) texts.get(k.AsHaxeString()));
-                    self.texts.set(k.AsHaxeString(), str);
+                    loadedTexts[key] = value;
+                    self.texts.set(key.AsHaxeString(), value.AsHaxeString());
+                    if (active != null && active.HashlinkPointer != self.HashlinkPointer)
+                    {
+                        active.texts.set(key.AsHaxeString(), value.AsHaxeString());
+                    }
                 }
+                Logger.Information("GetText: loaded {Count} translations for {Mod}", texts.Count, v);
             }
 
             EventSystem.BroadcastEvent<IOnLoadingLanguage, string>(Lang.Class.LANG.ToString());

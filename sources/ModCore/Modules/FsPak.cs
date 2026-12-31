@@ -38,6 +38,7 @@ namespace ModCore.Modules
         /// <param name="path">The path of the pak file to load.</param>
         public void LoadPak(string path)
         {
+            Logger.Information("FsPak: loading pak {Path}", path);
             Platform.PakUtils.LoadPak(path);
         }
 
