@@ -92,11 +92,26 @@ namespace ModCore.Modules
             public void BuildMenu( Options options )
             {
                 options.title.set_text(GetString("CORE MODDING"));
-
                 options.createScroller(1);
-
                 var flow = options.scrollerFlow;
 
+                AddAboutWidget(options, flow);
+                AddCrashWidget(options, flow);
+                AddSkipSplashWidget(options, flow);
+                if (Environment.GetEnvironmentVariable("DCCM_STEAMWORKSHOP_ENABLED") == "true" &&
+                    GameInfo.Platform == GameInfo.PlatformKind.Steam)
+                {
+                    AddSteamWorkshopWidgets(options, flow);
+                }
+                AddModMenus(options, flow);
+                AddLoadedMods(options, flow);
+                AddFooter(options, flow);
+
+                options.scrollerFlow.reflow();
+            }
+
+            private void AddAboutWidget( Options options, Flow flow )
+            {
                 var w = options.AddSimpleWidget(GetString("About Core Modding"),
                     $"DCCM Version: {GameInfo.DCCMVersionText}".AsHaxeString(), () =>
                     {
@@ -104,9 +119,10 @@ namespace ModCore.Modules
                     }, Ref<int>.In(5), flow);
 
                 w.set_horizontalAlign(new FlowAlign.Right());
+            }
 
-
-
+            private void AddCrashWidget( Options options, Flow flow )
+            {
                 options.AddSimpleWidget(GetString("Generate Crash Log"), "Crash!".AsHaxeString(),
                     () =>
                     {
@@ -116,9 +132,11 @@ namespace ModCore.Modules
                         {
                             ((delegate*< void >)0x1145)();
                         }
-
                     }, Ref<int>.In(5), flow);
+            }
 
+            private void AddSkipSplashWidget( Options options, Flow flow )
+            {
                 options.AddToggleWidget(GetString("Skip the splash logo"),
                     GetString(""), () =>
                     {
@@ -126,156 +144,137 @@ namespace ModCore.Modules
                         Core.Config.Save();
                         return Core.Config.Value.SkipLogoSplash;
                     }, Ref<bool>.In(Core.Config.Value.SkipLogoSplash), flow);
+            }
 
-                if (Environment.GetEnvironmentVariable("DCCM_STEAMWORKSHOP_ENABLED") == "true" &&
-                    GameInfo.Platform == GameInfo.PlatformKind.Steam)
-                {
-                    options.AddSimpleWidget(GetString("Get mods"),
+            private void AddSteamWorkshopWidgets( Options options, Flow flow )
+            {
+                options.AddSimpleWidget(GetString("Get mods"),
                     GetString("Get mods from the Steam Workshop"), () =>
                     {
                         OpenURL("https://steamcommunity.com/workshop/browse/?appid=588650&searchtext=%5BDCCM%5D");
                     }, Ref<int>.In(5), flow);
 
-                    var disabledMAPI = ((EItemState)SteamUGC.GetItemState(new(MAPI_PFID))).HasFlag(EItemState.k_EItemStateDisabledLocally);
+                var disabledMAPI = ((EItemState)SteamUGC.GetItemState(new(MAPI_PFID))).HasFlag(EItemState.k_EItemStateDisabledLocally);
 
-                    options.AddToggleWidget(GetString("Disable Automatic Updates for DCCM"),
-                        GetString("Disable automatic updates for DCCM, but Steam will still download the latest version of DCCM"), () =>
-                        {
-                            var cur = ((EItemState)SteamUGC.GetItemState(new(MAPI_PFID))).HasFlag(EItemState.k_EItemStateDisabledLocally);
-                            SteamUGC.SetItemsDisabledLocally([new(MAPI_PFID)], 1, !cur);
-                            return !cur;
-                        }, Ref<bool>.In(
-                        disabledMAPI
-                        ), flow);
-                    options.AddSimpleWidget(GetString("Update DCCM now"),
-                        GetString("Update DCCM to the latest version without enabling automatic updates"),
-                        () =>
-                        {
-                            Logger.Information("Update DCCM now!");
-                            var path = FolderInfo.CoreRoot.GetFilePath("ModCoreVersion.txt");
-                            if (File.Exists(path))
-                            {
-                                File.Delete(path);
-                            }
-
-                            SteamAPI.Shutdown();
-
-                            System.Diagnostics.Process.Start(new ProcessStartInfo
-                            {
-                                FileName = "steam://rungameid/588650",
-                                UseShellExecute = true
-                            });
-                            Environment.Exit(0);
-
-                        }, Ref<int>.In(5), flow);
-                }
-
-
-                {
-
-                    bool hasSep = false;
-
-                    foreach (var mod in EventSystem.FindReceivers<ModBase>())
+                options.AddToggleWidget(GetString("Disable Automatic Updates for DCCM"),
+                    GetString("Disable automatic updates for DCCM, but Steam will still download the latest version of DCCM"), () =>
                     {
-                        if (mod is not IModMenu mm)
+                        var cur = ((EItemState)SteamUGC.GetItemState(new(MAPI_PFID))).HasFlag(EItemState.k_EItemStateDisabledLocally);
+                        SteamUGC.SetItemsDisabledLocally([new(MAPI_PFID)], 1, !cur);
+                        return !cur;
+                    }, Ref<bool>.In(disabledMAPI), flow);
+
+                options.AddSimpleWidget(GetString("Update DCCM now"),
+                    GetString("Update DCCM to the latest version without enabling automatic updates"),
+                    () =>
+                    {
+                        Logger.Information("Update DCCM now!");
+                        var path = FolderInfo.CoreRoot.GetFilePath("ModCoreVersion.txt");
+                        if (File.Exists(path))
                         {
-                            if (mod is IModMenuProvider mp)
-                            {
-                                mm = mp.GetModMenu();
-                            }
-                            else
-                            {
-                                continue;
-                            }
+                            File.Delete(path);
                         }
 
-                        if (mm == null)
+                        SteamAPI.Shutdown();
+
+                        System.Diagnostics.Process.Start(new ProcessStartInfo
+                        {
+                            FileName = "steam://rungameid/588650",
+                            UseShellExecute = true
+                        });
+                        Environment.Exit(0);
+                    }, Ref<int>.In(5), flow);
+            }
+
+            private void AddModMenus( Options options, Flow flow )
+            {
+                var hasSep = false;
+                foreach (var mod in EventSystem.FindReceivers<ModBase>())
+                {
+                    if (mod is not IModMenu mm)
+                    {
+                        if (mod is IModMenuProvider mp)
+                        {
+                            mm = mp.GetModMenu();
+                        }
+                        else
                         {
                             continue;
                         }
-
-                        var cm = GetCustomMenu(mm);
-
-                        var name = mm.GetName();
-                        if (string.IsNullOrEmpty(name))
-                        {
-                            continue;
-                        }
-
-                        if (!hasSep)
-                        {
-                            hasSep = true;
-                            options.addSeparator("".AsHaxeString(), flow);
-                        }
-
-                        options.AddSimpleWidget(GetString(name), GetString(mm.GetSubText()), () =>
-                        {
-                            options.setSection(cm);
-                        }, Ref<int>.In(5), flow);
                     }
-                }
 
-                options.addSeparator(GetString("Loaded Mods"), flow);
-
-                {
-                    foreach (var mod in EventSystem.FindReceivers<ModBase>())
+                    if (mm == null)
                     {
-                        HlAction onClick = static () => { };
-
-                        var mi = mod.Info;
-
-                        Uri? uri = null;
-
-                        {
-                            //Parse steam workshop
-                            var p = mi.ModRoot.FullPath;
-                            var idx = p.LastIndexOf(STEAMWORKSHOP_PATH_STR, StringComparison.Ordinal);
-                            if (idx != -1)
-                            {
-                                var startIdx = idx + STEAMWORKSHOP_PATH_STR.Length;
-
-                                var swidStr = p[startIdx..];
-                                if (long.TryParse(swidStr, out var swid))
-                                {
-                                    uri = new($"https://steamcommunity.com/sharedfiles/filedetails/?id={swid}");
-                                }
-                            }
-                        }
-
-                        if (uri == null)
-                        {
-                            if (!string.IsNullOrEmpty(mi.RepositoryUrl))
-                            {
-                                uri = new(mi.RepositoryUrl);
-                            }
-                        }
-
-                        if (uri != null)
-                        {
-                            onClick = () =>
-                            {
-                                OpenURL(uri.ToString());
-                            };
-                        }
-
-                        options.AddSimpleWidget(GetString(mod.GetDisplayName()),
-                            $"Version: {mod.Info.Version}".AsHaxeString(), onClick, Ref<int>.In(5), flow);
-
                         continue;
                     }
 
+                    var cm = GetCustomMenu(mm);
+                    var name = mm.GetName();
+                    if (string.IsNullOrEmpty(name))
+                    {
+                        continue;
+                    }
+
+                    if (!hasSep)
+                    {
+                        hasSep = true;
+                        options.addSeparator("".AsHaxeString(), flow);
+                    }
+
+                    options.AddSimpleWidget(GetString(name), GetString(mm.GetSubText()), () =>
+                    {
+                        options.setSection(cm);
+                    }, Ref<int>.In(5), flow);
                 }
+            }
 
-                //Foot
+            private void AddLoadedMods( Options options, Flow flow )
+            {
+                options.addSeparator(GetString("Loaded Mods"), flow);
 
+                foreach (var mod in EventSystem.FindReceivers<ModBase>())
+                {
+                    HlAction onClick = static () => { };
+                    var mi = mod.Info;
+                    Uri? uri = null;
+
+                    var p = mi.ModRoot.FullPath;
+                    var idx = p.LastIndexOf(STEAMWORKSHOP_PATH_STR, StringComparison.Ordinal);
+                    if (idx != -1)
+                    {
+                        var startIdx = idx + STEAMWORKSHOP_PATH_STR.Length;
+                        var swidStr = p[startIdx..];
+                        if (long.TryParse(swidStr, out var swid))
+                        {
+                            uri = new($"https://steamcommunity.com/sharedfiles/filedetails/?id={swid}");
+                        }
+                    }
+
+                    if (uri == null && !string.IsNullOrEmpty(mi.RepositoryUrl))
+                    {
+                        uri = new(mi.RepositoryUrl);
+                    }
+
+                    if (uri != null)
+                    {
+                        onClick = () =>
+                        {
+                            OpenURL(uri.ToString());
+                        };
+                    }
+
+                    options.AddSimpleWidget(GetString(mod.GetDisplayName()),
+                        $"Version: {mod.Info.Version}".AsHaxeString(), onClick, Ref<int>.In(5), flow);
+                }
+            }
+
+            private void AddFooter( Options options, Flow flow )
+            {
                 options.addSeparator("".AsHaxeString(), flow);
-
                 options.AddSimpleWidget(GetString("Join Discord"), null, () =>
                 {
                     OpenURL("https://discord.gg/JKr5h79gyc");
                 }, Ref<int>.In(0), flow);
-
-                options.scrollerFlow.reflow();
             }
 
             public string GetName()
